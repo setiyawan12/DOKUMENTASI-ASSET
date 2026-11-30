@@ -198,7 +198,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
         <dl>
           <dt>Kode</dt><dd>ALK-RGN03</dd>
           <dt>Modul</dt><dd>Asset Management</dd>
-          <dt>Versi</dt><dd>1.3 · 27 Nov 2026</dd>
+          <dt>Versi</dt><dd>1.5 · 30 Nov 2026</dd>
           <dt>Stack</dt><dd>Lumen 10 · Flutter</dd>
           <dt>API</dt><dd>11 endpoint</dd>
         </dl>
@@ -218,7 +218,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
         <p class="sub">Aset berpindah <strong>Ruangan 1 → Ruangan 2</strong>, 1 baris item = 1 aset utuh, <strong>jadwal awal wajib, tanpa ubah jadwal, tanpa pembatalan, tanpa penggantian aset</strong>. Dua checklist PIC; Admin hanya memilih gudang.</p>
         <div class="three">
           <div class="fact"><b>Siapa</b><p><strong>Admin/HR</strong> membuat, mengambil, dan menyetujui. <strong>PIC Asal</strong> melepas, <strong>PIC Tujuan</strong> menerima, </p></div>
-          <div class="fact"><b>Dua checklist</b><p><code>status_item_asal</code> (pelepasan) dan <code>status_item_tujuan</code> (terima). Checklist <strong>PIC Tujuan menentukan hasil akhir</strong>: normal → terpakai di tujuan, rusak → gudang.</p></div>
+          <div class="fact"><b>Dua checklist</b><p><code>status_item_asal</code> (pelepasan) dan <code>status_item_tujuan</code> (terima). Checklist <strong>PIC Tujuan menentukan hasil akhir</strong>: normal → terpakai di tujuan, rusak → gudang, hilang → dicatat hilang tanpa gudang.</p></div>
           <div class="fact"><b>Peran Admin</b><p>Saat rekonsiliasi Admin menyetujui dan memilih gudang untuk aset rusak. Tidak ada checklist Admin dan tidak ada klarifikasi.</p></div>
         </div>
       </div>
@@ -291,7 +291,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>Database</td>
-<td><code>API/diagram-asset.dbml</code> (bagian <code>[REVISI ALK-RGN03]</code>) + SQL manual di <code>Claude outputs/</code>: <code>sql-alk-rgn03-relokasi-ruangan.sql</code> (<strong>sudah dijalankan</strong>); <code>-hapus-jadwal.sql</code>, <code>-hapus-tiba.sql</code>, <code>-hapus-klarifikasi.sql</code> (<strong>belum dijalankan</strong>); <code>-revisi.sql</code> dan <code>-checklist-admin.sql</code> <strong>usang, tidak perlu dijalankan</strong>. Tidak ada migration Lumen untuk tabel ini</td>
+<td><code>API/diagram-asset.dbml</code> (bagian <code>[REVISI ALK-RGN03]</code>) + SQL manual di <code>Claude outputs/</code>: <code>sql-alk-rgn03-relokasi-ruangan.sql</code> (<strong>sudah dijalankan</strong>); <code>-hapus-jadwal.sql</code>, <code>-hapus-tiba.sql</code>, <code>-hapus-klarifikasi.sql</code> (<strong>belum dijalankan</strong>); <code>-revisi.sql</code> dan <code>-checklist-admin.sql</code> <strong>usang, tidak perlu dijalankan</strong>. <code>sql-alk-rgn03-relokasi-item-hilang.sql</code> (kondisi Hilang; <strong>belum dijalankan</strong>, wajib sebelum API v1.4 dipakai). Tidak ada migration Lumen untuk tabel ini</td>
 </tr>
 <tr>
 <td>Mobile</td>
@@ -303,15 +303,15 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>Test otomatis</td>
-<td>API <code>tests/Asset/AssetRelokasiRuanganTest.php</code> (<strong>24 test</strong>, 379 assertion, lulus; dijalankan 27 Nov 2026, PHP 8.2.31). Kunci lintas-flow: <strong>11 test</strong> di 5 file test flow ruangan lain (lulus). <code>tests/Routing</code> <strong>15 test</strong> lulus dan mengunci <strong>590 route</strong>. Suite <code>tests/Asset</code>: <strong>700 test</strong>, 7315 assertion, 0 gagal (§38, RISK-008). Mobile: <code>test/asset/asset_relokasi_ruangan_test.dart</code> (<strong>70 deklarasi → 74 test dieksekusi</strong>) dan grup <code>Relokasi di beranda baru</code> di <code>test/asset/asset_saya_baru_test.dart</code> (<strong>10 deklarasi → 12 test dieksekusi</strong>): hasil run terakhir yang diketahui (SDK 3.35.6) semuanya lulus; <code>test/asset</code> seluruhnya 1203 lulus / 15 gagal lama (§38)</td>
+<td>API <code>tests/Asset/AssetRelokasiRuanganTest.php</code> (<strong>24 test</strong>, 379 assertion, lulus; dijalankan 27 Nov 2026, PHP 8.2.31). Kunci lintas-flow: <strong>11 test</strong> di 5 file test flow ruangan lain (lulus). <code>tests/Routing</code> <strong>15 test</strong> lulus dan mengunci <strong>590 route</strong>. Suite <code>tests/Asset</code>: <strong>700 test</strong>, 7315 assertion, 0 gagal (§38, RISK-008). <strong>Per 30 Nov 2026 (v1.4):</strong> API relokasi 29 test (472 assertion), <code>tests/Asset</code> 725 lulus; mobile relokasi 68 lulus, <code>test/asset</code> 1231 lulus / 4 gagal di luar relokasi. Angka berikut keadaan 27 Nov. Mobile: <code>test/asset/asset_relokasi_ruangan_test.dart</code> (<strong>70 deklarasi → 74 test dieksekusi</strong>) dan grup <code>Relokasi di beranda baru</code> di <code>test/asset/asset_saya_baru_test.dart</code> (<strong>10 deklarasi → 12 test dieksekusi</strong>): hasil run terakhir yang diketahui (SDK 3.35.6) semuanya lulus; <code>test/asset</code> seluruhnya 1203 lulus / 15 gagal lama (§38)</td>
 </tr>
 <tr>
 <td>Versi Dokumen</td>
-<td>1.3</td>
+<td>1.5</td>
 </tr>
 <tr>
 <td>Tanggal Dokumentasi</td>
-<td>2026-11-25</td>
+<td>2026-11-25; diperbarui 2026-11-30 (kondisi Hilang)</td>
 </tr>
 <tr>
 <td>Dokumen terkait</td>
@@ -359,7 +359,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>Log</td>
-<td><code>asset_trx_log</code>, <code>jenis_log = relokasi_ruangan</code> (posisi <code>ruangan → gudang</code> untuk aset rusak yang ditarik, <code>ruangan → ruangan</code> untuk aset normal saat approve)</td>
+<td><code>asset_trx_log</code>, <code>jenis_log = relokasi_ruangan</code> (posisi <code>ruangan → gudang</code> untuk aset rusak yang ditarik, <code>ruangan → ruangan</code> untuk aset normal saat approve; <code>ruangan → gudang</code> untuk aset hilang)</td>
 </tr>
 <tr>
 <td>Status</td>
@@ -367,7 +367,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>Status aset</td>
-<td><code>terpakai → dalam_relokasi</code> (saat pelepasan) <code>→ terpakai</code> @ruangan tujuan (approve, normal) atau <code>rusak</code> @gudang (rusak)</td>
+<td><code>terpakai → dalam_relokasi</code> (saat pelepasan) <code>→ terpakai</code> @ruangan tujuan (approve, normal), <code>rusak</code> @gudang (rusak), atau <code>hilang</code> tanpa lokasi (hilang)</td>
 </tr>
 <tr>
 <td>Inisiator</td>
@@ -375,7 +375,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>Penentu hasil akhir</td>
-<td><strong>Checklist PIC Tujuan</strong> (<code>status_item_tujuan</code>); Admin hanya memilih gudang untuk aset rusak</td>
+<td><strong>Checklist PIC Tujuan</strong> (<code>status_item_tujuan</code>); Admin hanya memilih gudang untuk aset rusak (aset hilang tanpa gudang)</td>
 </tr>
 <tr>
 <td>Jadwal</td>
@@ -398,15 +398,15 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <div class="code"><span class="code-lang">Alur</span><pre><code class="language-text">Admin/HR: Pilih Ruangan Asal + PIC Asal + Aset  -&gt;  Ruangan Tujuan + PIC Tujuan  -&gt;  Jadwal Pengambilan Asal (tgl + jam)  -&gt;  Buat Relokasi
    │   RGN03-YYYYMMNNN  ·  menunggu_pengambilan  ·  notif PIC Asal   (aset belum berubah, tetapi terkunci dari flow ruangan lain)
    ▼
-PIC Asal: Pelepasan  — checklist Normal / Rusak (+ keterangan) untuk SEMUA aset
+PIC Asal: Pelepasan  — checklist Normal / Rusak (+ keterangan) / Hilang untuk SEMUA aset
    │   semua aset -&gt; dalam_relokasi  ·  notif Admin  ·  status tetap menunggu_pengambilan (tgl_pelepasan terisi)
    ▼
 Admin: Konfirmasi Ambil  (isi jadwal pengiriman ke tujuan; aset yang dinyatakan RUSAK oleh PIC Asal ditarik ke gudang pilihan Admin)
    ├─ masih ada aset tersisa ──────────── menunggu_terima_tujuan ·  notif PIC Tujuan
-   └─ semua aset rusak &amp; ditarik ──────── selesai (relokasi langsung tuntas)
+   └─ semua aset rusak / hilang ──────── selesai (relokasi langsung tuntas)
    ▼
    ▼
-PIC Tujuan: Terima — checklist Normal / Rusak untuk aset yang belum ditarik
+PIC Tujuan: Terima — checklist Normal / Rusak / Hilang untuk aset yang belum keluar
                                          menunggu_rekonsiliasi  ·  notif Admin
    ▼
 Admin: bandingkan checklist Asal vs Tujuan
@@ -419,8 +419,9 @@ Admin: bandingkan checklist Asal vs Tujuan
 <ul>
 <li><strong>Dimulai Admin.</strong> Admin memilih ruangan asal, ruangan tujuan (harus berbeda), PIC Asal dan PIC Tujuan (opsional; default PIC aktif pertama), dan aset yang dipindahkan. Tidak ada status draft: transaksi langsung <code>menunggu_pengambilan</code>.</li>
 <li><strong>1 baris item = 1 aset utuh.</strong> Tidak ada <code>jenis_item</code> atau <code>parent_id</code>, dan <strong>tidak ada penggantian aset</strong>.</li>
-<li><strong>Dua checklist PIC.</strong> PIC Asal mengisi <code>status_item_asal</code> saat pelepasan, PIC Tujuan mengisi <code>status_item_tujuan</code> saat terima. Nilai hanya <code>normal</code> atau <code>rusak</code>; <code>rusak</code> wajib keterangan.</li>
+<li><strong>Dua checklist PIC.</strong> PIC Asal mengisi <code>status_item_asal</code> saat pelepasan, PIC Tujuan mengisi <code>status_item_tujuan</code> saat terima. Nilai <code>normal</code>, <code>rusak</code>, atau <code>hilang</code>; hanya <code>rusak</code> yang wajib keterangan.</li>
 <li><strong>Aset rusak sejak asal ditarik ke gudang.</strong> Saat Admin konfirmasi ambil, item yang dinyatakan rusak oleh PIC Asal ditarik ke gudang pilihan Admin (status <code>rusak</code>). Bila <strong>semua</strong> item ditarik, relokasi langsung <code>selesai</code>.</li>
+<li><strong>Aset hilang keluar dari relokasi tanpa gudang.</strong> Status aset <code>hilang</code>, <code>ket_hilang</code> diisi otomatis, <code>pemegang_asset = gudang</code>, <code>id_pemegang_asset</code> kosong, <code>id_asset_lokasi_m = NULL</code> (bukan stok gudang; status tetap <code>hilang</code>). Diproses saat konfirmasi ambil (hilang menurut PIC Asal) atau approve (menurut PIC Tujuan).</li>
 <li><strong>Rekonsiliasi Admin.</strong> Admin melihat checklist Asal dan Tujuan lalu menyetujui. Perbedaan hanya ditandai sebagai informasi; tidak ada klarifikasi.</li>
 <li><strong>Checklist PIC Tujuan menentukan hasil akhir.</strong> <code>normal</code> → <code>terpakai</code> di ruangan tujuan, <code>rusak</code> → ditarik ke gudang pilihan Admin dengan keterangan PIC Tujuan.</li>
 <li><strong>Kunci lintas-flow dua arah.</strong> Relokasi aktif mengunci aset dari lima flow ruangan lain (retur, penarikan, kerusakan, upgrade, pemeliharaan) dan sebaliknya.</li>
@@ -595,11 +596,11 @@ Admin: bandingkan checklist Asal vs Tujuan
 </tr>
 <tr>
 <td>Perbedaan (<code>beda_kondisi</code>)</td>
-<td>Item belum ditarik, kedua checklist terisi <code>normal</code>/<code>rusak</code>, dan nilainya tidak sama (<code>isBeda</code>)</td>
+<td>Item belum ditarik, kedua checklist terisi <code>normal</code>/<code>rusak</code>/<code>hilang</code>, dan nilainya tidak sama (<code>isBeda</code>)</td>
 </tr>
 <tr>
 <td>Item ditarik</td>
-<td>Item dengan <code>tgl_ditarik</code> terisi: aset rusak yang sudah dipindah ke gudang (<code>id_asset_lokasi_m_gudang</code>)</td>
+<td>Item dengan <code>tgl_ditarik</code> terisi: item yang sudah keluar dari relokasi: aset rusak yang dipindah ke gudang (<code>id_asset_lokasi_m_gudang</code>) atau aset hilang (gudang kosong)</td>
 </tr>
 <tr>
 <td>Relokasi aktif</td>
@@ -632,7 +633,7 @@ Admin: bandingkan checklist Asal vs Tujuan
 <ul>
 <li>Hanya PIC Asal (<code>requireRole(..., 'asal')</code>): "Aksi ini hanya untuk PIC ruangan asal."</li>
 <li>Status harus <code>menunggu_pengambilan</code> → "Pelepasan hanya dapat dilakukan saat menunggu pengambilan."; hanya satu kali → "Pelepasan aset sudah dilakukan." (<code>tgl_pelepasan</code> sudah terisi).</li>
-<li>Checklist <strong>semua</strong> item wajib (<code>normalizeChecklist</code>, <code>requireAll</code>): "Kondisi setiap aset wajib diisi."; nilai <code>normal</code>/<code>rusak</code>: "Kondisi aset harus normal atau rusak."; <code>rusak</code> wajib keterangan ≤255: "Keterangan kerusakan wajib diisi." / "Keterangan kerusakan maksimal 255 karakter."; <code>normal</code> menyimpan keterangan <code>''</code>; id item harus milik relokasi ini dan tidak duplikat.</li>
+<li>Checklist <strong>semua</strong> item wajib (<code>normalizeChecklist</code>, <code>requireAll</code>): "Kondisi setiap aset wajib diisi."; nilai <code>normal</code>/<code>rusak</code>/<code>hilang</code>: "Kondisi aset harus normal, rusak, atau hilang."; <code>rusak</code> wajib keterangan ≤255: "Keterangan kerusakan wajib diisi." / "Keterangan kerusakan maksimal 255 karakter."; <code>normal</code> dan <code>hilang</code> menyimpan keterangan <code>''</code>; id item harus milik relokasi ini dan tidak duplikat.</li>
 <li>Aset harus masih <code>terpakai</code> di ruangan asal (<code>assertAssetsHeld</code>): "Status aset {nama} sudah berubah atau tidak lagi dipegang ruangan asal."</li>
 <li>Efek: <code>status_item_asal</code>/<code>ket_rusak_asal</code> per item; <strong>seluruh</strong> aset → <code>status_asset = dalam_relokasi</code>; header <code>tgl_pelepasan</code>, <code>user_pelepasan</code>. <strong>Status header tetap <code>menunggu_pengambilan</code>.</strong> Tidak ada baris <code>asset_trx_log</code> pada langkah ini (RISK-005).</li>
 </ul>
@@ -642,6 +643,7 @@ Admin: bandingkan checklist Asal vs Tujuan
 <li>Status <code>menunggu_pengambilan</code> → "Konfirmasi pengambilan hanya dapat dilakukan saat menunggu pengambilan."; <code>tgl_pelepasan</code> wajib terisi → "PIC ruangan asal belum mengisi checklist pelepasan."</li>
 <li>Item dengan <code>status_item_asal = rusak</code> <strong>wajib</strong> ditarik ke gudang: body <code>items[]</code> memuat tepat satu pasangan <code>id_asset_trx_relokasi_ruangan_item</code> + <code>id_asset_lokasi_m_gudang</code> per item rusak ("Lokasi gudang tujuan setiap aset wajib dipilih."), lokasi bertipe <code>gudang</code> ("Lokasi gudang tujuan tidak valid."). Pasangan untuk item <strong>bukan rusak</strong> ditolak: "Hanya aset yang dinyatakan rusak oleh PIC Asal yang ditarik ke gudang."</li>
 <li>Item rusak ditarik (<code>moveToGudang</code>): lihat §22. Header: <code>tgl_konfirmasi_ambil</code>, <code>user_konfirmasi_ambil</code>, serta jadwal tujuan (<code>tgl_pengambilan_tujuan</code>, <code>jam_pengambilan_tujuan</code> + <code>:00</code>, <code>keterangan_pengambilan_tujuan</code>) dalam <code>updateHeader</code> yang sama dengan perubahan status.</li>
+<li>Item <code>status_item_asal = hilang</code> diproses di langkah ini tanpa gudang (<code>markHilang</code>): <code>status_asset = hilang</code>, <code>tgl_dialokasikan = '0000-00-00'</code>, <code>ket_hilang</code> = "Hilang pada transaksi relokasi no {no_trx}", item <code>tgl_ditarik</code> terisi, <code>pemegang_asset = gudang</code>, <code>id_pemegang_asset = ''</code>, <code>id_asset_lokasi_m = NULL</code>. Gudang yang dikirim untuk item hilang ditolak. Semua item rusak dan/atau hilang → relokasi langsung <code>selesai</code>.</li>
 <li>Bila item tersisa (belum ditarik) = 0 → status <code>selesai</code> + <code>tgl_selesai</code> (tanpa <code>user_approval</code>); selain itu → <code>menunggu_terima_tujuan</code>. Notifikasi berbeda (§34).</li>
 </ul>
 <h3>BR-008 — (dihapus di versi 1.2)</h3>
@@ -653,7 +655,7 @@ Admin: bandingkan checklist Asal vs Tujuan
 <li>Efek: <code>status_item_tujuan</code>/<code>ket_rusak_tujuan</code>; header → <code>menunggu_rekonsiliasi</code>, <code>tgl_terima</code>, <code>user_terima</code>. Aset <strong>tidak</strong> berubah.</li>
 </ul>
 <h3>BR-010 — Perbedaan checklist hanya informasi</h3>
-<p><code>isBeda(item)</code>: item belum ditarik, kedua checklist <code>normal</code>/<code>rusak</code>, dan nilainya tidak sama. <code>ada_perbedaan</code> pada detail = ada minimal satu item beda. Perbedaan <strong>tidak</strong> memblokir approve.</p>
+<p><code>isBeda(item)</code>: item belum ditarik, kedua checklist <code>normal</code>/<code>rusak</code>/<code>hilang</code>, dan nilainya tidak sama. <code>ada_perbedaan</code> pada detail = ada minimal satu item beda. Perbedaan <strong>tidak</strong> memblokir approve.</p>
 <h3>BR-011 — (dihapus di versi 1.3)</h3>
 <p>Klarifikasi tidak ada lagi.</p>
 <h3>BR-012 — (dihapus di versi 1.3)</h3>
@@ -663,6 +665,7 @@ Admin: bandingkan checklist Asal vs Tujuan
 <li>Status <code>menunggu_rekonsiliasi</code>; semua item belum ditarik wajib sudah dinilai PIC Tujuan.</li>
 <li>Body <code>items[]</code> berisi <strong>tepat satu</strong> pasangan <code>id_asset_trx_relokasi_ruangan_item</code> + <code>id_asset_lokasi_m_gudang</code> untuk tiap item belum ditarik yang <code>status_item_tujuan = rusak</code>; kosong bila semua normal. Pasangan untuk item normal, sudah ditarik, transaksi lain, atau duplikat, serta pasangan yang kurang, ditolak 422.</li>
 <li><code>normal</code> → <code>terpakai</code> di ruangan tujuan; <code>rusak</code> → gudang pilihan Admin dengan <code>ket_rusak = ket_rusak_tujuan</code>.</li>
+<li><code>hilang</code> → diproses seperti hilang di BR-007 (tanpa pilihan gudang, lokasi dikosongkan).</li>
 <li>Seluruh approve dalam satu transaksi (<code>test_approve_rolls_back_fully_when_a_later_item_fails</code>).</li>
 <li>Header: <code>selesai</code>, <code>user_approval</code>, <code>tgl_approval</code>, <code>tgl_selesai</code>.</li>
 </ul>
@@ -744,6 +747,8 @@ Admin: bandingkan checklist Asal vs Tujuan
     F --&gt; G{Ada aset rusak dari PIC Asal}
     G --&gt;|Ya| H[Aset rusak ditarik ke gudang pilihan Admin]
     G --&gt;|Tidak| I{Masih ada aset tersisa}
+    F --&gt; L[Aset hilang menurut PIC Asal dicatat hilang]
+    L --&gt; I
     H --&gt; I
     I --&gt;|Tidak, semua ditarik| Z[selesai]
     I --&gt;|Ya| J[menunggu_terima_tujuan, notif PIC Tujuan]
@@ -943,6 +948,12 @@ Admin: bandingkan checklist Asal vs Tujuan
 <td>Konfirmasi ambil</td>
 </tr>
 <tr>
+<td>Aset hilang (checklist PIC Asal)</td>
+<td><code>dalam_relokasi</code></td>
+<td><code>hilang</code> (pemegang <code>gudang</code>, tanpa lokasi)</td>
+<td>Konfirmasi ambil</td>
+</tr>
+<tr>
 <td>Aset normal (checklist PIC Tujuan)</td>
 <td><code>dalam_relokasi</code></td>
 <td><code>terpakai</code> @ruangan tujuan</td>
@@ -952,6 +963,12 @@ Admin: bandingkan checklist Asal vs Tujuan
 <td>Aset rusak (checklist PIC Tujuan)</td>
 <td><code>dalam_relokasi</code></td>
 <td><code>rusak</code> @gudang</td>
+<td>Approve</td>
+</tr>
+<tr>
+<td>Aset hilang (checklist PIC Tujuan)</td>
+<td><code>dalam_relokasi</code></td>
+<td><code>hilang</code> (pemegang <code>gudang</code>, tanpa lokasi)</td>
 <td>Approve</td>
 </tr>
 </tbody>
@@ -1433,7 +1450,7 @@ Admin: bandingkan checklist Asal vs Tujuan
 </tr>
 <tr>
 <td>status_item_asal</td>
-<td>enum <code>kondisi_awal</code></td>
+<td>enum <code>kondisi_item_relokasi</code></td>
 <td style="text-align: center;">–</td>
 <td>–</td>
 <td>Checklist PIC Asal; awal <code>belum_dicek</code></td>
@@ -1447,7 +1464,7 @@ Admin: bandingkan checklist Asal vs Tujuan
 </tr>
 <tr>
 <td>status_item_tujuan</td>
-<td>enum <code>kondisi_awal</code></td>
+<td>enum <code>kondisi_item_relokasi</code></td>
 <td style="text-align: center;">–</td>
 <td>–</td>
 <td>Checklist PIC Tujuan; awal <code>belum_dicek</code></td>
@@ -1478,7 +1495,7 @@ Admin: bandingkan checklist Asal vs Tujuan
 <td>timestamp</td>
 <td style="text-align: center;">Yes</td>
 <td>NULL</td>
-<td>Waktu item rusak ditarik ke gudang; NULL = tidak ditarik</td>
+<td>Waktu item keluar dari relokasi (rusak ditarik, atau hilang); NULL = masih berjalan</td>
 </tr>
 <tr>
 <td>id_asset_lokasi_m_gudang</td>
@@ -1520,11 +1537,11 @@ Admin: bandingkan checklist Asal vs Tujuan
 </tr>
 <tr>
 <td>kondisi_akhir</td>
-<td><code>rusak</code> (tarik ke gudang) atau <code>normal</code> (approve normal)</td>
+<td><code>rusak</code> (tarik ke gudang), <code>normal</code> (approve normal), atau <code>hilang</code></td>
 </tr>
 <tr>
 <td>posisi_awal → posisi_akhir</td>
-<td><code>ruangan</code> → <code>gudang</code> (aset rusak) atau <code>ruangan</code> → <code>ruangan</code> (aset normal)</td>
+<td><code>ruangan</code> → <code>gudang</code> (aset rusak dan hilang) atau <code>ruangan</code> → <code>ruangan</code> (aset normal)</td>
 </tr>
 <tr>
 <td>pemegang_asset / id_pemegang / nama_pemegang</td>
@@ -1555,7 +1572,12 @@ Admin: bandingkan checklist Asal vs Tujuan
 <tr>
 <td><code>kondisi_awal</code></td>
 <td>normal, rusak, belum_dicek</td>
-<td>Dipakai <code>status_item_asal/tujuan</code> dan tabel lain</td>
+<td>Tabel lain; tidak lagi dipakai checklist relokasi</td>
+</tr>
+<tr>
+<td><code>kondisi_item_relokasi</code></td>
+<td>normal, rusak, belum_dicek, hilang</td>
+<td>Dipakai <code>status_item_asal/tujuan</code> sejak v1.4</td>
 </tr>
 <tr>
 <td><code>jenis_log</code></td>
@@ -1738,6 +1760,12 @@ DB::transaction (retry 3) -&gt; ApiResponse  -&gt;  AssetNotification::send (set
 <td><code>dalam_relokasi</code></td>
 <td><code>rusak</code></td>
 <td>Tarik ke gudang (konfirmasi ambil atau approve rusak)</td>
+</tr>
+<tr>
+<td>status_asset, ket_hilang, tgl_dialokasikan</td>
+<td><code>dalam_relokasi</code></td>
+<td><code>hilang</code>; "Hilang pada transaksi relokasi no {no_trx}"; <code>'0000-00-00'</code> (<code>pemegang_asset = gudang</code>, <code>id_pemegang_asset = ''</code>, <code>id_asset_lokasi_m = NULL</code>)</td>
+<td>Konfirmasi ambil atau approve hilang</td>
 </tr>
 <tr>
 <td>pemegang_asset / id_pemegang_asset</td>
@@ -2178,8 +2206,8 @@ POST /asset/karyawan/pic-ruangan/relokasi/{id}/terima
 </tr>
 <tr>
 <td>items.*.status_item</td>
-<td>required|string|in:normal,rusak</td>
-<td>Kondisi aset wajib dipilih. / Kondisi aset harus normal atau rusak.</td>
+<td>required|string|in:normal,rusak,hilang</td>
+<td>Kondisi aset wajib dipilih. / Kondisi aset harus normal, rusak, atau hilang.</td>
 </tr>
 <tr>
 <td>items.*.ket_rusak</td>
@@ -3153,7 +3181,7 @@ Rute <code>/asset_pic_ruangan_relokasi</code> dan <code>/asset_admin_detail_relo
 <td>Konfirmasi ambil (masih ada aset)</td>
 <td>PIC Tujuan</td>
 <td>Aset Relokasi Dalam Perjalanan</td>
-<td>Aset relokasi {no_trx} dari {asal} telah diambil: {daftar_aset}. (ditambah permintaan melakukan checklist penerimaan)</td>
+<td>Aset relokasi {no_trx} dari {asal} telah diambil: {daftar_aset}. (ditambah permintaan melakukan checklist penerimaan; daftar hanya aset yang masih berjalan)</td>
 <td><code>asset_pic_ruangan_relokasi</code></td>
 </tr>
 <tr>
@@ -3161,7 +3189,7 @@ Rute <code>/asset_pic_ruangan_relokasi</code> dan <code>/asset_admin_detail_relo
 <td>Konfirmasi ambil (semua aset ditarik)</td>
 <td>PIC Asal dan PIC Tujuan</td>
 <td>Relokasi Selesai</td>
-<td>Semua aset relokasi {no_trx} rusak dan ditarik ke gudang. Relokasi dinyatakan selesai.</td>
+<td>Semua aset relokasi {no_trx} rusak atau hilang sehingga tidak ada yang dipindahkan. Relokasi dinyatakan selesai.</td>
 <td><code>asset_pic_ruangan_relokasi</code></td>
 </tr>
 <tr>
@@ -3245,25 +3273,25 @@ Rute <code>/asset_pic_ruangan_relokasi</code> dan <code>/asset_admin_detail_relo
 <h3>B. PIC Ruangan Asal — Pelepasan</h3>
 <ol>
 <li>Buka kartu <strong>Lepas aset relokasi</strong> di beranda Aset atau menu <strong>Relokasi</strong>.</li>
-<li>Untuk setiap aset pilih <strong>Normal</strong> atau <strong>Rusak</strong> (isi <strong>Keterangan</strong> bila Rusak).</li>
+<li>Untuk setiap aset pilih <strong>Normal</strong>, <strong>Rusak</strong> (isi <strong>Keterangan</strong>), atau <strong>Hilang</strong> (tanpa keterangan).</li>
 <li>Tekan <strong>Kirim Pelepasan</strong> → konfirmasi. Pelepasan hanya dapat dilakukan satu kali. Aset berubah menjadi "dalam relokasi".</li>
 </ol>
 <h3>C. Admin — Konfirmasi Ambil</h3>
 <ol>
 <li>Setelah PIC Asal melepas, buka detail → <strong>Konfirmasi Ambil</strong>. Isi <strong>Tanggal</strong> dan <strong>Jam Pengiriman ke Ruangan Tujuan</strong> (wajib) dan keterangan bila perlu, lalu lanjutkan.</li>
-<li>Bila ada aset yang dinyatakan <strong>Rusak</strong> oleh PIC Asal, pilih <strong>gudang</strong> untuk tiap aset itu (aset rusak langsung ditarik ke gudang). Bila semua aset ditarik, relokasi langsung <strong>Selesai</strong>.</li>
+<li>Bila ada aset yang dinyatakan <strong>Rusak</strong> oleh PIC Asal, pilih <strong>gudang</strong> untuk tiap aset itu (aset rusak langsung ditarik ke gudang). Aset <strong>Hilang</strong> tidak meminta gudang; dialog menyebut nama aset yang akan dicatat hilang. Bila semua aset rusak atau hilang, relokasi langsung <strong>Selesai</strong>.</li>
 <li>Bawa aset ke ruangan tujuan, lalu serahkan ke PIC Tujuan. Tidak ada tombol tambahan: PIC Tujuan sudah mendapat notifikasi sejak konfirmasi ambil dan bisa langsung mengisi checklist terima.</li>
 </ol>
 <h3>D. PIC Ruangan Tujuan — Terima</h3>
 <ol>
 <li>Buka kartu <strong>Terima aset relokasi</strong>.</li>
-<li>Periksa aset yang diterima (aset rusak yang sudah ditarik tidak ikut), pilih <strong>Normal/Rusak</strong> + keterangan.</li>
+<li>Periksa aset yang diterima (aset rusak yang sudah ditarik tidak ikut), pilih <strong>Normal/Rusak/Hilang</strong> (keterangan hanya untuk Rusak).</li>
 <li>Tekan <strong>Kirim Penerimaan</strong>.</li>
 </ol>
 <h3>E. Admin — Rekonsiliasi</h3>
 <ol>
 <li>Buka detail. Aset dengan perbedaan checklist ditandai <strong>Kondisi berbeda</strong> (informasi saja).</li>
-<li>Tekan <strong>Setujui</strong>. Bila PIC Tujuan menilai ada aset rusak, pilih gudang per aset rusak; bila semua normal, cukup konfirmasi.</li>
+<li>Tekan <strong>Setujui</strong>. Bila PIC Tujuan menilai ada aset rusak, pilih gudang per aset rusak; tanpa aset rusak cukup konfirmasi. Aset hilang disebut di dialog dan tidak memakai gudang.</li>
 </ol>
 <h3>F. (dihapus di versi 1.3)</h3>
 <aside class="callout callout-note">
@@ -3895,7 +3923,7 @@ Rute <code>/asset_pic_ruangan_relokasi</code> dan <code>/asset_admin_detail_relo
 <h3>RISK-009 — Dokumen bisnis awal usang (INFO)</h3>
 <p>Docx ALK-RGN03 awal salah kode (RGN05) dan merujuk penggantian aset (INC-01); belum dikoreksi.</p>
 <h3>RISK-010 — Enum <code>kondisi_awal</code> menerima <code>belum_dicek</code> pada kolom checklist (RENDAH)</h3>
-<p>INC-05: DB tidak menolak; API membatasi <code>normal</code>|<code>rusak</code>. Penulisan di luar API dapat menghasilkan nilai yang tidak diharapkan; mobile memperlakukan nilai tak dikenal sebagai <code>belum_dicek</code>.</p>
+<p>INC-05: DB tidak menolak; API membatasi <code>normal</code>, <code>rusak</code>, atau <code>hilang</code>. Penulisan di luar API dapat menghasilkan nilai yang tidak diharapkan; mobile memperlakukan nilai tak dikenal sebagai <code>belum_dicek</code>.</p>
 <h3>RISK-011 — Cek lintas flow hanya saat membuat (RENDAH)</h3>
 <p><code>assertNoCrossFlow</code> hanya dipanggil di <code>store</code>; setelah itu perlindungan bertumpu pada kunci balik dan status <code>dalam_relokasi</code>. Penambahan (RGN04) tidak memanggil kunci balik (⚠️ tidak ditemukan pemanggil).</p>
 <h3>RISK-012 — <code>tgl_dialokasikan = '0000-00-00'</code> ditolak bila <code>NO_ZERO_DATE</code> (SEDANG)</h3>
@@ -3920,6 +3948,8 @@ Rute <code>/asset_pic_ruangan_relokasi</code> dan <code>/asset_admin_detail_relo
 <p>3 digit/bulan/company untuk header dan item; item memakan satu nomor per aset (<code>ensureSequenceCapacity</code>).</p>
 <h3>RISK-018 — Notifikasi di luar transaksi dan satu penerima PIC (RENDAH)</h3>
 <p>Gagal kirim tidak membatalkan transaksi; tidak ada penerima cadangan.</p>
+<h3>RISK-019 — Aset hilang belum punya tindak lanjut (SEDANG)</h3>
+<p>Belum ada alur aset ditemukan kembali atau mengosongkan <code>ket_hilang</code>. Ringkasan admin menghitung aset hilang di total tetapi tidak di kartu status. Aplikasi mobile versi lama menampilkan item hilang sebagai ditarik ke gudang dan dapat approve tanpa peringatan, sehingga API dan mobile harus dirilis bersamaan. Karena aset hilang tercatat <code>pemegang_asset = gudang</code>, setiap query stok gudang wajib memfilter <code>status_asset</code>; ruangan terakhir hanya terbaca dari transaksi dan <code>asset_trx_log</code>.</p>
 <hr />
 <div class="group-divider" id="g42"><span>Referensi Developer</span></div>
 <h2 id="s42"><span class="sec-no">42</span>Dependency</h2>
@@ -4166,8 +4196,18 @@ Admin: Setujui (semua normal) -&gt; POST .../approve -&gt; approve()
 </tr>
 <tr>
 <td>normal</td>
+<td>hilang</td>
+<td><code>hilang</code>, pemegang <code>gudang</code> tanpa lokasi</td>
+</tr>
+<tr>
+<td>normal</td>
 <td>rusak</td>
 <td><code>rusak</code> @gudang pilihan Admin, keterangan PIC Tujuan</td>
+</tr>
+<tr>
+<td>hilang</td>
+<td>– (item tidak ikut)</td>
+<td><code>hilang</code>, pemegang <code>gudang</code> tanpa lokasi</td>
 </tr>
 </tbody>
 </table></div>
@@ -5246,11 +5286,21 @@ Authorization: Bearer &lt;access_token_admin&gt;
 <td>2026-11-27</td>
 <td><strong>Checklist Admin dan alur klarifikasi/revisi dihapus.</strong> Hasil akhir mengikuti checklist PIC Tujuan; Admin hanya memilih gudang untuk aset rusak. Route klarifikasi dan revisi dibuang (11 endpoint). <code>menunggu_klarifikasi</code> legacy; data lama dipindahkan <code>sql-alk-rgn03-relokasi-hapus-klarifikasi.sql</code> (belum dijalankan); SQL revisi dan checklist Admin usang. Aplikasi lama tidak bisa approve. Tes: API relokasi 24, suite 745, mobile relokasi 61, stepper 23. Baris changelog di atas menggambarkan keadaan saat itu</td>
 </tr>
+<tr>
+<td>1.4</td>
+<td>2026-11-30</td>
+<td><strong>Kondisi Hilang</strong> pada checklist PIC Asal dan PIC Tujuan: tanpa keterangan, tanpa gudang, <code>asset_data.ket_hilang</code> otomatis, status aset <code>hilang</code>. Aset hilang dikeluarkan dari daftar aset PIC, penarikan ruangan, dan angka "dalam proses" admin. SQL <code>sql-alk-rgn03-relokasi-item-hilang.sql</code> <strong>belum dijalankan</strong>. Tes: API relokasi 29, <code>tests/Asset</code> 725, mobile relokasi 68</td>
+</tr>
+<tr>
+<td>1.5</td>
+<td>2026-11-30</td>
+<td><strong>Aturan aset hilang diubah:</strong> <code>pemegang_asset = gudang</code>, <code>id_pemegang_asset</code> kosong, <code>id_asset_lokasi_m = NULL</code>; log <code>ruangan → gudang</code>. Filter khusus aset hilang di daftar aset PIC dan penarikan ruangan (v1.4) dihapus karena tidak diperlukan lagi. Detail aset admin menampilkan pemegang <code>-</code>. Tes: <code>tests/Asset</code> 723 lulus</td>
+</tr>
 </tbody>
 </table></div>
 </article>
 
-    <footer>Dokumentasi Relokasi Asset Ruangan v1.3 · 27 November 2026 · Disusun dari source lokal API (Lumen) &amp; MOBILE (Flutter). Contoh ID dan nama pada payload adalah data sintetis.</footer>
+    <footer>Dokumentasi Relokasi Asset Ruangan v1.5 · 30 November 2026 · Disusun dari source lokal API (Lumen) &amp; MOBILE (Flutter). Contoh ID dan nama pada payload adalah data sintetis.</footer>
   </main>
 </div>
 <button class="to-top" id="to-top" type="button" aria-label="Kembali ke atas">↑</button>

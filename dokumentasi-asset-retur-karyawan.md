@@ -17,8 +17,8 @@
 | Database | Struktur mengacu `API/diagram-asset.dbml` + migration `2026_09_18_000010`. ⚠️ Asumsi: MySQL/MariaDB |
 | Mobile | Flutter (package `professional_flutter_3_35`), `flutter_bloc`, `dio` |
 | Web | ⚠️ Belum ditemukan: tidak ada source web di workspace |
-| Versi Dokumen | 1.9 |
-| Tanggal Dokumentasi | 2026-11-05 |
+| Versi Dokumen | 2.0 |
+| Tanggal Dokumentasi | 2026-11-30 |
 | Dokumen terkait | `API/ALUR RETUR.md` (lama), Onboarding, Request/Penambahan, Peminjaman, Offboarding, Kerusakan, Upgrade |
 
 ---
@@ -38,7 +38,7 @@
 | Actor | Karyawan (pemegang asset), Admin Asset, System |
 | Main Transaction | `asset_trx_retur_karyawan` |
 | Detail Transaction | `asset_trx_retur_karyawan_item` (item asal + item **pengganti** via `parent_id`) |
-| Alasan retur | `rusak` (tanpa/dengan pengganti), `tidak_digunakan`, `tukar_unit` |
+| Alasan retur | `tidak_digunakan`, `tukar_unit` (`rusak` hanya pada data lama) |
 | Asset Master | `asset_data` |
 | Log | `asset_trx_log` (`jenis_log = retur_karyawan`) untuk asset lama dan asset pengganti |
 | Status | `status_approval`: `pengajuan → disetujui` atau `ditolak`; `status_transaksi`: `proses → selesai` |
@@ -52,12 +52,12 @@ Karyawan: pilih asset yang dipegang + alasan per asset (+ pengganti? + keteranga
       │  asset TIDAK dikunci di asset_data (dijaga lewat pengecekan retur aktif)     pengajuan / proses
       ▼
 Admin: Setujui / Tolak tiap asset (+ alasan)
-       Tukar unit / Rusak dengan pengganti → wajib pilih Asset Pengganti (asset pengganti → proses)
+       Tukar unit → wajib pilih Asset Pengganti (asset pengganti → proses)
        Metode serah terima: Dijadwalkan (tanggal + jam) atau Serahkan Langsung       disetujui / proses
       │  (semua ditolak → ditolak / selesai)
       ▼
 Admin: Terima Asset (pilih lokasi gudang per asset)
-   asset lama  → tersedia (tidak digunakan / tukar unit) atau rusak (rusak) @gudang pilihan admin + asset_trx_log
+   asset lama  → tersedia @gudang pilihan admin + asset_trx_log
    pengganti   → terpakai @karyawan + asset_trx_log                                      disetujui / selesai
 ```
 
@@ -68,20 +68,20 @@ Admin: Terima Asset (pilih lokasi gudang per asset)
 Retur Asset dipakai karyawan untuk **mengembalikan asset yang sedang dipegangnya secara tetap** (hasil Onboarding/Penambahan/penggantian sebelumnya) ke gudang. Asset **pinjaman tidak bisa diretur** — harus lewat Pengembalian Peminjaman.
 
 Setiap asset dalam satu pengajuan memiliki alasan sendiri:
-- **Asset Rusak** — wajib keterangan kerusakan dan pilihan **Tanpa Pengganti** atau **Dengan Pengganti**.
 - **Asset Tidak Digunakan** — keterangan opsional.
 - **Tukar Unit** — wajib alasan; selalu membutuhkan unit pengganti.
 
-Admin meninjau per asset. Untuk *tukar unit* dan *rusak dengan pengganti*, admin memilih asset pengganti dari gudang pada saat menyetujui. Admin juga menentukan apakah serah terima **dijadwalkan** (tanggal + jam) atau **langsung**. Serah terima fisik ditutup dengan **Terima Asset** oleh admin atau karyawan, yang sekaligus memindahkan asset lama ke gudang dan asset pengganti ke karyawan.
+Alasan `rusak` tidak dapat dipilih lagi (ditolak 422). Retur lama beralasan rusak tetap diproses sampai selesai; kerusakan kini dilaporkan lewat Pelaporan Kerusakan.
+
+Admin meninjau per asset. Untuk *tukar unit*, admin memilih asset pengganti dari gudang pada saat menyetujui. Admin juga menentukan apakah serah terima **dijadwalkan** (tanggal + jam) atau **langsung**. Serah terima fisik ditutup dengan **Terima Asset** oleh admin atau karyawan, yang sekaligus memindahkan asset lama ke gudang dan asset pengganti ke karyawan.
 
 ---
 
 ## 5. Tujuan Fitur
 
 ### 5.1 Tujuan Bisnis (diturunkan dari kode)
-- Karyawan dapat mengembalikan asset yang rusak, tidak terpakai, atau perlu ditukar secara tercatat.
+- Karyawan dapat mengembalikan asset yang tidak terpakai atau perlu ditukar secara tercatat.
 - Admin mengontrol asset mana yang diterima kembali dan unit pengganti yang diberikan.
-- Asset rusak masuk gudang dengan status rusak beserta keterangan kerusakannya.
 - Penukaran unit tercatat sebagai satu transaksi (asset lama keluar, pengganti masuk).
 
 ### 5.2 Tujuan Sistem
@@ -114,7 +114,7 @@ Admin meninjau per asset. Untuk *tukar unit* dan *rusak dengan pengganti*, admin
 | Mengajukan retur | – | ✅ | Hanya asset yang dipegang sendiri, bukan pinjaman |
 | Edit / batalkan pengajuan | ❌ | ❌ | ⚠️ Belum ditemukan |
 | Setujui / tolak per asset | ✅ (status pengajuan) | ❌ | |
-| Pilih asset pengganti | ✅ | ❌ | Wajib untuk tukar unit & rusak dengan pengganti |
+| Pilih asset pengganti | ✅ | ❌ | Wajib untuk tukar unit |
 | Tentukan metode serah terima | ✅ | ❌ | Dijadwalkan / langsung |
 | Terima Asset (finalisasi) | ✅ | ❌ | Status disetujui & proses; hanya admin (v1.4) |
 | Batalkan setelah disetujui | ❌ | ❌ | ⚠️ Belum ditemukan (RISK-002) |
@@ -127,7 +127,7 @@ Admin meninjau per asset. Untuk *tukar unit* dan *rusak dengan pengganti*, admin
 |---|---|
 | Item asal | Item retur dengan `parent_id` NULL/`''` (asset milik karyawan) |
 | Item pengganti | Item dengan `parent_id` = id item asal, dibuat admin saat menyetujui |
-| `rusak_dengan_pengganti` | 0 = tidak relevan, 1 = tanpa pengganti, 2 = dengan pengganti |
+| `rusak_dengan_pengganti` | 0 untuk pengajuan baru; 1 (tanpa) / 2 (dengan pengganti) hanya data lama rusak |
 | Metode serah terima | `dijadwalkan` (tanggal + jam pengambilan) atau `langsung` (tanpa jadwal) |
 | `flag_jadwalkan` | '1' bila dijadwalkan |
 | Jadwal pengambilan | `tgl_pengambilan` + `jam_pengambilan` |
@@ -153,7 +153,7 @@ Saat ajukan → "Karyawan tidak ditemukan atau tidak aktif."
 ### BR-005 — Aturan per alasan
 | Alasan | `rusak_dengan_pengganti` | `ket_retur` | Pengganti |
 |---|---|---|---|
-| `rusak` | wajib 1 atau 2 ("Asset rusak wajib memilih tanpa atau dengan pengganti.") | wajib ("Keterangan kerusakan asset wajib diisi.") | wajib bila 2 |
+| `rusak` | hanya data lama | ditolak saat ajukan ("Alasan retur asset tidak valid.") | data lama: wajib bila nilainya 2 |
 | `tidak_digunakan` | dipaksa 0 | opsional | tidak boleh |
 | `tukar_unit` | dipaksa 0 | wajib ("Alasan tukar unit wajib diisi.") | wajib |
 
@@ -167,7 +167,7 @@ Saat ajukan → "Karyawan tidak ditemukan atau tidak aktif."
 → "Satu atau beberapa asset sudah tidak dipegang oleh karyawan."
 
 ### BR-009 — Asset pengganti
-Wajib untuk tukar unit & rusak dengan pengganti; dilarang untuk alasan lain; unik; harus `tersedia` @gudang → "Asset pengganti wajib dipilih untuk retur ini." / "Alasan retur ini tidak memerlukan asset pengganti." / "Asset pengganti yang sama tidak boleh dipilih lebih dari sekali." / "Satu atau beberapa asset pengganti tidak tersedia." Tidak ada syarat kategori sama.
+Wajib untuk tukar unit; dilarang untuk alasan lain; unik; harus `tersedia` @gudang → "Asset pengganti wajib dipilih untuk retur ini." / "Alasan retur ini tidak memerlukan asset pengganti." / "Asset pengganti yang sama tidak boleh dipilih lebih dari sekali." / "Satu atau beberapa asset pengganti tidak tersedia." Tidak ada syarat kategori sama.
 
 ### BR-010 — Metode serah terima wajib bila ada asset disetujui
 `dijadwalkan` wajib tanggal + jam, tanggal ≥ tanggal pengajuan → "Metode serah terima retur tidak valid." / "Tanggal dan jam serah terima wajib diisi." / "Tanggal serah terima tidak boleh sebelum tanggal pengajuan."
@@ -179,7 +179,7 @@ Wajib untuk tukar unit & rusak dengan pengganti; dilarang untuk alasan lain; uni
 Hanya untuk `disetujui` + `proses`; asset asal masih dipegang karyawan; pengganti masih `proses` @gudang → "Retur asset belum dikonfirmasi atau sudah selesai." / "Asset pengganti sudah tidak siap diserahterimakan."
 
 ### BR-013 — Dampak finalisasi
-Asset asal disetujui: `rusak` → `status_asset = rusak` + `ket_rusak = ket_retur`; lainnya → `tersedia`; semua ke `gudang`. Pengganti → `terpakai` @karyawan. `asset_trx_log retur_karyawan` untuk keduanya. Header `selesai`, `tgl/jam_serah_terima = now`.
+Asset asal disetujui → `tersedia` (data lama `rusak` → `status_asset = rusak` + `ket_rusak = ket_retur`); semua ke `gudang`. Pengganti → `terpakai` @karyawan. `asset_trx_log retur_karyawan` untuk keduanya. Header `selesai`, `tgl/jam_serah_terima = now`.
 
 ### BR-013a — Lokasi gudang tujuan per asset (v1.4)
 Pada Terima Asset admin wajib memilih **lokasi gudang untuk setiap asset asal yang disetujui**: `items[]` memuat tiap item (`id_asset_trx_retur_item`) tepat satu kali dengan `id_asset_lokasi_m` bertipe `gudang` pada company yang sama → "Lokasi gudang tujuan setiap asset wajib dipilih." / "Lokasi gudang tujuan tidak valid." / "Lokasi gudang tujuan asset tidak sesuai." Lokasi ditulis ke `asset_data.id_asset_lokasi_m` dan `asset_trx_retur_karyawan_item.id_asset_lokasi_m_tujuan`. Asset pengganti yang keluar ke karyawan di-set NULL lokasinya (kolom FK ke asset_lokasi_m; nilai '' ditolak database) (`id_asset_lokasi_m = NULL`). Route karyawan `POST /asset/karyawan/retur/{id}/terima` **dihapus**.
@@ -197,7 +197,7 @@ ID `id_company + YYYYMM + 3 digit`; `no_trx = KRY04-YYYYMMNNN`.
 ```text
 1. Karyawan: Asset Saya → menu "Pengembalian" (Retur Asset) → (+) Tambah Retur Asset
    → Pilih Asset yang Diretur (hanya asset milik sendiri, bukan pinjaman, tidak sedang diretur)
-   → per asset: Alasan Retur Asset → (Rusak: Tanpa/Dengan Pengganti) → Keterangan
+   → per asset: Alasan Retur Asset → Keterangan
    → Catatan Tambahan → Ajukan Retur                 [pengajuan/proses · notif admin]
 2. Admin: Asset Karyawan → Retur → tab Pengajuan → Detail
    → per asset: Tolak (+alasan) / Setujui / Ganti Asset (pilih pengganti)
@@ -242,7 +242,7 @@ flowchart TD
     C --> D{Admin putuskan per asset}
     D -->|Semua ditolak| E[ditolak / selesai, notif karyawan]
     D -->|Ada disetujui| F{Butuh pengganti?}
-    F -->|Tukar unit / rusak dengan pengganti| G[Pilih asset pengganti, pengganti jadi proses]
+    F -->|Tukar unit| G[Pilih asset pengganti, pengganti jadi proses]
     F -->|Tidak| H[Tanpa pengganti]
     G --> I{Metode serah terima}
     H --> I
@@ -251,7 +251,7 @@ flowchart TD
     J --> L[disetujui / proses, notif karyawan]
     K --> L
     L --> M[Admin: Terima Asset dan pilih lokasi gudang per asset]
-    M --> N[Asset lama ke gudang: tersedia atau rusak]
+    M --> N[Asset lama ke gudang: tersedia]
     M --> O[Asset pengganti ke karyawan: terpakai]
     N --> P[asset_trx_log retur_karyawan, disetujui / selesai]
     O --> P
@@ -288,7 +288,7 @@ sequenceDiagram
     A->>M: Terima Asset, pilih lokasi gudang per asset
     M->>CA: POST /asset/retur-karyawan/{id}/terima (items per asset)
     CA->>R: terimaAdmin() lalu finalizeHandover()
-    R->>DB: UPDATE asset lama gudang tersedia atau rusak, id_asset_lokasi_m
+    R->>DB: UPDATE asset lama gudang tersedia, id_asset_lokasi_m
     R->>DB: UPDATE asset pengganti terpakai karyawan
     R->>DB: INSERT asset_trx_log retur_karyawan, UPDATE header selesai
     CA->>N: retur.diterima_admin (karyawan)
@@ -336,7 +336,7 @@ Status `asset_data`:
 |---|---|---|---|
 | Asset asal | terpakai @karyawan | *(tidak berubah saat pengajuan/konfirmasi)* | – |
 | Asset asal (tidak digunakan / tukar unit) | @karyawan | tersedia @gudang | Terima Asset |
-| Asset asal (rusak) | @karyawan | rusak @gudang (+ket_rusak) | Terima Asset |
+| Asset asal (data lama rusak) | @karyawan | rusak @gudang (+ket_rusak) | Terima Asset |
 | Asset pengganti | tersedia @gudang | proses | Konfirmasi admin |
 | Asset pengganti | proses @gudang | terpakai @karyawan | Terima Asset |
 
@@ -438,7 +438,7 @@ erDiagram
 | nama_asset, deskripsi_asset, kategori_asset | varchar(255) | – | '' | – | Snapshot |
 | status_approval | enum(disetujui, ditolak) | Yes | NULL | IDX | Keputusan admin |
 | ket_tolak | varchar(255) | No | '' | – | Alasan penolakan |
-| alasan_retur | enum(tukar_unit, rusak, tidak_digunakan) | No | rusak | – | Alasan per asset (pengganti menyalin alasan item asal) |
+| alasan_retur | enum(tukar_unit, rusak, tidak_digunakan) | No | rusak | – | Alasan per asset (pengganti menyalin alasan item asal); `rusak` hanya data lama |
 | rusak_dengan_pengganti | int(1) | – | 0 | – | 0/1/2 |
 | ket_retur | varchar(255) | No | '' | – | Keterangan kerusakan / alasan |
 | id_company, tgl_input, user_input | – | – | – | IDX | – |
@@ -497,7 +497,7 @@ Lock → karyawan aktif → `normalizeItems` (aturan alasan §9 BR-005) → asse
 Lock → admin → header `pengajuan`/`proses` FOR UPDATE → item asal FOR UPDATE → semua diputuskan → asset asal masih dipegang karyawan & bukan pinjaman → validasi keputusan & pengganti per item → pengganti `tersedia` @gudang (`getLockedAssets`) → bila ada disetujui: metode serah terima wajib, jadwal bila dijadwalkan (≥ tgl pengajuan) → UPDATE item (`status_approval`, `ket_tolak`) → INSERT item pengganti (`parent_id`, `disetujui`) → UPDATE pengganti `proses` → UPDATE header (status, jadwal, `flag_jadwalkan`, `keterangan_serah_terima`, `user/tgl_approval`) → notif `retur.dikonfirmasi`/`retur.ditolak`. Response +`jumlah_disetujui`, `jumlah_ditolak`, `jumlah_pengganti`.
 
 ### 21.3 Terima — `terimaAdmin` → `finalizeHandover`
-Cek admin. Lalu: lock → header `disetujui`/`proses` → item asal disetujui (min 1) → `resolveItemLocations` (lokasi gudang per item asal, v1.4) → asset asal masih dipegang karyawan, bukan pinjaman → pengganti masih `proses` @gudang → per item asal: UPDATE asset (rusak/tersedia @gudang, `id_asset_lokasi_m` pilihan admin, `ket_rusak`, `tgl_dialokasikan = '0000-00-00'`) + UPDATE item `id_asset_lokasi_m_tujuan` + log; bila ada pengganti: UPDATE pengganti `terpakai` @karyawan, `id_asset_lokasi_m = NULL`, `tgl_dialokasikan` = tanggal Terima Asset + log → INSERT log → header `selesai`, `tgl/jam_serah_terima = now` → notif `retur.diterima_admin` (ke karyawan).
+Cek admin. Lalu: lock → header `disetujui`/`proses` → item asal disetujui (min 1) → `resolveItemLocations` (lokasi gudang per item asal, v1.4) → asset asal masih dipegang karyawan, bukan pinjaman → pengganti masih `proses` @gudang → per item asal: UPDATE asset (tersedia @gudang, data lama rusak → rusak;, `id_asset_lokasi_m` pilihan admin, `ket_rusak`, `tgl_dialokasikan = '0000-00-00'`) + UPDATE item `id_asset_lokasi_m_tujuan` + log; bila ada pengganti: UPDATE pengganti `terpakai` @karyawan, `id_asset_lokasi_m = NULL`, `tgl_dialokasikan` = tanggal Terima Asset + log → INSERT log → header `selesai`, `tgl/jam_serah_terima = now` → notif `retur.diterima_admin` (ke karyawan).
 
 ### 21.4 Query baca
 - **Opsi karyawan**: asset @karyawan miliknya, bukan `dipinjam`, tidak di retur aktif + daftar alasan.
@@ -513,7 +513,7 @@ Cek admin. Lalu: lock → header `disetujui`/`proses` → item asal disetujui (m
 |---|---|---|---|
 | (asset asal) semua field | terpakai @karyawan | tidak berubah | Ajukan, Konfirmasi |
 | status_asset (asal, tidak digunakan / tukar unit) | terpakai | tersedia | Terima Asset |
-| status_asset (asal, rusak) | terpakai | rusak | Terima Asset |
+| status_asset (asal, data lama rusak) | terpakai | rusak | Terima Asset |
 | ket_rusak (asal) | – | `ket_retur` (rusak) / '' | Terima Asset |
 | pemegang_asset / id_pemegang_asset (asal) | karyawan / id | gudang / '' | Terima Asset |
 | id_asset_lokasi_m (asal) | – / lokasi lama | lokasi gudang pilihan admin (v1.4) | Terima Asset |
@@ -608,7 +608,7 @@ GET /asset/karyawan/retur/{id}
   "id": "CMP001202609011",
   "no_trx": "KRY04-202609011",
   "tgl_pengajuan": "2026-09-26",
-  "keterangan": "Laptop sering mati mendadak",
+  "keterangan": "Baterai laptop cepat habis",
   "ket_tolak": "",
   "tgl_pengambilan": "2026-09-29",
   "jam_pengambilan": "10:00:00",
@@ -634,10 +634,10 @@ GET /asset/karyawan/retur/{id}
       "deskripsi": "Charger",
       "status_item": "disetujui",
       "ket_tolak": "",
-      "alasan_retur": "rusak",
-      "alasan_label": "Asset Rusak",
-      "rusak_dengan_pengganti": 2,
-      "ket_retur": "Mati mendadak saat dipakai",
+      "alasan_retur": "tukar_unit",
+      "alasan_label": "Tukar Unit",
+      "rusak_dengan_pengganti": 0,
+      "ket_retur": "Baterai cepat habis",
       "asset_pengganti": {
         "id_item": "CMP001202609032",
         "parent_id": "CMP001202609031",
@@ -716,7 +716,7 @@ Body (v1.4): lokasi gudang dipilih **per asset asal yang disetujui**.
 
 Pesan umum validasi: "Data penerimaan retur belum lengkap." Database impact:
 ```text
-UPDATE asset_data (asal → tersedia/rusak @gudang + id_asset_lokasi_m; pengganti → terpakai @karyawan, id_asset_lokasi_m = NULL; tgl_dialokasikan: asal '0000-00-00', pengganti tanggal Terima Asset)
+UPDATE asset_data (asal → tersedia @gudang + id_asset_lokasi_m; pengganti → terpakai @karyawan, id_asset_lokasi_m = NULL; tgl_dialokasikan: asal '0000-00-00', pengganti tanggal Terima Asset)
 UPDATE asset_trx_retur_karyawan_item (id_asset_lokasi_m_tujuan)
 INSERT asset_trx_log (retur_karyawan)
 UPDATE asset_trx_retur_karyawan (status_transaksi selesai, tgl/jam_serah_terima)
@@ -742,7 +742,6 @@ GET /asset/karyawan/retur/options
   "message": "Opsi retur asset berhasil ditemukan.",
   "data": {
     "alasan_retur": [
-      {"value": "rusak", "label": "Asset Rusak"},
       {"value": "tidak_digunakan", "label": "Asset Tidak Digunakan"},
       {"value": "tukar_unit", "label": "Tukar Unit"}
     ],
@@ -760,9 +759,9 @@ POST /asset/karyawan/retur
 ```
 ```json
 {
-  "keterangan": "Laptop sering mati mendadak",
+  "keterangan": "Baterai laptop cepat habis",
   "items": [
-    {"id_asset_data": "CMP00120260100012", "alasan_retur": "rusak", "rusak_dengan_pengganti": 2, "ket_retur": "Mati mendadak saat dipakai"},
+    {"id_asset_data": "CMP00120260100012", "alasan_retur": "tukar_unit", "rusak_dengan_pengganti": 0, "ket_retur": "Baterai cepat habis"},
     {"id_asset_data": "CMP00120260100013", "alasan_retur": "tidak_digunakan", "rusak_dengan_pengganti": 0, "ket_retur": ""}
   ]
 }
@@ -772,8 +771,8 @@ POST /asset/karyawan/retur
 | keterangan | nullable\|string | – |
 | items | required\|array\|min:1 | Minimal satu asset wajib dipilih. |
 | items.*.id_asset_data | required\|max:50\|distinct | Asset retur wajib dipilih. / Asset yang sama tidak boleh dipilih lebih dari sekali. |
-| items.*.alasan_retur | required\|in:rusak,tidak_digunakan,tukar_unit | Alasan retur setiap asset wajib dipilih. / Alasan retur asset tidak valid. |
-| items.*.rusak_dengan_pengganti | nullable\|integer\|in:0,1,2 | Pilihan pengganti asset rusak tidak valid. |
+| items.*.alasan_retur | required\|in:tidak_digunakan,tukar_unit | Alasan retur setiap asset wajib dipilih. / Alasan retur asset tidak valid. |
+| items.*.rusak_dengan_pengganti | nullable\|integer\|in:0,1,2 | Pilihan pengganti asset rusak tidak valid. (nilai selalu disimpan 0) |
 | items.*.ket_retur | nullable\|max:255 | Keterangan retur maksimal 255 karakter. |
 
 Ditambah aturan model §9 BR-005.
@@ -784,7 +783,7 @@ Database impact: `INSERT header`, `INSERT item`, `INSERT notif_data` (tanpa upda
   "data": { "id": "CMP001202609011", "no_trx": "KRY04-202609011", "status_approval": "pengajuan",
             "status_transaksi": "proses", "status_label": "Menunggu Konfirmasi", "tab": "pengajuan" } }
 ```
-422: "Karyawan tidak ditemukan atau tidak aktif.", "Satu atau beberapa asset bukan milik karyawan atau sudah tidak dapat diretur.", "Asset pinjaman tidak dapat diretur. Gunakan pengembalian peminjaman.", "Satu atau beberapa asset sedang diproses pada retur lain.", "Satu atau beberapa asset sedang diproses pada offboarding.", "Satu atau beberapa asset sedang diproses pada pemeliharaan.", "Asset rusak wajib memilih tanpa atau dengan pengganti.", "Keterangan kerusakan asset wajib diisi.", "Alasan tukar unit wajib diisi." 500: "Terjadi kesalahan saat menyimpan retur asset."
+422: "Karyawan tidak ditemukan atau tidak aktif.", "Satu atau beberapa asset bukan milik karyawan atau sudah tidak dapat diretur.", "Asset pinjaman tidak dapat diretur. Gunakan pengembalian peminjaman.", "Satu atau beberapa asset sedang diproses pada retur lain.", "Satu atau beberapa asset sedang diproses pada offboarding.", "Satu atau beberapa asset sedang diproses pada pemeliharaan.", "Alasan retur aset tidak valid.", "Alasan tukar unit wajib diisi." 500: "Terjadi kesalahan saat menyimpan retur asset."
 
 ---
 
@@ -823,8 +822,7 @@ Tab **Pengajuan** (termasuk yang ditolak), **Dikonfirmasi**, **Diterima**. Kartu
 |---|---|:---:|---|
 | Pilih Asset yang Diretur → Tambah Retur Asset | Picker (cari nama/kode/merek) | Ya, min 1 | `options.assets` |
 | Per asset: Alasan Retur Asset | Pilihan | Ya | `options.alasan_retur` |
-| Per asset (Rusak): Pengganti Asset Rusak | Tanpa Pengganti / Dengan Pengganti | Ya bila rusak | 1 / 2 |
-| Per asset: Keterangan Kerusakan / Keterangan Retur | Text | Wajib bila rusak/tukar unit | Input |
+| Per asset: Keterangan Kerusakan / Keterangan Retur | Text | Wajib bila tukar unit | Input |
 | Catatan Tambahan | Text | Tidak | → `keterangan` |
 | Info | "Setelah pengajuan disetujui, Admin/HR akan menginformasikan jadwal serah terima asset." | – | – |
 | Tombol | **Ajukan Retur** | – | – |
@@ -850,12 +848,12 @@ Banner retur yang sudah disetujui dan menunggu diterima (informasi; penyelesaian
 |---|---|---|---|:---:|
 | Asset dipilih | `AssetReturRequestItem.idAssetData` | `items[].id_asset_data` | string | Ya |
 | Alasan Retur Asset | `alasanRetur` | `items[].alasan_retur` | string | Ya |
-| Tanpa / Dengan Pengganti | `rusakDenganPengganti` | `items[].rusak_dengan_pengganti` | int 0/1/2 | Bila rusak |
-| Keterangan | `ketRetur` | `items[].ket_retur` | string | Bila rusak/tukar unit |
+| Pengganti rusak (tidak tampil) | `rusakDenganPengganti` | `items[].rusak_dengan_pengganti` | int, selalu 0 | – |
+| Keterangan | `ketRetur` | `items[].ket_retur` | string | Bila tukar unit |
 | Catatan Tambahan | `keterangan` | `keterangan` | string | Tidak |
 | Setujui / Tolak / Ganti Asset | `AssetReturAdminDecision.statusItem` | `items[].status_item` | string | Ya |
 | Alasan Penolakan | `ketTolak` | `items[].ket_tolak` | string | Bila ditolak |
-| Asset pengganti | `idAssetPengganti` | `items[].id_asset_pengganti` | string | Bila tukar unit / rusak dengan pengganti |
+| Asset pengganti | `idAssetPengganti` | `items[].id_asset_pengganti` | string | Bila tukar unit |
 | Metode Serah Terima | `metodeSerahTerima` | `metode_serah_terima` | `dijadwalkan`/`langsung` | Bila ada disetujui |
 | Jadwal / Jam | `tanggalPengambilan`, `jamPengambilan` | `tgl_pengambilan`, `jam_pengambilan` | Y-m-d, H:i | Bila dijadwalkan |
 | Catatan (sheet) | `keteranganSerahTerima` | `keterangan_serah_terima` | string | Tidak |
@@ -884,7 +882,7 @@ Banner retur yang sudah disetujui dan menunggu diterima (informasi; penyelesaian
 |---|---|---|---|---|
 | Asset dipilih | `items[].id_asset_data` | `normalizeItems` → `$assets` | item | id_asset_data (+snapshot) |
 | Alasan | `items[].alasan_retur` | `$item['alasan_retur']` | item | alasan_retur |
-| Tanpa/Dengan Pengganti | `items[].rusak_dengan_pengganti` | dipaksa 0 bila bukan rusak | item | rusak_dengan_pengganti |
+| Pengganti rusak (tidak tampil) | `items[].rusak_dengan_pengganti` | selalu 0 | item | rusak_dengan_pengganti |
 | Keterangan | `items[].ket_retur` | trim | item / asset_data (saat terima, rusak) | ket_retur / ket_rusak |
 | Catatan Tambahan | `keterangan` | trim | header | keterangan |
 | Setujui/Tolak | `items[].status_item` | `$statusItem` | item | status_approval |
@@ -919,8 +917,7 @@ Banner retur yang sudah disetujui dan menunggu diterima (informasi; penyelesaian
 |---|---|---|
 | Form | Min 1 asset | "Tambahkan minimal satu asset untuk diretur." |
 | Form | Alasan per asset wajib | "Alasan retur setiap asset wajib dipilih." |
-| Form | Rusak: pilih tanpa/dengan pengganti | "Pilih tanpa pengganti atau dengan pengganti." |
-| Form | Keterangan wajib untuk rusak / tukar unit | "Keterangan kerusakan wajib diisi." / "Alasan tukar unit wajib diisi." |
+| Form | Keterangan wajib untuk tukar unit | "Alasan tukar unit wajib diisi." |
 | Form | Picker hanya asset milik sendiri yang dapat diretur | "Tidak ada asset milik Anda yang dapat diretur." |
 | Detail admin | Semua diputuskan; tolak wajib alasan; pengganti wajib bila perlu | "Pilih keputusan untuk seluruh asset." / "Alasan penolakan wajib diisi." / "Asset pengganti wajib dipilih." |
 | Sheet admin | Tanggal & jam wajib bila Dijadwalkan (mulai hari ini) | "Tanggal/Jam serah terima wajib dipilih." |
@@ -934,8 +931,8 @@ Banner retur yang sudah disetujui dan menunggu diterima (informasi; penyelesaian
 |---|---|---|---|
 | id_asset_data | Dari picker | milik karyawan, bukan pinjaman, tidak aktif | item |
 | alasan_retur | Wajib | in 3 nilai | enum |
-| rusak_dengan_pengganti | Wajib bila rusak | 1/2 bila rusak, 0 lainnya | int |
-| ket_retur | Wajib rusak/tukar | wajib rusak/tukar, ≤255 | varchar(255) |
+| rusak_dengan_pengganti | Opsional | selalu disimpan 0 | int |
+| ket_retur | Wajib bila tukar unit | wajib tukar unit, ≤255 | varchar(255) |
 | id_asset_pengganti | Wajib bila perlu | wajib/dilarang sesuai alasan, tersedia @gudang, unik | item pengganti |
 | jadwal | Wajib bila dijadwalkan, ≥ hari ini | wajib bila dijadwalkan, ≥ tgl pengajuan | date/time |
 
@@ -1003,21 +1000,20 @@ Banner retur yang sudah disetujui dan menunggu diterima (informasi; penyelesaian
 1. **Asset Saya** → menu **Pengembalian** → halaman **Retur Asset** → tekan **+**.
 2. **Pilih Asset yang Diretur** → **Tambah Retur Asset** → pilih asset → **Pilih**.
 3. Untuk setiap asset pilih **Alasan Retur Asset**:
-   - **Asset Rusak** → pilih **Tanpa Pengganti** / **Dengan Pengganti** dan isi **Keterangan Kerusakan**.
    - **Asset Tidak Digunakan** → keterangan opsional.
    - **Tukar Unit** → isi alasan.
 4. Isi **Catatan Tambahan** bila perlu → **Ajukan Retur**.
 
 ### B. Admin — Meninjau Retur
 1. **Asset Karyawan** → aksi **Retur** → tab **Pengajuan** → pilih transaksi.
-2. Per asset: **Tolak** (isi **Alasan Penolakan**), **Setujui**, atau **Ganti Asset** (pilih asset pengganti dari gudang) untuk tukar unit / rusak dengan pengganti.
+2. Per asset: **Tolak** (isi **Alasan Penolakan**), **Setujui**, atau **Ganti Asset** (pilih asset pengganti dari gudang) untuk tukar unit.
 3. **Konfirmasi Asset** → pilih **Metode Serah Terima**: **Dijadwalkan** (isi Jadwal & Jam) atau **Serahkan Langsung** → **Catatan Tambahan** → **Submit**.
 
 ### C. Serah Terima
 1. Karyawan menyerahkan asset (dan menerima unit pengganti bila ada) sesuai jadwal atau langsung.
 2. Admin membuka detail → **Terima Asset**.
 3. Pada dialog **Lokasi Tujuan Asset**, pilih gudang untuk **setiap asset** (default: gudang di cabang karyawan), lalu tekan **Terima Asset**.
-4. Asset lama masuk gudang yang dipilih (rusak atau tersedia), asset pengganti tercatat milik karyawan, status **Diterima**.
+4. Asset lama masuk gudang yang dipilih (tersedia), asset pengganti tercatat milik karyawan, status **Diterima**.
 
 ---
 
@@ -1039,9 +1035,9 @@ Banner retur yang sudah disetujui dan menunggu diterima (informasi; penyelesaian
 | TC | Scenario | Expected |
 |---|---|---|
 | TC-01 | Ajukan retur tidak digunakan | 201; `pengajuan`/`proses`; asset tetap @karyawan; notif admin |
-| TC-02 | Ajukan retur rusak dengan pengganti | Item `rusak_dengan_pengganti = 2` |
+| TC-02 | Ajukan retur alasan `rusak` (API) | 422 "Alasan retur asset tidak valid."; tidak ada data tersimpan |
 | TC-03 | Ajukan tukar unit tanpa keterangan | 422 "Alasan tukar unit wajib diisi." |
-| TC-04 | Rusak tanpa pilihan pengganti (API) | 422 |
+| TC-04 | Ajukan dengan `rusak_dengan_pengganti = 2` (API) | Diterima; item tersimpan `rusak_dengan_pengganti = 0` |
 | TC-05 | Asset milik orang lain (API) | 422 "…bukan milik karyawan…" |
 | TC-06 | Asset pinjaman (API) | 422 "Asset pinjaman tidak dapat diretur…" |
 | TC-07 | Asset sedang diretur lain | 422 |
@@ -1054,7 +1050,7 @@ Banner retur yang sudah disetujui dan menunggu diterima (informasi; penyelesaian
 | TC-14 | Jadwal sebelum tanggal pengajuan (API) | 422 |
 | TC-15 | Semua ditolak | `ditolak`/`selesai`; notif karyawan |
 | TC-16 | Karyawan memanggil route terima lama (`POST /asset/karyawan/retur/{id}/terima`) | 404; retur tetap `proses` (v1.4) |
-| TC-17 | Admin Terima dengan lokasi gudang per asset | Asset asal → tersedia/rusak @gudang; `id_asset_lokasi_m` & item `id_asset_lokasi_m_tujuan` sesuai pilihan; pengganti → terpakai @karyawan (lokasi NULL); 2 log; `selesai`; notif karyawan |
+| TC-17 | Admin Terima dengan lokasi gudang per asset | Asset asal → tersedia @gudang; `id_asset_lokasi_m` & item `id_asset_lokasi_m_tujuan` sesuai pilihan; pengganti → terpakai @karyawan (lokasi NULL); 2 log; `selesai`; notif karyawan |
 | TC-18 | Terima dua kali | Kedua 422 |
 | TC-19 | Terima sebelum disetujui | 422 "Retur asset belum dikonfirmasi atau sudah selesai." |
 | TC-20 | Asset asal pindah tangan sebelum Terima | 422 "…sudah tidak dipegang oleh karyawan." |
@@ -1133,7 +1129,7 @@ Asset milik karyawan (hasil Onboarding / Penambahan / Retur sebelumnya)
       ↓
 Retur (pengajuan → disetujui → selesai) ──► Notifikasi
       ↓ Terima Asset
-Asset lama → gudang (tersedia / rusak)  ·  Asset pengganti (dari gudang) → karyawan
+Asset lama → gudang (tersedia)  ·  Asset pengganti (dari gudang) → karyawan
       ↓
 asset_trx_log retur_karyawan
 
@@ -1174,7 +1170,7 @@ Terkait:
 - **Item pengganti** adalah baris item dengan `parent_id`; `jumlah_asset` & keputusan hanya menghitung item asal. Detail mengembalikan pengganti di `items[].asset_pengganti`.
 - **Asset asal tidak dikunci** di `asset_data`; penguncian logis lewat `hasActiveReturAsset` (dipakai Kerusakan & Upgrade).
 - **Finalisasi bersama** (`finalizeHandover`) dipakai admin dan karyawan; notifikasi berbeda menurut pelaku.
-- **Alasan rusak** selalu membuat asset asal `rusak` saat diterima (tanpa/dengan pengganti).
+- **Data lama beralasan rusak** membuat asset asal `rusak` saat diterima (tanpa/dengan pengganti).
 - **Tanggal nol** dikembalikan ke API sebagai string kosong (`nullableDateValue`/`nullableTimeValue`).
 - **Dokumen lama** `ALUR RETUR.md` masih menggunakan istilah `dikonfirmasi` dan referensi `ALK-KRY03` untuk pengganti — sudah tidak sesuai kode.
 
@@ -1202,7 +1198,7 @@ Admin: Terima Asset (pilih gudang per asset)
 
 Bagian ini mengikuti **satu retur dari pengajuan sampai asset diterima gudang**, langkah demi langkah: apa yang dilakukan pengguna di mobile, apa yang dikirim, apa yang diproses API, dan apa yang tersimpan di database. Data bersifat **sintetis**, tetapi format ID, nama kolom, urutan proses, label status, dan pesan diambil dari kode (`AssetReturKaryawan_m`, `AssetKaryawanRetur_c`, `AssetAdminRetur_c`, `AssetNotification`).
 
-**Skenario:** Rina memegang laptop dan keyboard. Ia meretur laptop karena rusak **dengan pengganti**, dan keyboard karena **tidak digunakan**. Admin menyetujui keduanya, memilih laptop pengganti, dan menjadwalkan serah terima. Admin lalu menerima asset dan memilih gudang tujuan per asset.
+**Skenario:** Rina memegang laptop dan keyboard. Ia meretur laptop untuk **tukar unit**, dan keyboard karena **tidak digunakan**. Admin menyetujui keduanya, memilih laptop pengganti, dan menjadwalkan serah terima. Admin lalu menerima asset dan memilih gudang tujuan per asset.
 
 | Langkah | Pelaku | Aksi | Endpoint |
 |:---:|---|---|---|
@@ -1232,7 +1228,7 @@ Company `CMP001`. Pengajuan 22 Oktober 2026, periode ID `202610`. Belum ada retu
 | A13 | CMP00120260100013 (KBD-0003) | Keyboard Mekanik | terpakai | karyawan | KRY0004 | NULL |
 | A15 | CMP00120260100015 (LPT-0015) | Laptop 14 inch | tersedia | gudang | `''` | CMP001202601001 (Gudang Pusat) |
 
-Semua `kondisi_awal = normal`. Lokasi gudang tujuan retur: `CMP001202610001` = Gudang Servis (untuk asset rusak) dan `CMP001202601001` = Gudang Pusat.
+Semua `kondisi_awal = normal`. Lokasi gudang tujuan retur: `CMP001202610001` = Gudang Cabang dan `CMP001202601001` = Gudang Pusat.
 
 Penomoran: header dan item `id_company + YYYYMM + 3 digit`, `no_trx = KRY04-YYYYMMNNN`; log dan notifikasi 5 digit. **Pengajuan retur tidak mengubah `asset_data`**; asset hanya dijaga lewat pengecekan retur aktif.
 
@@ -1252,11 +1248,11 @@ Authorization: Bearer <access_token_rina>
 
 **Database:** hanya `SELECT`.
 
-**Diterima mobile:** `alasan_retur[]` (rusak = Asset Rusak, tidak_digunakan = Asset Tidak Digunakan, tukar_unit = Tukar Unit) dan `assets[]` (A12, A13) seperti API-006.
+**Diterima mobile:** `alasan_retur[]` (tidak_digunakan = Asset Tidak Digunakan, tukar_unit = Tukar Unit) dan `assets[]` (A12, A13) seperti API-006.
 
 #### Langkah 1 — Rina mengajukan retur
 
-**Mobile:** Rina memilih kedua asset. Laptop: alasan **Asset Rusak**, **Dengan Pengganti**, keterangan "Mati mendadak saat dipakai". Keyboard: **Asset Tidak Digunakan**. Catatan tambahan diisi, lalu **Ajukan Retur** → `AssetReturApi.store(AssetReturRequest)`.
+**Mobile:** Rina memilih kedua asset. Laptop: alasan **Tukar Unit**, keterangan "Baterai cepat habis". Keyboard: **Asset Tidak Digunakan**. Catatan tambahan diisi, lalu **Ajukan Retur** → `AssetReturApi.store(AssetReturRequest)`.
 
 **Dikirim**
 ```http
@@ -1264,10 +1260,10 @@ POST /asset/karyawan/retur
 ```
 ```json
 {
-  "keterangan": "Laptop sering mati mendadak",
+  "keterangan": "Baterai laptop cepat habis",
   "items": [
-    { "id_asset_data": "CMP00120260100012", "alasan_retur": "rusak",
-      "rusak_dengan_pengganti": 2, "ket_retur": "Mati mendadak saat dipakai" },
+    { "id_asset_data": "CMP00120260100012", "alasan_retur": "tukar_unit",
+      "rusak_dengan_pengganti": 0, "ket_retur": "Baterai cepat habis" },
     { "id_asset_data": "CMP00120260100013", "alasan_retur": "tidak_digunakan",
       "rusak_dengan_pengganti": 0, "ket_retur": "" }
   ]
@@ -1275,9 +1271,9 @@ POST /asset/karyawan/retur
 ```
 
 **Diproses API** (`AssetKaryawanRetur_c::storeReturSaya` → `AssetReturKaryawan_m::store`, satu `DB::transaction`)
-1. Validasi: `items` minimal 1; `id_asset_data` unik; `alasan_retur` ∈ rusak/tidak_digunakan/tukar_unit; `rusak_dengan_pengganti` ∈ 0/1/2; `ket_retur` maks 255.
+1. Validasi: `items` minimal 1; `id_asset_data` unik; `alasan_retur` ∈ tidak_digunakan/tukar_unit; `rusak_dengan_pengganti` ∈ 0/1/2; `ket_retur` maks 255.
 2. `lockCompany`; `findActiveKaryawan("KRY0004")` (`id_karyawan` dari JWT).
-3. `normalizeItems` menerapkan aturan per alasan: **rusak** wajib memilih 1 atau 2 dan keterangan; **tidak_digunakan** dipaksa `rusak_dengan_pengganti = 0`; **tukar_unit** wajib alasan.
+3. `normalizeItems` menerapkan aturan per alasan: alasan selain `tidak_digunakan`/`tukar_unit` ditolak; `rusak_dengan_pengganti` dipaksa 0; **tukar_unit** wajib alasan.
 4. Asset diambil `FOR UPDATE` dengan syarat dipegang karyawan ini; jumlah harus sama.
 5. Asset tidak boleh `dipinjam` (gunakan Pengembalian Peminjaman), tidak boleh di retur aktif lain, offboarding, pemeliharaan, upgrade, atau laporan kerusakan.
 6. Generate ID: header urutan 1 → `CMP001202610001`, `no_trx = KRY04-202610001`; item mulai urutan 1.
@@ -1292,7 +1288,7 @@ POST /asset/karyawan/retur
 |---|---|
 | id_asset_trx_retur_karyawan | CMP001202610001 |
 | no_trx | KRY04-202610001 |
-| keterangan / ket_tolak | Laptop sering mati mendadak / `''` |
+| keterangan / ket_tolak | Baterai laptop cepat habis / `''` |
 | id_karyawan / nik_karyawan / nama_karyawan | KRY0004 / EMP-004 / Rina Contoh |
 | tgl_pengajuan | 2026-10-22 |
 | tgl_pengambilan / jam_pengambilan / flag_jadwalkan | 0000-00-00 / 00:00:00 / 0 |
@@ -1305,7 +1301,7 @@ POST /asset/karyawan/retur
 
 | id_asset_trx_retur_item | parent_id | id_asset_data | nama_asset | alasan_retur | rusak_dengan_pengganti | ket_retur | status_approval |
 |---|---|---|---|---|:---:|---|---|
-| CMP001202610001 | NULL | A12 | Laptop 14 inch | rusak | 2 | Mati mendadak saat dipakai | NULL |
+| CMP001202610001 | NULL | A12 | Laptop 14 inch | tukar_unit | 0 | Baterai cepat habis | NULL |
 | CMP001202610002 | NULL | A13 | Keyboard Mekanik | tidak_digunakan | 0 | `''` | NULL |
 
 `asset_data`: **tidak berubah** (A12 dan A13 tetap `terpakai` @karyawan).
@@ -1356,7 +1352,7 @@ POST /asset/retur-karyawan/CMP001202610001/konfirmasi
 1. Validasi `items` (id unik, `status_item` ∈ disetujui/ditolak, `ket_tolak` wajib bila ditolak, `id_asset_pengganti` unik); `metode_serah_terima` ∈ dijadwalkan/langsung; tanggal `Y-m-d` dan jam `H:i`. Cek admin.
 2. `lockCompany`; header `FOR UPDATE`, harus `pengajuan` + `proses` ("Retur asset sudah tidak menunggu konfirmasi."). Item asal `FOR UPDATE`.
 3. **Seluruh item asal** harus diputuskan. Asset asal masih dipegang Rina dan bukan pinjaman.
-4. Per item disetujui, aturan pengganti (`itemRequiresReplacement`): laptop (rusak dengan pengganti = 2) **wajib** punya pengganti; keyboard (tidak digunakan) **dilarang** punya pengganti. Pengganti harus unik dan `tersedia` @gudang (`getLockedAssets`); tidak ada syarat kategori sama.
+4. Per item disetujui, aturan pengganti (`itemRequiresReplacement`): laptop (tukar unit) **wajib** punya pengganti; keyboard (tidak digunakan) **dilarang** punya pengganti. Pengganti harus unik dan `tersedia` @gudang (`getLockedAssets`); tidak ada syarat kategori sama.
 5. Karena ada yang disetujui: metode wajib valid; bila `dijadwalkan`, tanggal dan jam wajib dan tanggal tidak boleh sebelum `tgl_pengajuan` (23 ≥ 22 lolos).
 6. UPDATE tiap item asal (`status_approval`, `ket_tolak`).
 7. INSERT item pengganti: `parent_id` = item laptop, `status_approval = disetujui`, `alasan_retur` disalin dari item asal, `rusak_dengan_pengganti = 0`. Urutan item lanjut dari yang terakhir (→ 3).
@@ -1370,7 +1366,7 @@ POST /asset/retur-karyawan/CMP001202610001/konfirmasi
 |---|---|
 | item `…001` (laptop) | status_approval NULL → **disetujui**; ket_tolak `''` |
 | item `…002` (keyboard) | status_approval NULL → **disetujui**; ket_tolak `''` |
-| item baru | `CMP001202610003`: parent_id **CMP001202610001**, id_asset_data A15, nama_asset Laptop 14 inch, status_approval disetujui, alasan_retur rusak, rusak_dengan_pengganti 0, ket_retur `''`, user_input = ADM-001 - Siti Admin |
+| item baru | `CMP001202610003`: parent_id **CMP001202610001**, id_asset_data A15, nama_asset Laptop 14 inch, status_approval disetujui, alasan_retur tukar_unit, rusak_dengan_pengganti 0, ket_retur `''`, user_input = ADM-001 - Siti Admin |
 | asset_data A15 | status_asset `tersedia → proses`; user_update = ADM-001 - Siti Admin |
 | header | status_approval `pengajuan → disetujui`; status_transaksi tetap proses; flag_jadwalkan 1; tgl_pengambilan 2026-10-23; jam_pengambilan 10:00:00; keterangan_serah_terima = Bawa charger; user_approval = ADM-001 - Siti Admin; tgl_approval = 2026-10-22 11:00:00 |
 | asset_data A12, A13 | Tidak berubah (masih `terpakai` @karyawan) |
@@ -1387,7 +1383,7 @@ Kartu Rina menampilkan "Jadwal Serah Terima Retur Asset: 23 Okt 2026, jam 10:00"
 
 #### Langkah 4 — Admin menerima asset
 
-**Mobile:** setelah serah terima fisik, admin membuka detail (status Dikonfirmasi) → **Terima Asset** → dialog **Lokasi Tujuan Asset**: laptop → **Gudang Servis**, keyboard → **Gudang Pusat** (tombol aktif setelah semua asset asal dipilih) → `AssetReturAdminApi.terima`.
+**Mobile:** setelah serah terima fisik, admin membuka detail (status Dikonfirmasi) → **Terima Asset** → dialog **Lokasi Tujuan Asset**: laptop → **Gudang Cabang**, keyboard → **Gudang Pusat** (tombol aktif setelah semua asset asal dipilih) → `AssetReturAdminApi.terima`.
 
 **Dikirim**
 ```http
@@ -1408,7 +1404,7 @@ POST /asset/retur-karyawan/CMP001202610001/terima
 2. Header harus `disetujui` + `proses` ("Retur asset belum dikonfirmasi atau sudah selesai.").
 3. Item asal yang disetujui (min 1); `resolveItemLocations`: tiap item asal punya lokasi bertipe `gudang`, company yang sama, tepat satu kali.
 4. Semua asset dikunci. Asset asal masih dipegang Rina dan bukan `dipinjam`; asset pengganti harus masih `proses` @gudang ("Asset pengganti sudah tidak siap diserahterimakan.").
-5. Per item asal: UPDATE `asset_data` (**rusak** → `status_asset = rusak` dan `ket_rusak = ket_retur`; selain itu `tersedia`; keduanya `gudang`, `id_pemegang_asset = ''`, `tgl_dialokasikan = '0000-00-00'`, `id_asset_lokasi_m` pilihan admin), UPDATE item `id_asset_lokasi_m_tujuan`, siapkan log.
+5. Per item asal: UPDATE `asset_data` (`status_asset = tersedia`; data lama **rusak** → `rusak` dan `ket_rusak = ket_retur`; keduanya `gudang`, `id_pemegang_asset = ''`, `tgl_dialokasikan = '0000-00-00'`, `id_asset_lokasi_m` pilihan admin), UPDATE item `id_asset_lokasi_m_tujuan`, siapkan log.
 6. Bila ada pengganti: UPDATE `asset_data` pengganti → `terpakai`, `karyawan`, `id_pemegang_asset = KRY0004`, `tgl_dialokasikan = 2026-10-23` (tanggal Terima Asset), **`id_asset_lokasi_m = NULL`**, siapkan log.
 7. INSERT `asset_trx_log`; UPDATE header: `status_transaksi = selesai`, `tgl_serah_terima` dan `jam_serah_terima` = **waktu Terima Asset diklik**.
 8. Notifikasi `retur.diterima_admin` ke karyawan.
@@ -1417,7 +1413,7 @@ POST /asset/retur-karyawan/CMP001202610001/terima
 
 | Tabel | Perubahan |
 |---|---|
-| asset_data A12 (laptop rusak) | status_asset `terpakai → rusak`; pemegang_asset `karyawan → gudang`; id_pemegang_asset `KRY0004 → ''`; tgl_dialokasikan → `0000-00-00`; id_asset_lokasi_m `NULL → CMP001202610001`; ket_rusak = Mati mendadak saat dipakai; user_update = ADM-001 - Siti Admin |
+| asset_data A12 (laptop lama) | status_asset `terpakai → tersedia`; pemegang_asset `karyawan → gudang`; id_pemegang_asset `KRY0004 → ''`; tgl_dialokasikan → `0000-00-00`; id_asset_lokasi_m `NULL → CMP001202610001`; ket_rusak `''`; user_update = ADM-001 - Siti Admin |
 | asset_data A13 (keyboard) | status_asset `terpakai → tersedia`; pemegang_asset gudang; id_pemegang_asset `''`; tgl_dialokasikan → `0000-00-00`; id_asset_lokasi_m `NULL → CMP001202601001`; ket_rusak `''` |
 | asset_data A15 (pengganti) | status_asset `proses → terpakai`; pemegang_asset `gudang → karyawan`; id_pemegang_asset `'' → KRY0004`; tgl_dialokasikan → `2026-10-23`; id_asset_lokasi_m `CMP001202601001 → NULL` |
 | item `…001` / `…002` | id_asset_lokasi_m_tujuan = CMP001202610001 / CMP001202601001 |
@@ -1427,7 +1423,7 @@ POST /asset/retur-karyawan/CMP001202610001/terima
 
 | id_asset_trx_log | id_asset_data | jenis_log | kondisi awal → akhir | posisi awal → akhir | id_pemegang / nama_pemegang |
 |---|---|---|---|---|---|
-| CMP00120261000001 | A12 | retur_karyawan | normal → **rusak** | karyawan → gudang | `''` / `''` |
+| CMP00120261000001 | A12 | retur_karyawan | normal → normal | karyawan → gudang | `''` / `''` |
 | CMP00120261000002 | A15 (pengganti) | retur_karyawan | normal → normal | gudang → karyawan | KRY0004 / Rina Contoh |
 | CMP00120261000003 | A13 | retur_karyawan | normal → normal | karyawan → gudang | `''` / `''` |
 
@@ -1442,7 +1438,7 @@ Semua baris: `id_transaksi = CMP001202610001`, `nama_tabel_transaksi = asset_trx
             "status_transaksi": "selesai", "status_label": "Selesai", "tab": "diterima",
             "jumlah_diterima": 2, "jumlah_pengganti": 1 } }
 ```
-Laptop pengganti kini muncul di Asset Saya Rina, sedangkan laptop rusak menjadi kandidat Perbaikan, Garansi, atau Disposal.
+Laptop pengganti kini muncul di Asset Saya Rina, sedangkan laptop lama kembali tersedia di gudang.
 
 ---
 
@@ -1458,11 +1454,11 @@ Laptop pengganti kini muncul di Asset Saya Rina, sedangkan laptop rusak menjadi 
 
 | id | parent_id | asset | alasan | status_approval | id_asset_lokasi_m_tujuan |
 |---|---|---|---|---|---|
-| CMP001202610001 | NULL | A12 laptop | rusak (dengan pengganti) | disetujui | CMP001202610001 |
+| CMP001202610001 | NULL | A12 laptop | tukar_unit | disetujui | CMP001202610001 |
 | CMP001202610002 | NULL | A13 keyboard | tidak_digunakan | disetujui | CMP001202601001 |
-| CMP001202610003 | CMP001202610001 | A15 laptop pengganti | rusak (salinan) | disetujui | – |
+| CMP001202610003 | CMP001202610001 | A15 laptop pengganti | tukar_unit (salinan) | disetujui | – |
 
-`asset_data`: A12 → `rusak` @gudang servis; A13 → `tersedia` @gudang pusat; A15 → `terpakai` @KRY0004. `asset_trx_log`: 3 baris. `notif_data`: 4 baris.
+`asset_data`: A12 → `tersedia` @gudang cabang; A13 → `tersedia` @gudang pusat; A15 → `terpakai` @KRY0004. `asset_trx_log`: 3 baris. `notif_data`: 4 baris.
 
 `jumlah_asset` pada daftar hanya menghitung **item asal** (2), bukan pengganti.
 
@@ -1476,9 +1472,8 @@ Laptop pengganti kini muncul di Asset Saya Rina, sedangkan laptop rusak menjadi 
 
 **Serahkan langsung.** `metode_serah_terima = "langsung"`: `flag_jadwalkan = 0`, `tgl_pengambilan` dan `jam_pengambilan` tetap `0000-00-00`/`00:00:00`; mobile menampilkan info serah langsung. Alurnya selanjutnya sama.
 
-**Tukar unit.** Alasan `tukar_unit` wajib alasan dan selalu butuh pengganti; hasil asset asal saat diterima menjadi `tersedia` (bukan `rusak`), kecuali alasannya `rusak`.
+**Data lama beralasan rusak.** Retur yang dibuat sebelum v2.0 tetap bisa dikonfirmasi dan diterima: asset asal menjadi `rusak`; bila `rusak_dengan_pengganti = 2` admin wajib memilih pengganti, bila 1 tidak boleh.
 
-**Rusak tanpa pengganti.** `rusak_dengan_pengganti = 1`: admin tidak boleh memilih pengganti; asset asal menjadi `rusak` saat diterima, karyawan tidak mendapat asset baru.
 
 ---
 
@@ -1490,8 +1485,7 @@ Laptop pengganti kini muncul di Asset Saya Rina, sedangkan laptop rusak menjadi 
 | Asset pinjaman | 1, 3, 4 | 422 | Asset pinjaman tidak dapat diretur. Gunakan pengembalian peminjaman. | Tidak ada |
 | Asset sedang di retur lain | 1 | 422 | Satu atau beberapa asset sedang diproses pada retur lain. | Tidak ada |
 | Asset di offboarding / pemeliharaan / upgrade / kerusakan | 1 | 422 | Satu atau beberapa asset sedang diproses pada offboarding. / …pemeliharaan. / …upgrade. / …laporan kerusakan. | Tidak ada |
-| Rusak tanpa pilihan pengganti | 1 | 422 | Asset rusak wajib memilih tanpa atau dengan pengganti. | Tidak ada |
-| Rusak tanpa keterangan | 1 | 422 | Keterangan kerusakan asset wajib diisi. | Tidak ada |
+| Alasan `rusak` pada pengajuan baru | 1 | 422 | Alasan retur aset tidak valid. | Tidak ada |
 | Tukar unit tanpa alasan | 1 | 422 | Alasan tukar unit wajib diisi. | Tidak ada |
 | Konfirmasi dua kali | 3 | 422 | Retur asset sudah tidak menunggu konfirmasi. | Tidak ada |
 | Ada item belum diputuskan | 3 | 422 | Seluruh asset retur wajib dikonfirmasi. | Tidak ada |
@@ -1515,7 +1509,7 @@ Semua pelanggaran aturan dilempar sebagai `InvalidArgumentException` di dalam `D
 
 | Tahap | Mobile | API | Database |
 |---|---|---|---|
-| Ajukan | Pilih asset, alasan, pengganti rusak, keterangan; `AssetReturRequest` | Validasi kepemilikan, cek retur/offboarding/pemeliharaan/upgrade/kerusakan, insert | header, item, `notif_data` (asset **tidak** dikunci) |
+| Ajukan | Pilih asset, alasan, keterangan; `AssetReturRequest` | Validasi kepemilikan, cek retur/offboarding/pemeliharaan/upgrade/kerusakan, insert | header, item, `notif_data` (asset **tidak** dikunci) |
 | Konfirmasi | Setujui/tolak/ganti per asset, sheet metode serah terima | Aturan pengganti, jadwal, insert item pengganti, reservasi pengganti | item, item pengganti, `asset_data` (pengganti → proses), header, `notif_data` |
 | Terima Asset | Dialog lokasi gudang per asset | Validasi lokasi, pindahkan asset asal ke gudang, serahkan pengganti, log | `asset_data`, item (lokasi tujuan), `asset_trx_log`, header, `notif_data` |
 | Tampilan | JSON → model → widget; stepper dan timeline per asset | `returStatusMetadata`, `alasan_label`, `asset_pengganti` bersarang | `SELECT` saja |
@@ -1529,7 +1523,7 @@ Semua pelanggaran aturan dilempar sebagai `InvalidArgumentException` di dalam `D
 | Ajukan retur | header, item, notif | – | – |
 | Konfirmasi (ada disetujui) | item pengganti, notif | item (keputusan), header (disetujui, jadwal), asset_data pengganti → proses | – |
 | Konfirmasi (semua ditolak) | notif | item, header (ditolak/selesai) | – |
-| Terima Asset | asset_trx_log, notif | asset_data asal → tersedia/rusak @gudang + lokasi, pengganti → terpakai @karyawan (lokasi NULL), item lokasi tujuan, header → selesai | – |
+| Terima Asset | asset_trx_log, notif | asset_data asal → tersedia @gudang + lokasi, pengganti → terpakai @karyawan (lokasi NULL), item lokasi tujuan, header → selesai | – |
 
 ---
 
@@ -1571,6 +1565,7 @@ Semua pelanggaran aturan dilempar sebagai `InvalidArgumentException` di dalam `D
 
 | Version | Date | Changes |
 |---|---|---|
+| 2.0 | 2026-11-30 | Alasan `rusak` dihapus dari pengajuan retur karyawan: opsi form dan API tinggal `tidak_digunakan` dan `tukar_unit`; pengajuan `rusak` ditolak 422; `rusak_dengan_pengganti` disimpan 0. Data lama beralasan rusak tetap diproses. Retur ruangan tidak berubah. |
 | 1.9 | 2026-11-05 | Kolom baru `asset_data.tgl_dialokasikan` (date, NULL): Terima Asset (`finalizeHandover`) mereset aset asal yang kembali ke gudang menjadi `'0000-00-00'` dan mengisi unit pengganti yang masuk ke karyawan dengan tanggal Terima Asset. Menambah penyebutan di §18.3, §21.3, §22, database impact §24, walkthrough §45.4, dan RISK-008. Tidak ada perubahan endpoint, payload, response, atau mobile. |
 | 1.8 | 2026-10-22 | Menambah §45.4 *Walkthrough Lengkap dengan Contoh Data* (ajukan dengan alasan berbeda, konfirmasi admin dengan pengganti dan jadwal, Terima Asset dengan lokasi gudang per asset; variasi tolak semua/sebagian, serahkan langsung, tukar unit, rusak tanpa pengganti; kasus gagal). Sinkronisasi kode: tabel log ternyata `asset_trx_log` (`id_asset_trx_log`), bukan `asset_log`. |
 | 1.7 | 2026-10-20 | Detail retur (karyawan & admin): kartu Data Karyawan kini menampilkan Jabatan, Cabang, Departemen (label Divisi diganti Departemen). API: `karyawan.jabatan` ditambahkan di `getDetail` (leftJoin `master_jabatan`, tanpa SQL/migrasi); mobile: field `jabatan` di `AssetReturKaryawan`; tes `asset_karyawan_jabatan_test.dart`. |
