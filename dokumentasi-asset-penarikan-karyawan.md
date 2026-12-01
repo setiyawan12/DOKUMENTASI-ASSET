@@ -18,8 +18,8 @@
 | Mobile | Flutter (`professional_flutter_3_35`), `flutter_bloc`, `dio` |
 | Web | ⚠️ Belum ditemukan: tidak ada source web di workspace |
 | Test otomatis | `API/tests/Asset/AssetPenarikanModelTest.php` (25 test), `AssetPenarikanRouteTest.php` (2), `PenarikanRenameMigrationTest.php` (2), `OffboardingStatusMigrationTest.php`, `OffboardingLegacyStatusMigrationTest.php`; MOBILE: `test/asset/asset_penarikan_{model,bloc,widget,route}_test.dart` (35 test) |
-| Versi Dokumen | 2.0 |
-| Tanggal Dokumentasi | 2026-11-16 |
+| Versi Dokumen | 2.1 |
+| Tanggal Dokumentasi | 2026-11-30 |
 | Dokumen terkait | Onboarding (KRY01), Request/Penambahan, Retur (KRY04), Peminjaman (KRY05), Kerusakan (KRY06), Upgrade (KRY03) |
 
 ---
@@ -45,7 +45,7 @@
 | Status | `draft → pengajuan → dikonfirmasi → selesai` (enum `PenarikanStatus`) |
 | Inisiator | **Admin** (bukan karyawan) |
 | Jenis penarikan | `semua` (default, seperti penarikan sebelumnya) atau `sebagian` (hanya asset yang dibawa, dipilih admin; asset pinjaman tidak ikut) |
-| Konfirmasi kondisi | **Karyawan** mengisi Normal/Rusak per asset |
+| Konfirmasi kondisi | **Karyawan** mengisi Normal/Rusak/Hilang per asset |
 | Penyelesaian | **Admin** menekan **Terima Penyerahan Asset** |
 | API | 9 endpoint admin + 3 endpoint karyawan |
 | Mobile Screen | Admin: Penarikan Asset (list), Tambah Penarikan Asset (form/draft), Detail. Karyawan: Penarikan Asset (list), Detail + banner di Asset Saya |
@@ -59,12 +59,12 @@ Admin: Pilih Karyawan + Jadwal Penyerahan (tanggal, jam) + Catatan
         • asset pinjaman (jenis semua) → dibuatkan transaksi pengembalian KRY05 (child) otomatis
       │
       ▼  (Admin dapat Ubah Jadwal → kembali ke pengajuan)
-Karyawan: isi kondisi tiap asset Normal / Rusak (+ keterangan) → Konfirmasi Penarikan
+Karyawan: isi kondisi tiap asset Normal / Rusak (+ keterangan) / Hilang → Konfirmasi Penarikan
                                                                dikonfirmasi (child pengembalian → dikonfirmasi)
       │
       ▼
 Admin: Terima Penyerahan Asset                                 selesai
-   asset → gudang pilihan admin PER ASSET (tersedia / rusak) + asset_trx_log
+   asset → gudang pilihan admin PER ASSET (tersedia / rusak); hilang → status hilang tanpa lokasi + asset_trx_log
    child pengembalian → selesai, peminjaman asal → selesai bila semua asset kembali
 ```
 
@@ -77,7 +77,7 @@ Penarikan dipakai Admin Asset untuk **menarik asset** yang sedang dipegang seora
 - **Dimulai admin**. Jenis `semua` otomatis mencakup **semua** asset yang `pemegang_asset = karyawan`, termasuk asset **pinjaman**. Jenis `sebagian` hanya mencakup asset **yang dibawa** (bukan pinjaman) yang dicentang admin.
 - Dapat disimpan sebagai **Draft** (jadwal opsional) sebelum dikirim ke karyawan.
 - Untuk asset pinjaman (jenis `semua`), sistem membuat **transaksi pengembalian pinjaman (KRY05) sebagai child** yang ikut bergerak bersama status penarikan, sehingga modul Peminjaman tetap konsisten.
-- **Karyawan** yang menilai kondisi tiap asset (Normal/Rusak + keterangan); **admin** menutup transaksi dengan menerima asset secara fisik.
+- **Karyawan** yang menilai kondisi tiap asset (Normal/Rusak/Hilang; keterangan hanya untuk rusak); **admin** menutup transaksi dengan menerima asset yang ada secara fisik.
 
 ⚠️ Belum ditemukan: keterkaitan dengan proses HR (misalnya perubahan status karyawan menjadi resign). Penarikan **tidak** mengubah `data_karyawan`.
 
@@ -138,7 +138,7 @@ Penarikan dipakai Admin Asset untuk **menarik asset** yang sedang dipegang seora
 | `jenis_transaksi` item | `onboarding` (asset tetap — termasuk hasil request/penambahan/retur) atau `peminjaman` |
 | Sumber transaksi | `id_transaksi_sumber` + `tabel_transaksi_sumber`: transaksi yang membuat asset dipegang karyawan |
 | Transaksi child | Header pengembalian pinjaman KRY05 yang dibuat otomatis oleh penarikan, dicatat di `asset_trx_penarikan_relasi` |
-| `status_item` | `belum_dicek` → `normal` / `rusak` |
+| `status_item` | `belum_dicek` → `normal` / `rusak` / `hilang` |
 
 ---
 
@@ -189,14 +189,14 @@ Status `pengajuan`/`dikonfirmasi` → update jadwal, status → `pengajuan`, app
 - Header harus milik karyawan dan berstatus `pengajuan` → "Penarikan tidak menunggu konfirmasi."
 - Daftar asset yang dipegang saat ini harus **sama persis** dengan item → "Daftar asset yang dipegang karyawan sudah berubah."
 - Semua item wajib diisi → "Seluruh kondisi asset penarikan wajib diisi."
-- Kondisi `normal`/`rusak`; rusak wajib keterangan → "Keterangan kerusakan asset wajib diisi."
-- Child pengembalian: item `normal → disetujui`, `rusak → ditolak` (+`ket_tolak` = keterangan rusak); header child → `dikonfirmasi`.
+- Kondisi `normal`/`rusak`/`hilang`; rusak wajib keterangan → "Keterangan kerusakan asset wajib diisi." Hilang tanpa keterangan.
+- Child pengembalian: item `normal → disetujui`, `rusak → ditolak` (+`ket_tolak` = keterangan rusak), `hilang → ditolak` (+`ket_tolak` = "Aset hilang"); header child → `dikonfirmasi`.
 - Header → `dikonfirmasi`, `user_approval`/`tgl_approval` = karyawan.
 
 ### BR-012 — Penerimaan admin
 - Status harus `dikonfirmasi` → "Penarikan belum dikonfirmasi karyawan."
-- Daftar asset dipegang harus tetap sama; semua item `normal`/`rusak` → "Kondisi asset belum dikonfirmasi karyawan."
-- Asset tetap: `rusak` → `status_asset = rusak` + `ket_rusak`; `normal` → `tersedia`; `pemegang = gudang`; log `penarikan_karyawan`.
+- Daftar asset dipegang harus tetap sama; semua item `normal`/`rusak`/`hilang` → "Kondisi asset belum dikonfirmasi karyawan."
+- Asset tetap: `rusak` → `status_asset = rusak` + `ket_rusak`; `normal` → `tersedia`; `hilang` → lihat §45.6; `pemegang = gudang`; log `penarikan_karyawan`.
 - Asset pinjaman: diproses via child → asset ke gudang (tersedia/rusak), log `pengembalian_karyawan`, child → `selesai`.
 - **Lokasi gudang tujuan dipilih admin per asset** (v1.2): `items[]` pada request wajib memuat **setiap** item tepat satu kali dengan `id_asset_lokasi_m` bertipe `gudang` pada company yang sama → "Lokasi gudang tujuan setiap asset wajib dipilih." / "Lokasi gudang tujuan tidak valid." Lokasi ditulis ke `asset_data.id_asset_lokasi_m` dan `asset_trx_penarikan_karyawan_item.id_asset_lokasi_m_tujuan`; asset pinjaman memakai pemetaan yang sama lewat child.
 - Peminjaman sumber → `selesai` bila tidak ada lagi asset yang dipegang karyawan.
@@ -228,7 +228,7 @@ Item penarikan sebagian selalu berjenis `onboarding`, termasuk aset non-dipinjam
    → Submit ke Karyawan                   [pengajuan · child pengembalian pinjaman (jenis semua) · notif karyawan]
 2. (Opsional) Admin: Ubah Jadwal Penyerahan  [kembali ke pengajuan · notif karyawan]
 3. Karyawan: banner Asset Saya / menu Penarikan → Detail
-   → isi kondisi tiap asset Normal / Rusak (+ Keterangan Kerusakan)
+   → isi kondisi tiap asset Normal / Rusak (+ Keterangan Kerusakan) / Hilang
    → Konfirmasi Penarikan               [dikonfirmasi · notif admin]
 4. Serah terima fisik sesuai jadwal
 5. Admin: Detail → Terima Penyerahan Asset  [selesai · asset ke gudang · asset_trx_log · notif karyawan]
@@ -246,7 +246,7 @@ Item penarikan sebagian selalu berjenis `onboarding`, termasuk aset non-dipinjam
 
 ### 11.2 Karyawan
 1. **Asset Saya** menampilkan banner **Penarikan Asset** ("Periksa jadwal penyerahan dan konfirmasi setelah Anda siap menyerahkan seluruh asset.") atau menu **Penarikan**.
-2. Detail → pilih kondisi **Normal/Rusak** setiap asset → **Konfirmasi Penarikan**.
+2. Detail → pilih kondisi **Normal/Rusak/Hilang** setiap asset → **Konfirmasi Penarikan**.
 
 ### 11.3 Approver
 Tidak ada approval terpisah; "konfirmasi" dilakukan karyawan, "penerimaan" oleh admin.
@@ -335,7 +335,7 @@ Enum PHP `App\Models\Asset\PenarikanStatus` (kolom `status_approval`, enum DB `d
 
 Tidak ada status ditolak/dibatalkan (⚠️ Belum ditemukan).
 
-Status item (`status_item`): `belum_dicek` → `normal` / `rusak`.
+Status item (`status_item`): `belum_dicek` → `normal` / `rusak` / `hilang`.
 
 Status child pengembalian (tabel peminjaman): `pengajuan` → `dikonfirmasi` → `selesai`.
 
@@ -370,8 +370,8 @@ Status `asset_data`:
 | Asset | Dari | Ke | Trigger |
 |---|---|---|---|
 | Asset tetap (terpakai @karyawan) | – | tidak berubah | Draft, submit, konfirmasi |
-| Asset tetap | @karyawan | tersedia / rusak @gudang | Terima |
-| Asset pinjaman (dipinjam @karyawan) | @karyawan | tersedia / rusak @gudang | Terima (via child) |
+| Asset tetap | @karyawan | tersedia / rusak @gudang, atau hilang (tanpa lokasi) | Terima |
+| Asset pinjaman (dipinjam @karyawan) | @karyawan | tersedia / rusak @gudang, atau hilang (tanpa lokasi) | Terima (via child) |
 
 ---
 
@@ -502,8 +502,8 @@ erDiagram
 ### 18.4 asset_trx_log
 | Asset | jenis_log | id_transaksi | kondisi_akhir | posisi |
 |---|---|---|---|---|
-| Tetap | `penarikan_karyawan` | id penarikan | normal/rusak | karyawan → gudang |
-| Pinjaman | `pengembalian_karyawan` | id header child pengembalian | normal/rusak | karyawan → gudang |
+| Tetap | `penarikan_karyawan` | id penarikan | normal/rusak/hilang | karyawan → gudang |
+| Pinjaman | `pengembalian_karyawan` | id header child pengembalian | normal/rusak/hilang | karyawan → gudang |
 
 ---
 
@@ -560,7 +560,7 @@ Header `pengajuan`/`dikonfirmasi` → update jadwal, status `pengajuan`, kosongk
 Karyawan aktif → header miliknya `pengajuan` → `assertCurrentHoldings` → semua item diisi → update item → `confirmLoanReturnChildren` → header `dikonfirmasi` (approval = karyawan) → notifikasi `penarikan.dikonfirmasi`.
 
 ### 21.6 Terima admin — `receive`
-Admin → header `dikonfirmasi` → `assertCurrentHoldings` → semua item normal/rusak → `resolveItemLocations` (lokasi gudang per item, v1.2) → lock asset → per item non-pinjaman: update asset (gudang, `id_asset_lokasi_m` sesuai pilihan, tersedia/rusak, `ket_rusak`, `tgl_dialokasikan = '0000-00-00'`) + log `penarikan_karyawan` → `finalizeLoanReturnChildren` (validasi child `dikonfirmasi`, status item cocok, update asset + log `pengembalian_karyawan`, child `selesai` + `tgl/jam_serah_terima = now`) → insert log → header `selesai` → `completeLoanSources` (peminjaman asal `aktif → selesai` bila tak ada asset tersisa) → notifikasi `penarikan.diterima`.
+Admin → header `dikonfirmasi` → `assertCurrentHoldings` → semua item normal/rusak/hilang → `resolveLocationsExceptLost` (lokasi gudang per item yang tidak hilang; item hilang yang membawa gudang ditolak) → lock asset → per item non-pinjaman: update asset (gudang, `id_asset_lokasi_m` sesuai pilihan, tersedia/rusak, `ket_rusak`, `tgl_dialokasikan = '0000-00-00'`; hilang memakai `lostAssetFields`) + log `penarikan_karyawan` → `finalizeLoanReturnChildren` (validasi child `dikonfirmasi`, status item cocok, update asset + log `pengembalian_karyawan`, child `selesai` + `tgl/jam_serah_terima = now`) → insert log → header `selesai` → `completeLoanSources` (peminjaman asal `aktif → selesai` bila tak ada asset tersisa) → notifikasi `penarikan.diterima`.
 
 ### 21.7 Query baca
 - **Opsi**: karyawan aktif yang memegang asset dan tanpa penarikan aktif.
@@ -575,11 +575,11 @@ Admin → header `dikonfirmasi` → `assertCurrentHoldings` → semua item norma
 | Field | Sebelum | Sesudah | Trigger |
 |---|---|---|---|
 | Semua field | @karyawan | tidak berubah | Draft, submit, jadwal, konfirmasi |
-| status_asset (tetap) | terpakai | `tersedia` (normal) / `rusak` (rusak) | Terima |
-| status_asset (pinjaman) | dipinjam | `tersedia` / `rusak` | Terima (child) |
+| status_asset (tetap) | terpakai | `tersedia` (normal) / `rusak` (rusak) / `hilang` (hilang) | Terima |
+| status_asset (pinjaman) | dipinjam | `tersedia` / `rusak` / `hilang` | Terima (child) |
 | pemegang_asset / id_pemegang_asset | karyawan / id | gudang / '' | Terima |
 | id_asset_lokasi_m | (kosong / lokasi lama) | lokasi gudang pilihan admin untuk asset itu (v1.2) | Terima |
-| ket_rusak | – | keterangan karyawan / '' | Terima |
+| ket_rusak | – | keterangan karyawan / ''; tidak diubah bila hilang | Terima |
 | tgl_update / user_update | – | now / admin | Terima |
 | tgl_dialokasikan | tanggal alokasi / NULL | '0000-00-00' | Terima (asset tetap dan pinjaman) |
 
@@ -840,8 +840,8 @@ POST /asset/karyawan/penarikan/{id}/konfirmasi
 |---|---|---|
 | items | required\|array\|min:1 | Kondisi asset wajib diisi. |
 | items.*.id_asset_trx_penarikan_item | required\|max:50\|distinct | – |
-| items.*.status_item | required\|in:normal,rusak | Kondisi asset harus normal atau rusak. |
-| items.*.ket_rusak | nullable\|max:255\|required_if rusak | Keterangan kerusakan wajib diisi. |
+| items.*.status_item | required\|in:normal,rusak,hilang | Kondisi asset harus normal, rusak, atau hilang. |
+| items.*.ket_rusak | nullable\|max:255\|required_if rusak; diabaikan bila hilang | Keterangan kerusakan wajib diisi. |
 
 Pesan umum: "Data konfirmasi penarikan belum lengkap." Database impact: item penarikan, item & header child, header penarikan, `notif_data`. Response detail (`dikonfirmasi`), "Penarikan asset berhasil dikonfirmasi."
 403: "Karyawan tidak aktif atau tidak ditemukan." 422: "Penarikan tidak menunggu konfirmasi.", "Daftar asset yang dipegang karyawan sudah berubah.", "Seluruh kondisi asset penarikan wajib diisi.", "Keterangan kerusakan asset wajib diisi.", "Item pengembalian penarikan tidak sesuai." 500: "Terjadi kesalahan saat mengonfirmasi penarikan asset."
@@ -908,7 +908,7 @@ Tab **Pengajuan**, **Dikonfirmasi**, **Selesai**. Kartu: Data Karyawan (admin) /
 > Pada mode **Semua aset**, form **tidak menampilkan daftar asset**; daftar muncul di detail setelah disimpan. Pada mode **Sebagian aset**, daftar asset yang dibawa dimuat dari `aset-dibawa` setelah karyawan dipilih: mengganti karyawan mengosongkan pilihan, asset pinjaman tidak ditampilkan, dan saat mengedit draft mode serta pilihan dimuat dari detail. Kartu list dan kartu jadwal di detail menampilkan label jenis ("Semua aset" / "Sebagian aset").
 
 ### 26.3 Detail Penarikan Asset
-Header (nomor, status, jadwal), Catatan, Data Karyawan (Jabatan, Cabang, Departemen), daftar asset dipisah **Penarikan Asset** (asset tetap) dan **Asset yang Dipinjam** (pinjaman). Per asset: pilihan **Normal / Rusak** (+ **Keterangan Kerusakan**) saat karyawan mengonfirmasi, atau tampilan kondisi.
+Header (nomor, status, jadwal), Catatan, Data Karyawan (Jabatan, Cabang, Departemen), daftar asset dipisah **Penarikan Asset** (asset tetap) dan **Asset yang Dipinjam** (pinjaman). Per asset: pilihan **Normal / Rusak** (+ **Keterangan Kerusakan**) **/ Hilang** saat karyawan mengonfirmasi, atau tampilan kondisi.
 
 | Role | Status | Tombol |
 |---|---|---|
@@ -937,7 +937,7 @@ Panel **Penarikan Perlu Diproses** (`summary.penarikan_pending`) dengan tombol *
 | Jam Penyerahan | `jamPenarikan` | `jam_penarikan` | H:i | Saat submit |
 | Catatan Tambahan | `keterangan` | `keterangan` | string | Tidak |
 | Simpan Draft / Submit | `isDraft` | `is_draft` | bool | Ya |
-| Kondisi Normal/Rusak | `AssetPenarikanCondition.statusItem` | `items[].status_item` | string | Ya |
+| Kondisi Normal/Rusak/Hilang | `AssetPenarikanCondition.statusItem` | `items[].status_item` | string | Ya |
 | Keterangan Kerusakan | `ketRusak` | `items[].ket_rusak` | string | Bila rusak |
 | (id item) | `itemId` | `items[].id_asset_trx_penarikan_item` | string | Ya |
 | Ubah Jadwal | date, time | `tgl_penarikan`, `jam_penarikan` | – | Ya |
@@ -1015,7 +1015,7 @@ Panel **Penarikan Perlu Diproses** (`summary.penarikan_pending`) dengan tombol *
 | id_karyawan | Wajib, dari opsi | aktif, memegang asset, tanpa penarikan aktif | varchar(150) |
 | tgl_penarikan | ≥ hari ini, wajib saat submit | Y-m-d, wajib saat submit (tanpa cek ≥ hari ini) | date NULL |
 | jam_penarikan | wajib saat submit | H:i | time NULL |
-| status_item | wajib per asset | normal/rusak, semua item | varchar(30) |
+| status_item | wajib per asset | normal/rusak/hilang, semua item | varchar(30) menurut migration; enum di DB manual (§45.6) |
 | ket_rusak | wajib bila rusak | wajib bila rusak, ≤255 | varchar(255) |
 | jenis_penarikan | Chip Semua/Sebagian aset | `in:semua,sebagian`, default `semua` | enum `semua`/`sebagian`, default `semua` |
 | id_asset_data[] | Checkbox, minimal satu (mode Sebagian) | sebagian: array min 1, distinct, dipegang karyawan, bukan dipinjam | tidak disimpan di header; menjadi baris item |
@@ -1096,7 +1096,7 @@ Draft tidak mengirim notifikasi. Child pengembalian pinjaman tidak mengirim noti
 ### C. Karyawan — Konfirmasi Kondisi
 1. Buka banner **Penarikan Asset** di **Asset Saya** atau menu **Penarikan**.
 2. Periksa jadwal penyerahan.
-3. Untuk setiap asset pilih **Normal** atau **Rusak** (isi **Keterangan Kerusakan** bila rusak).
+3. Untuk setiap asset pilih **Normal**, **Rusak** (isi **Keterangan Kerusakan**), atau **Hilang**.
 4. Tekan **Konfirmasi Penarikan** → konfirmasi.
 
 ### D. Admin — Ubah Jadwal
@@ -1106,7 +1106,7 @@ Detail → **Ubah Jadwal Penyerahan** → pilih tanggal & jam. Bila sudah dikonf
 1. Terima asset secara fisik sesuai jadwal dan periksa kondisinya.
 2. Detail → **Terima Penyerahan Asset**.
 3. Pada dialog **Lokasi Tujuan Asset**, pilih gudang untuk **setiap asset** (default: gudang di cabang karyawan), lalu tekan **Terima Penyerahan Asset**.
-4. Semua asset kembali ke gudang yang dipilih (Tersedia/Rusak), peminjaman aktif karyawan ikut selesai, status **Selesai**.
+4. Asset yang ada kembali ke gudang yang dipilih (Tersedia/Rusak), asset hilang dicatat hilang tanpa gudang, peminjaman aktif karyawan ikut selesai, status **Selesai**.
 
 ---
 
@@ -1222,7 +1222,7 @@ Sebelumnya Kerusakan & Upgrade tidak dicek saat membuat penarikan. `assertNoCros
 Hanya draft yang bisa dihapus. Penarikan yang salah karyawan/terlanjur dikirim tidak bisa dibatalkan dan terus mengunci asset.
 
 ### RISK-004 — Kondisi sepenuhnya dari karyawan (SEDANG)
-Admin tidak dapat mengubah Normal/Rusak saat menerima; satu-satunya jalan adalah ubah jadwal (reset) dan meminta karyawan mengonfirmasi ulang.
+Admin tidak dapat mengubah Normal/Rusak/Hilang saat menerima; satu-satunya jalan adalah ubah jadwal (reset) dan meminta karyawan mengonfirmasi ulang.
 
 ### RISK-005 — Draft mengunci asset (SEDANG)
 `activeStatuses()` memasukkan `draft`, sehingga draft yang belum dikirim (dan tidak terlihat karyawan) sudah memblokir Retur, Kerusakan, Upgrade, dan pengembalian pinjaman.
@@ -1762,6 +1762,55 @@ Kasus gagal:
 | Admin membuat penarikan `semua` saat penarikan `sebagian` masih aktif | 422 "Karyawan masih memiliki penarikan aktif." |
 | Karyawan sudah tidak memegang Laptop saat konfirmasi | 422 "Daftar aset yang dipegang karyawan sudah berubah." |
 
+
+### 45.6 Alur Aset Hilang (v2.1)
+
+Karyawan dapat menandai aset **Hilang** saat konfirmasi, di samping Normal dan Rusak. Bagian ini diverifikasi ke kode per 30 November 2026.
+
+| Tahap | Yang terjadi |
+|---|---|
+| Konfirmasi karyawan | `status_item = hilang`, `ket_rusak = ''`. Tidak ada kolom keterangan. |
+| Terima admin | Admin tidak memilih gudang untuk aset hilang; mengirim gudang untuk item itu ditolak: "Aset hilang tidak memilih lokasi gudang." |
+| Semua aset hilang | Aplikasi menampilkan dialog konfirmasi berisi nama aset, lalu mengirim `items: []`. Status tetap menjadi `selesai`. |
+| Sebagian hilang | Dialog gudang hanya memuat aset yang ada dan menyebut aset yang akan dicatat hilang. |
+
+**Perubahan `asset_data` untuk aset hilang:**
+
+| Kolom | Nilai |
+|---|---|
+| status_asset | `hilang` |
+| pemegang_asset | `gudang` |
+| id_pemegang_asset | `''` (kolom NOT NULL) |
+| id_asset_lokasi_m | `NULL` |
+| tgl_dialokasikan | `0000-00-00` |
+| ket_hilang | "Hilang pada transaksi penarikan karyawan no {no_trx}" |
+
+Karena `pemegang_asset = gudang` kini juga dipakai aset hilang, perhitungan stok harus menyaring `status_asset`.
+
+**Log:** `kondisi_akhir = hilang`, posisi `karyawan → gudang`, pemegang kosong.
+
+**Asset pinjaman yang hilang:** item pengembalian turunan menjadi `ditolak` dengan `ket_tolak` "Aset hilang", dan peminjaman asal ditutup. Hilang dikenali dari item penarikan (lewat relasi), bukan dari teks keterangan, sehingga aset rusak dengan keterangan serupa tetap dihitung rusak. Daftar pengembalian peminjaman memuat `jumlah_hilang`, dan `jumlah_rusak` tidak lagi menghitung aset hilang.
+
+**Prasyarat database (belum dijalankan).** Jalankan berurutan sebelum kode API dipakai, lalu rilis API dan mobile bersamaan:
+
+1. `sql-alk-rgn03-relokasi-item-hilang.sql` (menambah `asset_data.ket_hilang`).
+2. `sql-alk-penarikan-item-hilang.sql` (menambah `hilang` pada enum item bila kolomnya enum).
+
+Kolom `asset_data.status_asset` harus sudah memuat `hilang`.
+
+| ID | Skenario uji | Hasil yang diharapkan |
+|---|---|---|
+| TC-38 | Terima aset hilang tanpa gudang | Selesai; `asset_data` sesuai tabel di atas |
+| TC-39 | Pinjaman hilang | Item turunan `ditolak`, peminjaman asal ditutup |
+| TC-40 | Rusak berketerangan "Aset hilang" | Tetap dihitung rusak |
+| TC-41 | Semua aset hilang lewat controller | Konfirmasi dan terima berhasil |
+
+**Sisa risiko:**
+
+- Notifikasi `penarikan.diterima` tidak menyebut aset hilang, termasuk saat semuanya hilang.
+- Belum ada alur untuk aset yang ditemukan kembali.
+- Diuji dengan SQLite saja; MariaDB, server, dan perangkat belum diuji.
+
 ---
 
 ## 46. Ringkasan Database Impact
@@ -1823,6 +1872,7 @@ Kasus gagal:
 
 | Version | Date | Changes |
 |---|---|---|
+| 2.1 | 2026-11-30 | Kondisi ketiga **Hilang** pada konfirmasi karyawan: tanpa keterangan dan tanpa gudang, `asset_data` menjadi hilang dengan `ket_hilang`, pinjaman hilang ditutup, field `jumlah_hilang`, TC-38..41, §45.6. SQL belum dijalankan. |
 | 2.0 | 2026-11-16 | Rename total Off Boarding → **Penarikan** (tabel `asset_trx_penarikan_*`, kolom `tgl_penarikan`/`jam_penarikan` dan `id_asset_trx_penarikan_*`, route `asset/penarikan-karyawan` dan `asset/karyawan/penarikan`, enum PHP `PenarikanStatus`, kelas `AssetPenarikanKaryawan_m`/`AssetAdminPenarikan_c`/`AssetKaryawanPenarikan_c`, event notifikasi `penarikan.*`, nilai log `penarikan_karyawan`, kunci ringkasan `penarikan_perlu_proses`/`penarikan_pending`, enum DBML `status_penarikan`/`jenis_sumber_penarikan`, folder mobile `Penarikan/`); alur Ruangan tidak berubah; route lama dihapus tanpa alias (RISK-011). Fitur baru: jenis penarikan **semua / sebagian** (`jenis_penarikan`, `id_asset_data[]`, endpoint `aset-dibawa` dengan `id_penarikan` opsional, flag `bisa_penarikan_semua`/`bisa_penarikan_sebagian` pada options), BR-015..017, TC-28..37, RISK-011..014, §45.5. Label menu karyawan "Penarikan" / "Retrieval" (kunci `menu.penarikan`). SQL: `sql-offboarding-penarikan-sebagian.sql` dan `sql-rename-offboarding-ke-penarikan-karyawan.sql`; migration `2026_11_16_000001` dan `000002`. Entri versi di bawah memakai istilah lama (Off Boarding) apa adanya. |
 | 1.7 | 2026-11-05 | Kolom baru `asset_data.tgl_dialokasikan` (date, NULL): Terima Penyerahan (`receive`) dan pengembalian turunan untuk aset pinjaman (`finalizeLoanReturnChildren`) mengisinya `'0000-00-00'` saat aset kembali ke gudang. Menambah penyebutan di §21, §22, mapping, walkthrough §45.4, dan RISK-010. Tidak ada perubahan endpoint, payload, response, atau mobile. |
 | 1.6 | 2026-10-22 | Menambah §45.4 *Walkthrough Lengkap dengan Contoh Data* (draft, submit dengan pengembalian turunan untuk asset pinjaman, konfirmasi karyawan, Terima Penyerahan dengan gudang per asset; variasi ubah jadwal, tanpa asset pinjaman, hapus draft; kasus gagal). Sinkronisasi kode: tabel log ternyata `asset_trx_log` (`id_asset_trx_log`), bukan `asset_log`; ID item dipakai ulang saat draft dikirim karena item lama dihapus sebelum penomoran. |

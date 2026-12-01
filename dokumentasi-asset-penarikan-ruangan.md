@@ -18,8 +18,8 @@
 | Mobile | Flutter (`professional_flutter_3_35`), `flutter_bloc`, `dio` |
 | Web | ⚠️ Belum ditemukan: tidak ada source web di workspace |
 | Test otomatis | API `tests/Asset/AssetPenarikanRuanganTest.php` (**46 test**, 525 assertion, lulus); `tests/Asset` seluruhnya **660 test** (6785 assertion) lulus; `tests/Routing` **15 test** lulus dan mengunci **576 route**. Mobile: `asset_penarikan_ruangan_{model,bloc,widget,api}_test.dart` (**23 / 23 / 45 / 7**), `asset_admin_penarikan_gabungan_test.dart` (**20**), `asset_user_penarikan_gabungan_test.dart` (**12**), `asset_pic_penarikan_pending_test.dart` (**10**), semuanya lulus. Dijalankan 19 Nov 2026; API memakai SQLite in-memory dan fake, **bukan MariaDB** |
-| Versi Dokumen | 1.0 |
-| Tanggal Dokumentasi | 2026-11-19 |
+| Versi Dokumen | 1.1 |
+| Tanggal Dokumentasi | 2026-11-30 |
 | Dokumen terkait | Penarikan Asset Karyawan (KRY02, pasangan terdekat), Retur Asset Ruangan (ALK-RGN06), Kerusakan Asset Ruangan (ALK-RGN05), Upgrade Komponen Ruangan (ALK-RGN07), Penambahan Asset Ruangan (ALK-RGN04), Pemeliharaan Terjadwal Asset Ruangan (PML01), Master Pendamping & Tugas PIC (tabel `asset_lokasi_pic_m`) |
 
 ---
@@ -45,7 +45,7 @@
 | Status | `draft → pengajuan → dikonfirmasi → selesai`, plus `dibatalkan` (batal admin) — enum `PenarikanStatus` **dibagi** dengan penarikan karyawan |
 | Inisiator | **Admin** (bukan PIC) |
 | Jenis penarikan | `semua` (default, seluruh aset ruangan) atau `sebagian` (aset terpilih) |
-| Kondisi aset | **Dua tahap**: `kondisi_item` (snapshot otomatis dari `asset_data.kondisi_awal`) lalu `konfirmasi_item` (diisi PIC: normal/rusak) |
+| Kondisi aset | **Dua checklist**: `kondisi_item` (diisi PIC) lalu `konfirmasi_item` (diisi admin saat Terima), masing-masing normal/rusak/hilang |
 | Penyelesaian | **Admin** menekan **Terima Penyerahan Aset** dan memilih **gudang per aset** |
 | API | **13 endpoint** (10 admin + 3 PIC) + 3 kunci aditif ringkasan (`penarikan_perlu_konfirmasi`, `ruangan_penarikan_perlu_proses`, `ruangan_penarikan_pending`) dan entri `berjalan` |
 | Mobile Screen | Admin: halaman gabungan Penarikan (tab Karyawan \| Ruangan), form tambah/ubah draft, detail. PIC: tab Ruangan di halaman gabungan sisi karyawan, detail dengan checklist konfirmasi, kartu "Konfirmasi Penarikan Aset" di "Perlu tindakan Anda" |
@@ -56,12 +56,12 @@ Admin: Pilih Ruangan + Jenis (semua / sebagian + pilih aset) + Jadwal Penyerahan
    └─ Kirim ke PIC                                  pengajuan  ·  notif semua PIC ruangan
       │   (ruangan wajib punya minimal satu PIC aktif)
       ▼  (Admin dapat Ubah Jadwal -> kembali ke pengajuan;  Admin dapat Batalkan -> dibatalkan)
-PIC Ruangan: tiap aset diberi Normal / Rusak (+ keterangan bila rusak) -> Konfirmasi Kondisi Aset
+PIC Ruangan: tiap aset diberi Normal / Rusak (+ keterangan bila rusak) / Hilang -> Konfirmasi Kondisi Aset
                                                 dikonfirmasi  ·  notif semua admin
       │
       ▼  (Admin dapat Ubah Jadwal -> pengajuan;  Admin dapat Batalkan -> dibatalkan)
 Admin: Terima Penyerahan Aset + pilih gudang per aset
-                                                selesai  ·  aset -> gudang (tersedia / rusak) + asset_trx_log  ·  notif semua PIC
+                                                selesai  ·  aset -> gudang (tersedia / rusak) atau hilang + asset_trx_log  ·  notif semua PIC
 ```
 
 ---
@@ -72,7 +72,7 @@ Penarikan Asset Ruangan dipakai Admin Asset untuk **menarik aset dari sebuah rua
 
 - **Dimulai admin.** Jenis `semua` mencakup seluruh aset yang dipegang ruangan (`pemegang_asset = ruangan`), jenis `sebagian` hanya aset yang dicentang admin.
 - Dapat disimpan sebagai **Draft** (jadwal opsional). Draft tidak terlihat PIC, tetapi **sudah mengunci** aset dari flow ruangan lain.
-- **Dua tahap kondisi.** Saat item dibuat, sistem mencatat `kondisi_item` dari `asset_data.kondisi_awal` (hanya **informasi**). PIC lalu mengisi `konfirmasi_item` (normal/rusak) — **hasil konfirmasi PIC-lah** yang menentukan status aset di gudang.
+- **Dua checklist kondisi.** PIC mengisi `kondisi_item` saat konfirmasi; admin memeriksa ulang dan mengisi `konfirmasi_item` saat Terima. **Hasil admin-lah** yang menentukan status aset.
 - **Admin dapat membatalkan** transaksi `pengajuan` atau `dikonfirmasi` dengan alasan wajib; aset tidak berpindah dan kunci dilepas. Fitur batal ini **tidak ada** pada penarikan karyawan.
 - Nomor transaksi `RGN02-YYYYMMNNN`. Posisi di seri dokumen: tahap **"Asset keluar dari ruangan"** (ruangan → gudang), berdampingan dengan Retur Ruangan (ALK-RGN06).
 
@@ -137,9 +137,9 @@ Satu karyawan dapat berperan ganda (admin sekaligus PIC). Peran ditentukan per e
 | Aset ruangan | `asset_data` dengan `pemegang_asset = ruangan` dan `id_asset_lokasi_m = id ruangan`; **tanpa filter** `status_asset` |
 | PIC Ruangan | Baris `asset_lokasi_pic_m` (`id_asset_lokasi_m`, `id_karyawan`); PIC **aktif** = karyawan berstatus `1–4` di `data_karyawan` |
 | Snapshot PIC | Kolom `id_asset_pic_m`, `id_karyawan_pic`, `nama_pic`, `nik_pic` pada header: PIC aktif pertama (urut `id_asset_lokasi_pic_m`) saat dibuat, **diganti** PIC yang mengonfirmasi |
-| `kondisi_item` | Tahap 1: snapshot `asset_data.kondisi_awal` saat item dibuat (`normal` / `rusak`; kosong atau tak dikenal → `belum_dicek`). **Informasi saja** |
-| `konfirmasi_item` | Tahap 2: diisi PIC (`normal` / `rusak`); default `belum_dicek` |
-| `ket_konfirmasi_item` | Keterangan PIC; **wajib bila rusak**, `''` bila normal |
+| `kondisi_item` | Checklist PIC (`normal` / `rusak` / `hilang`); `belum_dicek` sebelum konfirmasi |
+| `konfirmasi_item` | Checklist admin saat Terima (`normal` / `rusak` / `hilang`); `belum_dicek` sebelumnya |
+| `ket_konfirmasi_item` | Keterangan admin; **wajib bila rusak**, `''` selain itu. Keterangan PIC ada di `ket_kondisi_item` |
 | Batal admin | Transisi `pengajuan`/`dikonfirmasi` → `dibatalkan` dengan `ket_batal` |
 | Gudang tujuan | `id_asset_lokasi_m_tujuan` per item, dipilih admin saat Terima; wajib lokasi bertipe `gudang` |
 
@@ -163,8 +163,8 @@ List dan detail sisi PIC difilter `wherePicRuangan` (`asset_lokasi_pic_m` ruanga
 - Ruangan tanpa aset → "Ruangan tidak memiliki aset yang sedang dipegang."
 - `options` mengembalikan `bisa_penarikan_semua` (tanpa penarikan aktif dan ruangan punya aset) dan `bisa_penarikan_sebagian` (ada aset bebas dan tidak ada penarikan `semua` aktif); ruangan yang keduanya `false` tidak dimasukkan.
 
-### BR-005 — Item = aset yang ditarik, dengan snapshot kondisi
-`roomAssets`: semua `asset_data` dengan `pemegang_asset = ruangan` dan `id_asset_lokasi_m` ruangan itu (`FOR UPDATE`, **tanpa filter `status_asset`**). Jenis `semua`: item = seluruh aset itu. Jenis `sebagian`: item = aset terpilih. Tiap item menyimpan `nama_asset`, `deskripsi_asset`, `kategori_asset`, `kondisi_item` (snapshot, BR-014), `konfirmasi_item = belum_dicek`, `ket_konfirmasi_item = ''`. Tidak ada kolom `jenis_transaksi` / sumber transaksi (beda dengan KRY02).
+### BR-005 — Item = aset yang ditarik, dengan checklist kosong
+`roomAssets`: semua `asset_data` dengan `pemegang_asset = ruangan` dan `id_asset_lokasi_m` ruangan itu (`FOR UPDATE`, **tanpa filter `status_asset`**). Jenis `semua`: item = seluruh aset itu. Jenis `sebagian`: item = aset terpilih. Tiap item menyimpan `nama_asset`, `deskripsi_asset`, `kategori_asset`, `kondisi_item = belum_dicek`, `konfirmasi_item = belum_dicek`, kedua keterangan `''`. Tidak ada kolom `jenis_transaksi` / sumber transaksi (beda dengan KRY02).
 
 ### BR-006 — Aset tidak boleh sedang diproses flow ruangan lain (`assertNoCrossFlow`)
 Dicek di **buat** (`store`), **ubah draft** (`updateDraft`), serta **konfirmasi** dan **terima** (lewat `assertCurrentHoldings`, sehingga flow yang dimulai **setelah** pengajuan menahan konfirmasi dan penerimaan). Urutan dan pesan:
@@ -186,34 +186,34 @@ Controller: `tgl_penarikan` (`Y-m-d`) dan `jam_penarikan` (`H:i`) `required` bil
 → "Hanya penarikan berstatus draft yang dapat diubah." / "…dihapus." Saat draft diubah, **seluruh item dihapus dan dibangun ulang** (aset dan `kondisi_item` diambil ulang dari kondisi saat itu), PIC snapshot diperbarui, dan ruangan boleh diganti. Draft yang dikirim (`is_draft = false`) menjadi `pengajuan` dan memicu notifikasi.
 
 ### BR-010 — Ubah jadwal mengembalikan status ke pengajuan
-Status `pengajuan` atau `dikonfirmasi` → update jadwal, `status_approval = pengajuan`, `user_approval = ''`, `tgl_approval = NULL`. **Item (`konfirmasi_item`, `ket_konfirmasi_item`) tidak direset** (mengikuti KRY02); PIC mengonfirmasi ulang dan menimpa nilai lama. Status lain → "Jadwal penarikan sudah tidak dapat diubah."
+Status `pengajuan` atau `dikonfirmasi` → update jadwal, `status_approval = pengajuan`, `user_approval = ''`, `tgl_approval = NULL`. **Checklist item tidak direset** (mengikuti KRY02); PIC mengonfirmasi ulang dan menimpa nilai lama. Status lain → "Jadwal penarikan sudah tidak dapat diubah."
 
 ### BR-011 — Konfirmasi PIC
 - Header harus berstatus `pengajuan` dan milik ruangan PIC → "Penarikan tidak menunggu konfirmasi."
 - Seluruh item wajib diisi tepat sekali → "Seluruh kondisi aset penarikan wajib diisi."
-- Nilai hanya `normal` / `rusak` → "Kondisi aset harus normal atau rusak." (`belum_dicek` ditolak).
-- `rusak` wajib keterangan tidak kosong (spasi saja ditolak) → "Keterangan kerusakan aset wajib diisi."; maksimal 255 karakter → "Keterangan kerusakan aset maksimal 255 karakter." `normal` menyimpan `ket_konfirmasi_item = ''` meski keterangan dikirim.
+- Nilai `kondisi_item` hanya `normal` / `rusak` / `hilang` → "Kondisi aset harus normal, rusak, atau hilang." (`belum_dicek` ditolak).
+- `rusak` wajib keterangan tidak kosong (spasi saja ditolak) → "Keterangan kerusakan aset wajib diisi."; maksimal 255 karakter → "Keterangan kerusakan aset maksimal 255 karakter." `normal` dan `hilang` menyimpan `ket_kondisi_item = ''`.
 - Header → `dikonfirmasi`, `user_approval`/`tgl_approval` = PIC pengonfirmasi, dan **snapshot PIC header diganti** PIC itu.
-- Nama field lama (`status_item`, `ket_rusak`) tidak diterima lagi (422).
+- Field yang dikirim PIC: `items[].kondisi_item` dan `items[].ket_kondisi_item`.
 
 ### BR-012 — Pencocokan daftar aset saat konfirmasi dan terima (`assertCurrentHoldings`)
 Jenis `semua`: daftar item harus **sama persis** dengan aset yang dipegang ruangan sekarang. Jenis `sebagian`: item harus tidak kosong dan merupakan **subset** aset yang masih dipegang ruangan (aset lain boleh bertambah). Pelanggaran → "Daftar aset yang dipegang ruangan sudah berubah." Sesudah itu `assertNoCrossFlow` dijalankan atas aset item (BR-006).
 
 ### BR-013 — Penerimaan admin
 - Status harus `dikonfirmasi` → "Penarikan belum dikonfirmasi PIC ruangan."
-- Setiap item harus `konfirmasi_item` ∈ {`normal`, `rusak`} → "Kondisi aset belum dikonfirmasi PIC ruangan."
-- Body `items[]` wajib memuat **setiap** item tepat satu kali dengan `id_asset_lokasi_m` bertipe `gudang` pada company yang sama → "Lokasi gudang tujuan setiap aset wajib dipilih." / "Lokasi gudang tujuan tidak valid." / "Lokasi gudang tujuan aset tidak sesuai."
+- Setiap item harus sudah punya `kondisi_item` dari PIC → "Kondisi aset belum dikonfirmasi PIC ruangan." Admin wajib mengisi `konfirmasi_item` (`normal`/`rusak`/`hilang`) tiap item; rusak wajib `ket_konfirmasi_item`.
+- Body `items[]` memuat setiap item dengan `konfirmasi_item`. Item yang tidak hilang wajib `id_asset_lokasi_m` bertipe `gudang` pada company yang sama → "Lokasi gudang tujuan wajib dipilih." / "Lokasi gudang tujuan tidak valid."; item hilang yang membawa gudang ditolak → "Aset hilang tidak memilih lokasi gudang."
 - Aset harus masih `pemegang_asset = ruangan` di ruangan transaksi → "Aset tidak lagi dipegang ruangan terkait."; aset tidak ditemukan → "Satu atau beberapa aset penarikan tidak ditemukan."
 - Header → `selesai`; `user_update`/`tgl_update` = admin (tidak ada kolom approval khusus penerimaan).
 
-### BR-014 — Efek ke `asset_data` mengikuti `konfirmasi_item`
-`rusak` → `status_asset = rusak`, `ket_rusak = ket_konfirmasi_item`; `normal` → `status_asset = tersedia`, `ket_rusak = ''`. Selalu: `pemegang_asset = gudang`, `id_pemegang_asset = ''`, `tgl_dialokasikan = '0000-00-00'`, `id_asset_lokasi_m` = gudang pilihan, `tgl_update`/`user_update`. `kondisi_item` **tidak** dipakai untuk status aset. Log `asset_trx_log`: `jenis_log = penarikan_ruangan`, `nama_tabel_transaksi = asset_trx_penarikan_ruangan`, `posisi_awal = ruangan`, `posisi_akhir = gudang`, `kondisi_awal` = `kondisi_item` (bila kosong → `asset_data.kondisi_awal`), `kondisi_akhir` = `konfirmasi_item`.
+### BR-014 — Efek ke `asset_data` mengikuti `konfirmasi_item` (admin)
+`rusak` → `status_asset = rusak`, `ket_rusak = ket_konfirmasi_item`; `normal` → `status_asset = tersedia`, `ket_rusak = ''`; keduanya `pemegang_asset = gudang`, `id_pemegang_asset = ''`, `tgl_dialokasikan = '0000-00-00'`, `id_asset_lokasi_m` = gudang pilihan. `hilang` → lihat §45.6. Log `asset_trx_log`: `jenis_log = penarikan_ruangan`, `nama_tabel_transaksi = asset_trx_penarikan_ruangan`, `posisi_awal = ruangan`, `posisi_akhir = gudang`, `kondisi_awal` = `kondisi_item` (PIC), `kondisi_akhir` = `konfirmasi_item` (admin).
 
 ### BR-015 — Batal admin
 Hanya `pengajuan` / `dikonfirmasi` → "Penarikan tidak dapat dibatalkan." untuk status lain (draft, selesai, dibatalkan, id tak ada). Alasan `ket_batal` wajib (spasi saja ditolak) → "Alasan pembatalan wajib diisi.", maksimal 255 → "Alasan pembatalan maksimal 255 karakter." Hanya `status_approval`, `ket_batal`, `tgl_update`, `user_update` yang berubah: item, `asset_data`, log, dan jejak konfirmasi (`tgl_approval`/`user_approval`) **tidak tersentuh**; aset tidak berpindah. Status `dibatalkan` bukan aktif sehingga kunci aset lepas dan penarikan baru dapat dibuat. Tab = `selesai`. Notifikasi ke semua PIC aktif ruangan.
 
 ### BR-016 — Guard skema
-`assertItemSchema` (awal setiap jalur tulis yang menyentuh item: `store`, `updateDraft`, `confirm`, `receive`): bila kolom `kondisi_item`, `konfirmasi_item`, atau `ket_konfirmasi_item` belum ada → `InvalidArgumentException` "Skema item penarikan ruangan belum diperbarui (kolom kondisi_item, konfirmasi_item, ket_konfirmasi_item). Jalankan SQL perubahan kondisi item penarikan ruangan terlebih dahulu." (controller → `BUSINESS_RULE_VIOLATION` 422, bukan 500; tidak ada penulisan sebagian). Guard `cancel()`: kolom `ket_batal` harus ada **dan** enum `status_approval` memuat `'dibatalkan'` (dicek lewat `SHOW COLUMNS` di MySQL/MariaDB; di driver lain dianggap aman) → "Fitur pembatalan belum aktif: skema database belum diperbarui (sql-rgn02-penarikan-ruangan-batal.sql)." Jalur **baca** tetap bekerja pada skema lama (nilai kosong). `deleteDraft` dan `schedule` tidak memakai guard.
+`assertItemSchema` (awal setiap jalur tulis yang menyentuh item: `store`, `updateDraft`, `confirm`, `receive`): bila kolom `kondisi_item`, `ket_kondisi_item`, `konfirmasi_item`, atau `ket_konfirmasi_item` belum ada → `InvalidArgumentException` "Skema item penarikan ruangan belum diperbarui (kolom kondisi_item, ket_kondisi_item, konfirmasi_item, ket_konfirmasi_item). Jalankan SQL perubahan kondisi item penarikan ruangan terlebih dahulu." (controller → `BUSINESS_RULE_VIOLATION` 422, bukan 500; tidak ada penulisan sebagian). Guard `cancel()`: kolom `ket_batal` harus ada **dan** enum `status_approval` memuat `'dibatalkan'` (dicek lewat `SHOW COLUMNS` di MySQL/MariaDB; di driver lain dianggap aman) → "Fitur pembatalan belum aktif: skema database belum diperbarui (sql-rgn02-penarikan-ruangan-batal.sql)." Jalur **baca** tetap bekerja pada skema lama (nilai kosong). `deleteDraft` dan `schedule` tidak memakai guard.
 
 ### BR-017 — Transaksi, lock, dan penomoran
 Semua tulis di `DB::transaction` (retry 3) dengan `lockCompany` (mutex `master_company`). Header dan item: `id_company + YYYYMM + 3 digit`; `no_trx = RGN02-YYYYMMNNN` (unik per company); log 5 digit. Kapasitas 3 digit/bulan/company: item memakan satu nomor per aset (`ensureSequenceCapacity`).
@@ -237,7 +237,7 @@ Dikirim sesudah commit oleh controller (`AssetNotification::send` menelan semua 
 2. (Opsional) Admin: Ubah Jadwal Penyerahan [kembali ke pengajuan · notif PIC]
    (Opsional) Admin: Batalkan Penarikan      [dibatalkan · alasan wajib · notif PIC]
 3. PIC Ruangan: kartu "Konfirmasi Penarikan Aset" di beranda / menu Penarikan -> tab Ruangan -> Detail
-   -> tiap aset: lihat "Kondisi Tercatat", pilih Normal / Rusak (+ Keterangan kondisi rusak)
+   -> tiap aset: pilih Normal / Rusak (+ Keterangan kondisi rusak) / Hilang
    -> Konfirmasi Kondisi Aset              [dikonfirmasi · notif semua admin]
 4. Serah terima fisik sesuai jadwal
 5. Admin: Detail -> Terima Penyerahan Aset -> dialog gudang per aset (Gudang yang Sama / Gudang Berbeda)
@@ -256,7 +256,7 @@ Dikirim sesudah commit oleh controller (`AssetNotification::send` menelan semua 
 
 ### 11.2 PIC Ruangan
 1. Beranda Aset: kartu **Konfirmasi Penarikan Aset** pada "Perlu tindakan Anda" (hanya penarikan berstatus `pengajuan` ruangannya), atau menu **Penarikan** → tab **Ruangan**.
-2. Detail → untuk setiap aset pilih **Normal** atau **Rusak** (isi **Keterangan kondisi rusak** bila rusak) → **Konfirmasi Kondisi Aset**.
+2. Detail → untuk setiap aset pilih **Normal**, **Rusak** (isi **Keterangan kondisi rusak**), atau **Hilang** → **Konfirmasi Kondisi Aset**.
 3. Setelah dibatalkan admin, PIC dapat melihat alasan di detail dan di tab **Selesai** (hanya baca).
 
 ### 11.3 Approver
@@ -280,15 +280,17 @@ flowchart TD
     D -->|OK| E[pengajuan, notif semua PIC aktif]
     E -->|Admin ubah jadwal| E
     E -->|Admin batalkan + alasan| Y[dibatalkan, notif PIC]
-    E --> F[PIC isi Normal atau Rusak per aset]
+    E --> F[PIC isi Normal, Rusak, atau Hilang per aset]
     F --> G[dikonfirmasi, snapshot PIC diganti, notif admin]
     G -->|Admin ubah jadwal| E
     G -->|Admin batalkan + alasan| Y
-    G --> H[Admin Terima + gudang per aset]
-    H --> I{Per aset sesuai konfirmasi PIC}
+    G --> H[Admin cek ulang tiap aset, pilih gudang untuk yang tidak hilang, Terima]
+    H --> I{Per aset sesuai cek Admin}
     I -->|normal| J[tersedia di gudang pilihan]
-    I -->|rusak| K[rusak di gudang pilihan, ket_rusak dari PIC]
+    I -->|rusak| K[rusak di gudang pilihan, ket_rusak dari Admin]
+    I -->|hilang| M[hilang, tanpa lokasi, ket_hilang terisi]
     J --> L[selesai, log penarikan_ruangan, notif PIC]
+    M --> L
     K --> L
 ```
 
@@ -312,20 +314,20 @@ sequenceDiagram
     CA->>O: store()
     O->>DB: guard skema, lock company, cek admin, ruangan aktif, PIC aktif
     O->>DB: ambil aset ruangan FOR UPDATE, cek tumpang tindih, cek 5 flow ruangan
-    O->>DB: INSERT header pengajuan + item (kondisi_item snapshot, konfirmasi belum_dicek)
+    O->>DB: INSERT header pengajuan + item (kondisi_item dan konfirmasi_item belum_dicek)
     CA->>N: penarikan_ruangan.diajukan (semua PIC aktif)
     P->>M: Isi kondisi tiap aset, Konfirmasi Kondisi Aset
     M->>CP: POST /asset/karyawan/pic-ruangan/penarikan/{id}/konfirmasi
     CP->>O: confirm()
     O->>DB: header milik ruangan PIC + status pengajuan, cek daftar aset dan flow lain
-    O->>DB: UPDATE item konfirmasi_item dan ket_konfirmasi_item
+    O->>DB: UPDATE item kondisi_item dan ket_kondisi_item
     O->>DB: UPDATE header dikonfirmasi, snapshot PIC = pengonfirmasi
     CP->>N: penarikan_ruangan.dikonfirmasi (semua admin)
-    A->>M: Terima Penyerahan Aset + gudang per aset
+    A->>M: Cek ulang tiap aset, pilih gudang, Terima
     M->>CA: POST /asset/penarikan-ruangan/{id}/terima
     CA->>O: receive()
-    O->>DB: validasi gudang per item, UPDATE asset_data ke gudang
-    O->>DB: INSERT asset_trx_log, UPDATE item tujuan, header selesai
+    O->>DB: validasi cek Admin dan gudang, UPDATE asset_data (gudang atau hilang)
+    O->>DB: INSERT asset_trx_log, UPDATE konfirmasi_item dan gudang tujuan, header selesai
     CA->>N: penarikan_ruangan.diterima (semua PIC aktif)
 ```
 
@@ -343,7 +345,7 @@ Enum PHP `App\Models\Asset\PenarikanStatus` (kolom `status_approval`; enum DB `d
 | `selesai` | Selesai | selesai | ✅ | Aset sudah di gudang | – |
 | `dibatalkan` | Dibatalkan | selesai | ✅ (hanya baca) | Dibatalkan admin; aset tetap di ruangan | – |
 
-Status item (`konfirmasi_item`): `belum_dicek` → `normal` / `rusak`. Snapshot `kondisi_item`: `normal` / `rusak` / `belum_dicek` (tidak berubah setelah dibuat, kecuali draft diubah).
+Status item: `kondisi_item` (PIC) dan `konfirmasi_item` (admin) sama-sama `belum_dicek` saat item dibuat, lalu `normal` / `rusak` / `hilang`.
 
 ---
 
@@ -380,7 +382,7 @@ Status `asset_data`:
 | Aset | Dari | Ke | Trigger |
 |---|---|---|---|
 | Aset ruangan (`terpakai` / status lain @ruangan) | – | tidak berubah | Draft, kirim, jadwal, konfirmasi, **batal** |
-| Aset ruangan | @ruangan | `tersedia` (normal) / `rusak` (rusak) @gudang | Terima |
+| Aset ruangan | @ruangan | `tersedia` / `rusak` @gudang, atau `hilang` tanpa lokasi (hasil cek admin) | Terima |
 
 ---
 
@@ -456,6 +458,7 @@ erDiagram
         varchar id_asset_trx_penarikan_ruangan FK
         varchar id_asset_data FK
         enum kondisi_item
+        varchar ket_kondisi_item
         enum konfirmasi_item
         varchar ket_konfirmasi_item
         varchar id_asset_lokasi_m_tujuan FK
@@ -514,9 +517,9 @@ erDiagram
 | id_asset_trx_penarikan_ruangan | varchar(50) | – | – | → header |
 | id_asset_data | varchar(50) | – | – | → `asset_data` |
 | nama_asset, deskripsi_asset, kategori_asset | varchar(255) | – | '' | Snapshot |
-| kondisi_item | enum(normal, rusak, belum_dicek) | Yes | – | **Tahap 1**: snapshot `asset_data.kondisi_awal` saat item dibuat; kosong/tak dikenal → `belum_dicek` |
-| konfirmasi_item | enum(normal, rusak, belum_dicek) | No | belum_dicek | **Tahap 2**: diisi PIC |
-| ket_konfirmasi_item | varchar(255) | No | '' | Wajib bila `rusak`; `''` bila normal |
+| kondisi_item | enum(normal, rusak, belum_dicek, hilang) | Yes | – | Checklist PIC; `belum_dicek` saat dibuat. Keterangannya di `ket_kondisi_item` |
+| konfirmasi_item | enum(normal, rusak, belum_dicek, hilang) | No | belum_dicek | Checklist admin saat Terima |
+| ket_konfirmasi_item | varchar(255) | No | '' | Keterangan admin; wajib bila `rusak` |
 | id_asset_lokasi_m_tujuan | varchar(50) | Yes | NULL | Gudang tujuan, dipilih admin saat Terima |
 | id_company, tgl_input, user_input | – | – | – | – |
 
@@ -527,8 +530,8 @@ Kolom lama **`status_item`** dan **`ket_rusak`** **tidak ada lagi** pada item ru
 |---|---|
 | jenis_log | `penarikan_ruangan` |
 | id_transaksi / nama_tabel_transaksi | id penarikan / `asset_trx_penarikan_ruangan` |
-| kondisi_awal | `kondisi_item`; bila kosong → `asset_data.kondisi_awal` |
-| kondisi_akhir | `konfirmasi_item` (normal/rusak) |
+| kondisi_awal | `kondisi_item` (penilaian PIC) |
+| kondisi_akhir | `konfirmasi_item` (normal/rusak/hilang) |
 | posisi_awal → posisi_akhir | `ruangan` → `gudang`; `pemegang_asset = gudang`, `id_pemegang = ''`, `nama_pemegang = ''` |
 
 ### 18.4 Enum terkait
@@ -584,10 +587,10 @@ DB::transaction (retry 3) -> ApiResponse  ->  AssetNotification::send (setelah c
 ## 21. Backend Business Logic
 
 ### 21.1 Simpan / Kirim — `store`
-Guard skema → lock company → admin → `findRuangan` → `firstPic` → `normalizeJenis` → `resolveWithdrawalAssets` (validasi pilihan, `assertNoActivePenarikan`, aset ruangan `FOR UPDATE`, subset untuk `sebagian`, tidak kosong) → `assertNoCrossFlow` → `assertSchedule` → ID header + `RGN02-…` → INSERT header (`draft`/`pengajuan`, snapshot ruangan dan PIC, `tgl_input` = `now`) → `insertItems` (snapshot kondisi) → kembalikan `getDetail`. Controller mengirim notifikasi `penarikan_ruangan.diajukan` bila bukan draft.
+Guard skema → lock company → admin → `findRuangan` → `firstPic` → `normalizeJenis` → `resolveWithdrawalAssets` (validasi pilihan, `assertNoActivePenarikan`, aset ruangan `FOR UPDATE`, subset untuk `sebagian`, tidak kosong) → `assertNoCrossFlow` → `assertSchedule` → ID header + `RGN02-…` → INSERT header (`draft`/`pengajuan`, snapshot ruangan dan PIC, `tgl_input` = `now`) → `insertItems` (checklist `belum_dicek`) → kembalikan `getDetail`. Controller mengirim notifikasi `penarikan_ruangan.diajukan` bila bukan draft.
 
 ### 21.2 Ubah draft — `updateDraft`
-Guard skema → header harus `draft` (`FOR UPDATE`) → validasi sama seperti store (mengecualikan penarikan itu sendiri dari cek tumpang tindih) → **hapus semua item lama**, insert item baru (snapshot kondisi diambil ulang) → update header (ruangan, PIC, jadwal, jenis, status draft/pengajuan, `tgl_update`). Notifikasi `diajukan` bila dikirim.
+Guard skema → header harus `draft` (`FOR UPDATE`) → validasi sama seperti store (mengecualikan penarikan itu sendiri dari cek tumpang tindih) → **hapus semua item lama**, insert item baru (checklist kembali `belum_dicek`) → update header (ruangan, PIC, jadwal, jenis, status draft/pengajuan, `tgl_update`). Notifikasi `diajukan` bila dikirim.
 
 ### 21.3 Hapus draft — `deleteDraft`
 Header harus `draft` → hapus item dan header. Response `{id, no_trx}`. Tanpa notifikasi, tanpa guard skema.
@@ -596,13 +599,13 @@ Header harus `draft` → hapus item dan header. Response `{id, no_trx}`. Tanpa n
 Header `pengajuan`/`dikonfirmasi` → update `tgl_penarikan`, `jam_penarikan`, status `pengajuan`, `user_approval = ''`, `tgl_approval = NULL`, `tgl_update`/`user_update`. Item tidak disentuh. Notifikasi `dijadwalkan`.
 
 ### 21.5 Konfirmasi PIC — `confirm`
-Guard skema → karyawan aktif → header ruangan PIC itu (`wherePicRuangan`, `FOR UPDATE`) berstatus `pengajuan` → `assertCurrentHoldings` (+ `assertNoCrossFlow`) → item `FOR UPDATE` dicocokkan dengan `items[]` (jumlah dan id harus sama) → per item validasi kondisi/keterangan → update `konfirmasi_item`/`ket_konfirmasi_item` → header `dikonfirmasi` dengan snapshot PIC = PIC pengonfirmasi (`id_asset_pic_m` dari `asset_lokasi_pic_m`) → `getDetail` (dengan filter PIC). Notifikasi `dikonfirmasi`.
+Guard skema → karyawan aktif → header ruangan PIC itu (`wherePicRuangan`, `FOR UPDATE`) berstatus `pengajuan` → `assertCurrentHoldings` (+ `assertNoCrossFlow`) → item `FOR UPDATE` dicocokkan dengan `items[]` (jumlah dan id harus sama) → per item validasi kondisi/keterangan → update `kondisi_item`/`ket_kondisi_item` → header `dikonfirmasi` dengan snapshot PIC = PIC pengonfirmasi (`id_asset_pic_m` dari `asset_lokasi_pic_m`) → `getDetail` (dengan filter PIC). Notifikasi `dikonfirmasi`.
 
 ### 21.6 Batal — `cancel`
 Validasi alasan (wajib, ≤255) → guard `ket_batal` + enum → transaksi: lock company, admin, header `FOR UPDATE`, status harus `pengajuan`/`dikonfirmasi` → update **hanya** `status_approval = dibatalkan`, `ket_batal`, `tgl_update`, `user_update`. Notifikasi `dibatalkan`.
 
 ### 21.7 Terima admin — `receive`
-Guard skema → admin → header `dikonfirmasi` → `assertCurrentHoldings` → semua item `normal`/`rusak` → `resolveItemLocations` (gudang per item, tipe `gudang`, sekali per item) → aset dikunci → per item: periksa masih dipegang ruangan, UPDATE `asset_data` (BR-014), siapkan log → UPDATE `id_asset_lokasi_m_tujuan` per item → INSERT `asset_trx_log` → header `selesai`. Notifikasi `diterima`.
+Guard skema → admin → header `dikonfirmasi` → `assertCurrentHoldings` → semua item sudah dicek PIC → `resolveLocationsExceptLost` (gudang per item yang tidak hilang) → validasi checklist admin → aset dikunci → per item: periksa masih dipegang ruangan, UPDATE `asset_data` (BR-014), siapkan log → UPDATE `konfirmasi_item`, `ket_konfirmasi_item`, `id_asset_lokasi_m_tujuan` → INSERT `asset_trx_log` → header `selesai`. Notifikasi `diterima`.
 
 ### 21.8 Query baca
 - **Options**: ruangan aktif dengan PIC aktif, difilter `bisa_penarikan_*`, plus `lokasi_gudang` (lokasi tipe `gudang`, urut nama).
@@ -620,10 +623,10 @@ Guard skema → admin → header `dikonfirmasi` → `assertCurrentHoldings` → 
 | Field | Sebelum | Sesudah | Trigger |
 |---|---|---|---|
 | Semua field | @ruangan | tidak berubah | Draft, kirim, jadwal, konfirmasi, **batal** |
-| status_asset | (apa pun) | `tersedia` (konfirmasi normal) / `rusak` (konfirmasi rusak) | Terima |
+| status_asset | (apa pun) | `tersedia` (normal) / `rusak` (rusak) / `hilang` (hilang), menurut admin | Terima |
 | pemegang_asset / id_pemegang_asset | ruangan / (kosong) | gudang / '' | Terima |
 | id_asset_lokasi_m | id ruangan | id gudang pilihan admin untuk aset itu | Terima |
-| ket_rusak | – | `ket_konfirmasi_item` (rusak) / '' (normal) | Terima |
+| ket_rusak | – | `ket_konfirmasi_item` (rusak) / '' (normal); tidak diubah bila hilang | Terima |
 | tgl_dialokasikan | tanggal alokasi / NULL | `'0000-00-00'` | Terima |
 | tgl_update / user_update | – | now / `nik - nama` admin | Terima |
 
@@ -827,7 +830,8 @@ GET /asset/karyawan/pic-ruangan/penarikan/{id}
         "deskripsi_asset": "Dell P2422H",
         "kategori_asset": "Monitor",
         "kondisi_item": "normal",
-        "konfirmasi_item": "normal",
+        "ket_kondisi_item": "",
+        "konfirmasi_item": "belum_dicek",
         "ket_konfirmasi_item": "",
         "id_asset_lokasi_m_tujuan": "",
         "nama_lokasi_tujuan": ""
@@ -838,9 +842,10 @@ GET /asset/karyawan/pic-ruangan/penarikan/{id}
         "nama_asset": "Printer Laser",
         "deskripsi_asset": "",
         "kategori_asset": "Printer",
-        "kondisi_item": "normal",
-        "konfirmasi_item": "rusak",
-        "ket_konfirmasi_item": "Roller penarik kertas aus, sering macet",
+        "kondisi_item": "rusak",
+        "ket_kondisi_item": "Roller penarik kertas aus, sering macet",
+        "konfirmasi_item": "belum_dicek",
+        "ket_konfirmasi_item": "",
         "id_asset_lokasi_m_tujuan": "",
         "nama_lokasi_tujuan": ""
       }
@@ -877,20 +882,25 @@ POST /asset/penarikan-ruangan/{id}/terima
 ```json
 {
   "items": [
-    { "id_asset_trx_penarikan_item": "CMP001202611001", "id_asset_lokasi_m": "CMP001202601001" },
-    { "id_asset_trx_penarikan_item": "CMP001202611002", "id_asset_lokasi_m": "CMP001202601002" }
+    { "id_asset_trx_penarikan_item": "CMP001202611001", "konfirmasi_item": "normal", "id_asset_lokasi_m": "CMP001202601001" },
+    { "id_asset_trx_penarikan_item": "CMP001202611002", "konfirmasi_item": "rusak", "ket_konfirmasi_item": "Roller aus, perlu diganti", "id_asset_lokasi_m": "CMP001202601002" }
   ]
 }
 ```
+
 | Field | Rule | Message |
 |---|---|---|
 | items | required\|array\|min:1 | Lokasi gudang tujuan setiap aset wajib dipilih. |
 | items.*.id_asset_trx_penarikan_item | required\|string\|max:50\|distinct | – |
-| items.*.id_asset_lokasi_m | required\|string\|max:50 | Lokasi gudang tujuan wajib dipilih. |
+| items.*.konfirmasi_item | required\|string\|in:normal,rusak,hilang | Kondisi aset wajib dipilih. / Kondisi aset harus normal, rusak, atau hilang. |
+| items.*.ket_konfirmasi_item | nullable\|string\|max:255\|required_if rusak; diabaikan bila hilang | Keterangan kerusakan wajib diisi. |
+| items.*.id_asset_lokasi_m | required_unless hilang\|string\|max:50 | Lokasi gudang tujuan wajib dipilih. |
 
-Pesan umum: "Data penerimaan penarikan belum lengkap." **Setiap** item penarikan harus muncul tepat satu kali. Response = detail `status = selesai` dengan `items[].id_asset_lokasi_m_tujuan` dan `nama_lokasi_tujuan` terisi; pesan "Aset penarikan berhasil diterima."
-422: "Pengguna tidak terdaftar sebagai admin aset.", "Penarikan belum dikonfirmasi PIC ruangan.", "Daftar aset yang dipegang ruangan sudah berubah.", flow lain (BR-006), "Kondisi aset belum dikonfirmasi PIC ruangan.", "Lokasi gudang tujuan setiap aset wajib dipilih.", "Lokasi gudang tujuan tidak valid.", "Lokasi gudang tujuan aset tidak sesuai.", "Aset tidak lagi dipegang ruangan terkait.", "Satu atau beberapa aset penarikan tidak ditemukan.", guard skema (BR-016).
-Database impact: `UPDATE asset_data` (per aset), `UPDATE` item `id_asset_lokasi_m_tujuan`, `INSERT asset_trx_log`, `UPDATE` header `selesai`, `INSERT notif_data`.
+Pesan umum: "Data penerimaan penarikan belum lengkap." Setiap item penarikan harus ada di `items[]` beserta `konfirmasi_item`. Item hilang tidak boleh membawa gudang. Response = detail `status = selesai`; gudang tujuan kosong untuk aset hilang; pesan "Aset penarikan berhasil diterima."
+
+422: "Pengguna tidak terdaftar sebagai admin aset.", "Penarikan belum dikonfirmasi PIC ruangan.", "Daftar aset yang dipegang ruangan sudah berubah.", flow lain (BR-006), "Kondisi aset belum dikonfirmasi PIC ruangan.", "Aset hilang tidak memilih lokasi gudang.", "Lokasi gudang tujuan tidak valid.", "Aset tidak lagi dipegang ruangan terkait.", "Satu atau beberapa aset penarikan tidak ditemukan.", guard skema (BR-016).
+
+Database impact: `UPDATE asset_data` (per aset), `UPDATE` item (`konfirmasi_item`, `ket_konfirmasi_item`, `id_asset_lokasi_m_tujuan`), `INSERT asset_trx_log`, `UPDATE` header `selesai`, `INSERT notif_data`.
 
 ### API-010 — Batalkan
 ```http
@@ -910,8 +920,8 @@ POST /asset/karyawan/pic-ruangan/penarikan/{id}/konfirmasi
 ```json
 {
   "items": [
-    { "id_asset_trx_penarikan_item": "CMP001202611001", "konfirmasi_item": "normal", "ket_konfirmasi_item": "" },
-    { "id_asset_trx_penarikan_item": "CMP001202611002", "konfirmasi_item": "rusak", "ket_konfirmasi_item": "Roller penarik kertas aus, sering macet" }
+    { "id_asset_trx_penarikan_item": "CMP001202611001", "kondisi_item": "normal", "ket_kondisi_item": "" },
+    { "id_asset_trx_penarikan_item": "CMP001202611002", "kondisi_item": "rusak", "ket_kondisi_item": "Roller penarik kertas aus, sering macet" }
   ]
 }
 ```
@@ -919,11 +929,11 @@ POST /asset/karyawan/pic-ruangan/penarikan/{id}/konfirmasi
 |---|---|---|
 | items | required\|array\|min:1; elemen required\|array | Kondisi aset wajib diisi. |
 | items.*.id_asset_trx_penarikan_item | required\|string\|max:50\|distinct | – |
-| items.*.konfirmasi_item | required\|string\|in:normal,rusak | Kondisi aset harus normal atau rusak. |
-| items.*.ket_konfirmasi_item | nullable\|string\|max:255\|required_if:…konfirmasi_item,rusak | Keterangan kerusakan wajib diisi. |
+| items.*.kondisi_item | required\|string\|in:normal,rusak,hilang | Kondisi aset harus normal, rusak, atau hilang. |
+| items.*.ket_kondisi_item | nullable\|string\|max:255\|required_if rusak; diabaikan bila hilang | Keterangan kerusakan wajib diisi. |
 
 Pesan umum: "Data konfirmasi penarikan belum lengkap." Response = detail `status = dikonfirmasi` (dengan filter PIC); pesan "Penarikan aset berhasil dikonfirmasi."
-403 `FORBIDDEN` "Karyawan tidak aktif atau tidak ditemukan." 422: "Penarikan tidak menunggu konfirmasi." (bukan PIC ruangan itu, bukan `pengajuan`), "Daftar aset yang dipegang ruangan sudah berubah.", flow lain, "Seluruh kondisi aset penarikan wajib diisi.", "Kondisi aset harus normal atau rusak.", "Keterangan kerusakan aset wajib diisi.", "Keterangan kerusakan aset maksimal 255 karakter.", guard skema.
+403 `FORBIDDEN` "Karyawan tidak aktif atau tidak ditemukan." 422: "Penarikan tidak menunggu konfirmasi." (bukan PIC ruangan itu, bukan `pengajuan`), "Daftar aset yang dipegang ruangan sudah berubah.", flow lain, "Seluruh kondisi aset penarikan wajib diisi.", "Kondisi aset harus normal, rusak, atau hilang.", "Keterangan kerusakan aset wajib diisi.", "Keterangan kerusakan aset maksimal 255 karakter.", guard skema.
 Database impact: `UPDATE` item (`konfirmasi_item`, `ket_konfirmasi_item`), `UPDATE` header (`dikonfirmasi`, snapshot PIC, `user_approval`, `tgl_approval`), `INSERT notif_data`.
 
 ### Key aditif pada endpoint lain
@@ -1000,9 +1010,9 @@ AppBar "Penarikan Aset" dengan tab **Karyawan | Ruangan** dan tombol **+** ("Tam
 ### 26.3 Detail Penarikan Aset Ruangan
 Header (nomor, status, jadwal), kartu **Data Ruangan** (nama ruangan, cabang, departemen, PIC Ruangan; **nama admin pembuat tidak ditampilkan**, kunci `label_dibuat_oleh` tidak dipakai di UI), kartu **Jadwal Serah Terima**, Catatan Tambahan, lalu:
 - **Alur status**: `AssetAlurStepper.penarikanRuangan` (Draft → Konfirmasi → Serah Terima → Selesai). Bila **dibatalkan**, stepper dan timeline per aset **diganti** kartu pembatalan (waktu/pelaku dari `jejak.batal` + **Alasan Pembatalan**).
-- **Timeline per aset** (`AssetPenarikanRuanganTimelineCards`): Draft · Konfirmasi (**Kondisi Tercatat**, **Hasil Konfirmasi PIC**, **Keterangan kondisi rusak**; chip "Rusak") · Serah Terima (jadwal) · Selesai (gudang tujuan). Disembunyikan saat PIC sedang mengonfirmasi, admin sedang menerima, atau dibatalkan.
-- **Penarikan Aset**: satu kartu per aset (`_AssetConditionCard`): nama, kategori-deskripsi, **Kondisi Tercatat** (hanya bila snapshot `normal`/`rusak`; `belum_dicek` tidak ditampilkan sebagai Normal). Untuk **PIC pada status pengajuan** kartu menjadi form: tombol **Normal** / **Rusak** (**pilihan awal kosong**; `belum_dicek` bukan pilihan) dan, bila Rusak, kolom **Keterangan kondisi rusak** (maks 255). Untuk tampilan baca: **Hasil Konfirmasi PIC** (+ keterangan) dan gudang tujuan setelah selesai.
-- Teks info di atas daftar: PIC "Periksa jadwal penarikan, lalu konfirmasi kondisi seluruh aset setelah aset siap diserahkan."; admin saat pengajuan "Menunggu PIC Ruangan mengonfirmasi kondisi seluruh aset."; admin saat dikonfirmasi "Periksa kondisi seluruh aset secara fisik sebelum menyelesaikan penarikan."; dibatalkan "Penarikan ini dibatalkan oleh Admin/HR dan tidak memerlukan tindakan lagi."
+- **Timeline per aset** (`AssetPenarikanRuanganTimelineCards`): Draft · Konfirmasi (**Kondisi menurut PIC**, **Keterangan PIC**) · Serah Terima (jadwal) · Selesai (**Hasil cek admin**, gudang tujuan, atau info aset hilang). Chip menampilkan Rusak atau Hilang.
+- **Penarikan Aset**: satu kartu per aset (`_AssetConditionCard`): nama, kategori-deskripsi, dan hasil cek. Untuk **PIC pada status pengajuan** serta **admin pada status dikonfirmasi** kartu menjadi form: tombol **Normal** / **Rusak** / **Hilang** (pilihan awal kosong) dan, bila Rusak, kolom keterangan (maks 255). Admin juga melihat **Kondisi menurut PIC**.
+- Teks info di atas daftar: PIC "Periksa jadwal penarikan, lalu konfirmasi kondisi seluruh aset setelah aset siap diserahkan."; admin saat pengajuan "Menunggu PIC Ruangan mengonfirmasi kondisi seluruh aset."; admin saat dikonfirmasi "Periksa kondisi seluruh aset secara fisik, tandai Normal, Rusak, atau Hilang untuk setiap aset, lalu pilih lokasi gudang untuk aset yang ada dan terima penarikan."; dibatalkan "Penarikan ini dibatalkan oleh Admin/HR dan tidak memerlukan tindakan lagi."
 
 | Role | Status | Tombol |
 |---|---|---|
@@ -1034,8 +1044,8 @@ Tab **Karyawan | Ruangan** hanya untuk karyawan yang juga PIC ruangan (`bisaUntu
 | Jam Penyerahan | `jamPenarikan` | `jam_penarikan` | H:i (kosong → `null`) | Saat kirim |
 | Catatan Tambahan | `keterangan` (di-`trim`) | `keterangan` | string | Tidak |
 | Simpan Draft / Kirim | `isDraft` | `is_draft` | bool | Ya |
-| Kondisi Normal/Rusak | `AssetPenarikanRuanganCondition.konfirmasiItem` | `items[].konfirmasi_item` | string | Ya |
-| Keterangan kondisi rusak | `ketKonfirmasiItem` | `items[].ket_konfirmasi_item` | string | Bila rusak |
+| Kondisi Normal/Rusak/Hilang (PIC) | `AssetPenarikanRuanganCondition.kondisiItem` | `items[].kondisi_item` | string | Ya |
+| Keterangan kondisi rusak (PIC) | `ketKondisiItem` | `items[].ket_kondisi_item` | string | Bila rusak |
 | (id item) | `itemId` | `items[].id_asset_trx_penarikan_item` | string | Ya |
 | Ubah Jadwal | date, time | `tgl_penarikan`, `jam_penarikan` | – | Ya |
 | Gudang per aset | `AssetPenarikanReceiveItem` | `items[].id_asset_lokasi_m` | string | Ya |
@@ -1058,8 +1068,8 @@ Tab **Karyawan | Ruangan** hanya untuk karyawan yang juga PIC ruangan (`bisaUntu
 | `id_karyawan_pic`, `nik_pic`, `nama_pic` | idKaryawanPic, nikPic, namaPic (`picDisplay`) | PIC Ruangan |
 | `nik_karyawan`, `nama_karyawan` | nikKaryawan, namaKaryawan | Dibaca model, belum ditampilkan |
 | `items[]` | AssetPenarikanRuanganItem | Daftar aset |
-| `items[].kondisi_item` | kondisiItem (selain normal/rusak → `belum_dicek`) | Kondisi Tercatat |
-| `items[].konfirmasi_item`, `ket_konfirmasi_item` | konfirmasiItem, ketKonfirmasiItem | Hasil Konfirmasi PIC |
+| `items[].kondisi_item`, `ket_kondisi_item` | kondisiItem, ketKondisiItem (tak dikenal → `belum_dicek`) | Kondisi menurut PIC, Keterangan PIC |
+| `items[].konfirmasi_item`, `ket_konfirmasi_item` | konfirmasiItem, ketKonfirmasiItem | Hasil cek admin, Keterangan admin |
 | `items[].id_asset_lokasi_m_tujuan`, `nama_lokasi_tujuan` | idLokasiTujuan, namaLokasiTujuan | Gudang tujuan |
 | `options.ruangan[]` | AssetPenarikanRuanganOption (`bisa_penarikan_*` bernilai true bila absen) | Pilih ruangan, chip jenis |
 | `options.lokasi_gudang[]` | AssetWarehouseLocation | Dialog gudang |
@@ -1077,10 +1087,10 @@ Tab **Karyawan | Ruangan** hanya untuk karyawan yang juga PIC ruangan (`bisaUntu
 | Tanggal / Jam Penyerahan | `tgl_penarikan` / `jam_penarikan` | `databaseTime()` (+`:00`) | header | tgl_penarikan / jam_penarikan |
 | Catatan Tambahan | `keterangan` | trim | header | keterangan |
 | Simpan Draft / Kirim | `is_draft` | `PenarikanStatus` | header | status_approval |
-| (otomatis) | – | `snapshotKondisi` | item | kondisi_item (dari `asset_data.kondisi_awal`) |
-| Normal / Rusak | `items[].konfirmasi_item` | `confirm()` | item | konfirmasi_item; header: status_approval, id_karyawan_pic, user_approval, tgl_approval |
-| Keterangan kondisi rusak | `items[].ket_konfirmasi_item` | trim, rusak saja | item | ket_konfirmasi_item |
-| Terima + Gudang | `items[].id_asset_lokasi_m` | `receive()` + `resolveItemLocations()` | asset_data, item, asset_trx_log, header | status_asset, pemegang_asset, id_pemegang_asset, tgl_dialokasikan, id_asset_lokasi_m, ket_rusak / id_asset_lokasi_m_tujuan / log / selesai |
+| (otomatis) | – | `insertItems` | item | kondisi_item dan konfirmasi_item = belum_dicek |
+| Normal / Rusak / Hilang (PIC) | `items[].kondisi_item` | `confirm()` | item | kondisi_item; header: status_approval, id_karyawan_pic, user_approval, tgl_approval |
+| Keterangan kondisi rusak (PIC) | `items[].ket_kondisi_item` | trim, rusak saja | item | ket_kondisi_item |
+| Cek admin + Gudang | `items[].konfirmasi_item`, `ket_konfirmasi_item`, `id_asset_lokasi_m` | `receive()` + `resolveLocationsExceptLost()` | asset_data, item, asset_trx_log, header | status_asset, pemegang_asset, id_asset_lokasi_m, ket_rusak / ket_hilang, konfirmasi_item, id_asset_lokasi_m_tujuan, status_approval |
 | Batalkan | `ket_batal` | `cancel()` | header | status_approval = dibatalkan, ket_batal, tgl_update, user_update |
 
 ---
@@ -1094,8 +1104,8 @@ Tab **Karyawan | Ruangan** hanya untuk karyawan yang juga PIC ruangan (`bisaUntu
 | item | COUNT | `jumlah_asset` | jumlahAsset | Jumlah aset |
 | header | ket_batal | `ket_batal` | ketBatal | Kartu pembatalan |
 | header | tgl_input, tgl_approval, tgl_update + user | `jejak.pengajuan/konfirmasi/batal` | jejak | Timeline |
-| item | kondisi_item | `items[].kondisi_item` | kondisiItem | Kondisi Tercatat |
-| item | konfirmasi_item, ket_konfirmasi_item | idem | konfirmasiItem, ketKonfirmasiItem | Hasil Konfirmasi PIC |
+| item | kondisi_item, ket_kondisi_item | idem | kondisiItem, ketKondisiItem | Kondisi menurut PIC |
+| item | konfirmasi_item, ket_konfirmasi_item | idem | konfirmasiItem, ketKonfirmasiItem | Hasil cek admin |
 | item + asset_lokasi_m | id_asset_lokasi_m_tujuan, nama_lokasi | `items[].id_asset_lokasi_m_tujuan`, `nama_lokasi_tujuan` | idLokasiTujuan, namaLokasiTujuan | Gudang tujuan |
 | asset_lokasi_pic_m + data_karyawan | PIC aktif | `options.ruangan[].pic[]` | AssetPenarikanRuanganPic | Info PIC di form |
 
@@ -1128,8 +1138,8 @@ Tab **Karyawan | Ruangan** hanya untuk karyawan yang juga PIC ruangan (`bisaUntu
 | id_asset_data[] | Checkbox, minimal satu (sebagian) | array min 1, distinct, dipegang ruangan, tumpang tindih | tidak di header; menjadi baris item |
 | tgl_penarikan | ≥ hari ini, wajib saat kirim | Y-m-d, wajib saat kirim (tanpa cek ≥ hari ini) | date NULL |
 | jam_penarikan | wajib saat kirim | H:i | time NULL |
-| konfirmasi_item | wajib per aset | normal/rusak, semua item | enum, default belum_dicek |
-| ket_konfirmasi_item | wajib bila rusak | wajib bila rusak, ≤255 | varchar(255) |
+| kondisi_item (PIC), konfirmasi_item (admin) | wajib per aset | normal/rusak/hilang, semua item | enum, awal belum_dicek |
+| ket_kondisi_item, ket_konfirmasi_item | wajib bila rusak | wajib bila rusak, ≤255 | varchar(255) |
 | ket_batal | wajib, ≤255 | `required` + regex `\S` + `max:255` | varchar(255) NOT NULL |
 
 ---
@@ -1215,7 +1225,7 @@ Placeholder: `{no_trx}`, `{ruangan}` (= `nama_asset_ruangan` snapshot), `{pic}` 
 ### C. PIC Ruangan — Konfirmasi Kondisi
 1. Buka kartu **Konfirmasi Penarikan Aset** di beranda Aset, atau **Penarikan** → tab **Ruangan**.
 2. Periksa jadwal penarikan.
-3. Untuk setiap aset lihat **Kondisi Tercatat** (hanya informasi), lalu pilih **Normal** atau **Rusak** (pilihan awal kosong). Bila Rusak, isi **Keterangan kondisi rusak**.
+3. Untuk setiap aset pilih **Normal**, **Rusak** (isi **Keterangan kondisi rusak**), atau **Hilang** (pilihan awal kosong).
 4. Tekan **Konfirmasi Kondisi Aset** → konfirmasi. PIC mana pun dari ruangan itu boleh mengonfirmasi.
 
 ### D. Admin — Ubah Jadwal
@@ -1223,9 +1233,9 @@ Detail → **Ubah Jadwal Penyerahan** → pilih tanggal dan jam. Bila sudah diko
 
 ### E. Admin — Menyelesaikan
 1. Terima aset secara fisik sesuai jadwal dan periksa kondisinya.
-2. Detail → **Terima Penyerahan Aset**.
+2. Detail → tandai setiap aset **Normal**, **Rusak**, atau **Hilang**, lalu tekan **Terima Penyerahan Aset**.
 3. Pada dialog **Lokasi Gudang Tujuan** pilih **Gudang yang Sama** atau **Gudang Berbeda** (per aset), lalu tekan **Terima Penyerahan Aset**.
-4. Aset pindah ke gudang yang dipilih (**Tersedia** bila PIC menilai normal, **Rusak** + keterangan bila rusak), status **Selesai**, PIC mendapat notifikasi.
+4. Aset yang ada pindah ke gudang yang dipilih (**Tersedia** atau **Rusak** menurut cek admin), aset hilang dicatat hilang, status **Selesai**, PIC mendapat notifikasi.
 
 ### F. Admin — Membatalkan
 Detail (status pengajuan/dikonfirmasi) → **Batalkan Penarikan** → tulis alasan → **Kirim**. Aset tetap di ruangan dan terbuka lagi untuk flow lain; PIC mendapat notifikasi berisi alasan dan dapat membacanya di tab **Selesai**. Penarikan yang sudah **Selesai** tidak dapat dibatalkan.
@@ -1306,11 +1316,11 @@ Total mobile khusus ruangan: 23 + 23 + 45 + 7 + 20 + 12 + 10 = **140**. Semua te
 | TC-32 | Urutan batal vs konfirmasi/terima | Konfirmasi lalu batal boleh, terima sesudahnya ditolak; selesai lalu batal ditolak | `test_cancel_order_relative_to_confirm_and_receive` |
 | TC-33 | Guard enum batal; status `''` | `enumSupportsCancel` benar/salah/null; status `''` dibaca `dibatalkan`, list tidak jatuh | `test_cancel_guard_requires_enum_value_and_unknown_status_does_not_break_reads` |
 | TC-34 | Alasan panjang pada notifikasi | Dipotong 120 karakter + `...`; detail menyimpan penuh; alasan pendek utuh | `test_cancel_notification_truncates_long_reason_but_detail_keeps_it` |
-| TC-35 | Snapshot `kondisi_item` | `rusak` → `rusak`; kosong/tak dikenal → `belum_dicek`; tidak ada `status_item`/`ket_rusak`; urutan key item | `test_items_snapshot_kondisi_item_from_asset_kondisi_awal` |
-| TC-36 | Ubah draft mengambil ulang snapshot | `kondisi_item` baru; `konfirmasi_item = belum_dicek`; item tidak ganda | `test_draft_edit_retakes_the_kondisi_snapshot` |
-| TC-37 | Aturan `konfirmasi_item` | Rusak tanpa/spasi/256 ditolak; `belum_dicek`/`''` ditolak; normal + keterangan sukses dengan keterangan `''` | `test_confirm_rules_for_konfirmasi_item` |
-| TC-38 | Endpoint konfirmasi: nama field | `status_item` lama 422; `belum_dicek` 422; rusak tanpa keterangan 422; sukses 200 | `test_confirm_endpoint_validates_new_field_names` |
-| TC-39 | Terima mengikuti `konfirmasi_item` | Status aset dari konfirmasi, bukan `kondisi_item`; log `kondisi_awal` dari snapshot | `test_receive_follows_konfirmasi_item_not_kondisi_item` |
+| TC-35 | Item baru | `kondisi_item` dan `konfirmasi_item` `belum_dicek` walau `asset_data.kondisi_awal` rusak; keterangan `''`; tidak ada `status_item`/`ket_rusak`; urutan key item | `test_items_start_belum_dicek_and_ignore_asset_kondisi_awal` |
+| TC-36 | Ubah draft membuat ulang item | Semua checklist kembali `belum_dicek`; item tidak ganda | – (tidak ada test khusus) |
+| TC-37 | Aturan `kondisi_item` (PIC) | Rusak tanpa/spasi/256 ditolak; `belum_dicek`/`''` ditolak; normal + keterangan sukses dengan keterangan `''` | `test_confirm_rules_for_kondisi_item` |
+| TC-38 | Endpoint konfirmasi: nama field | `status_item` lama 422; `belum_dicek` 422; rusak tanpa keterangan atau 256 karakter 422; sukses 200 | `test_confirm_endpoint_validates_new_field_names` |
+| TC-39 | Terima mengikuti cek admin | Status aset dari `konfirmasi_item`, bukan `kondisi_item`; kedua nilai tersimpan; log `kondisi_awal` = PIC, `kondisi_akhir` = admin | `test_receive_follows_admin_konfirmasi_item_not_pic_kondisi_item` |
 | TC-40 | Terima dengan item belum dikonfirmasi | 422 "Kondisi aset belum dikonfirmasi PIC ruangan."; tanpa perubahan | `test_receive_rejects_items_not_confirmed_by_pic` |
 | TC-41 | Skema item lama | `store`, kirim draft, `confirm`, `receive` 422 dengan pesan skema; tanpa penulisan; baca tetap jalan; controller `BUSINESS_RULE_VIOLATION` | `test_write_paths_are_guarded_when_item_schema_is_old` |
 | TC-42 | Guard dilewati / skema baru | Guard tidak melempar; terima sukses | `test_receive_tolerates_missing_konfirmasi_property_when_guard_is_bypassed` |
@@ -1319,7 +1329,7 @@ Total mobile khusus ruangan: 23 + 23 + 45 + 7 + 20 + 12 + 10 = **140**. Semua te
 | TC-45 | Kartu PIC tanpa tabel / skema item lama | `[]` / tetap jalan | `test_pic_home_withdrawal_is_empty_without_penarikan_tables_and_works_on_old_item_schema` |
 | TC-46 | Notifikasi | `diajukan` ke PIC-1 dan PIC-3 (rute `asset_pic_ruangan_penarikan`); `dikonfirmasi` ke admin (rute admin, nama PIC) | `test_notifications_target_all_pic_of_room_and_admin` |
 | TC-47 | Mobile model: opsi | Parsing ruangan, PIC, flag (absen = true), gudang; daftar kosong aman | `parses rooms with PIC…`, `room with both flags false…`, `tolerates missing lists` |
-| TC-48 | Mobile model: kondisi dua tahap | Absen/tak dikenal → `belum_dicek`, tidak pernah Normal; tercatat vs hasil PIC terpisah; payload konfirmasi (rusak: keterangan di-trim, normal: kosong) | `absent or unknown keys…`, `parses recorded condition…`, `confirmation payload…` |
+| TC-48 | Mobile model: dua checklist | Absen/tak dikenal → `belum_dicek`, tidak pernah Normal; hasil PIC dan admin terpisah; payload konfirmasi (rusak: keterangan di-trim, normal: kosong) | `parses PIC result and admin result separately`, `confirmation payload…` |
 | TC-49 | Mobile model: dibatalkan | `ket_batal`, `jejak.batal` opsional; hanya aktif yang bisa dibatalkan; status dipetakan selesai + `isCancelled` | `parses dibatalkan…`, `ket_batal and jejak.batal…` |
 | TC-50 | Mobile model: detail, list, pagination, request, kartu | Draft jadwal null; `next_offset` diturunkan; `semua` tanpa `id_asset_data`; `sebagian` mengirim id; key kartu absen → kosong; `copyWith` | 9 test sisanya |
 | TC-51 | Mobile model: rute dan teks | Nama rute dan rute notifikasi; langkah stepper sama dengan karyawan; kunci `penarikan_ruangan` id/en seimbang; "Dikonfirmasi PIC" dan "Dibatalkan" dilokalkan; status lain memakai label API | 5 test terakhir |
@@ -1329,10 +1339,10 @@ Total mobile khusus ruangan: 23 + 23 + 45 + 7 + 20 + 12 + 10 = **140**. Semua te
 | TC-55 | Mobile API | Path, id di-encode, rentang hanya berpasangan, prefix PIC tanpa rentang, `id_penarikan` hanya bila ada, batal mengirim alasan ter-trim ke `{id}/batal` | 7 test `asset_penarikan_ruangan_api_test` |
 | TC-56 | Mobile widget: daftar | Admin membuka form tambah, form draft, dan detail; hapus draft setelah konfirmasi; chip Dibatalkan di tab Selesai; PIC tanpa tombol + dan filter; kosong dan gagal dengan coba lagi | `admin list opens…`, `list shows a Dibatalkan chip…`, `admin deletes a draft…`, `PIC list hides add…`, `list shows empty state…` |
 | TC-57 | Mobile widget: form | Picker hanya ruangan yang bisa ditarik; PIC dan flag; validasi ruangan/tanggal/jam; sebagian memuat aset dan wajib minimal satu; ganti ruangan mengosongkan pilihan; ubah draft memakai id draft; gagal opsi → coba lagi | 8 test form |
-| TC-58 | Mobile widget: detail PIC | Pilihan awal kosong dan `belum_dicek` bukan pilihan; semua aset wajib dinilai; keterangan wajib (spasi ditolak, 255 karakter); Normal membersihkan keterangan; PIC tanpa aksi admin; baca-saja setelah status lain; PIC melihat batal baca-saja dengan alasan | 8 test |
-| TC-59 | Mobile widget: detail admin | `pengajuan`: bisa ubah jadwal, tidak bisa terima; `dikonfirmasi`: label PIC, kondisi tercatat dan hasil, terima dan jadwal; `selesai`: tanpa aksi, tampil gudang | 4 test |
+| TC-58 | Mobile widget: detail PIC | Pilihan Normal/Rusak/Hilang awal kosong; semua aset wajib dinilai; keterangan wajib bila rusak; PIC tanpa aksi admin; baca-saja setelah status lain; PIC melihat batal baca-saja dengan alasan | `asset_penarikan_ruangan_widget_test.dart` |
+| TC-59 | Mobile widget: detail admin | `pengajuan`: bisa ubah jadwal, tidak bisa terima; `dikonfirmasi`: hasil PIC baca-saja di atas checklist admin, terima dan jadwal; `selesai`: tanpa aksi, hasil dan gudang tampil | `asset_penarikan_ruangan_widget_test.dart` |
 | TC-60 | Mobile widget: batal | Tombol hanya admin pada pengajuan/dikonfirmasi; alasan wajib dan maks 255; ketukan ganda kirim sekali; gagal memuat ulang detail; sukses pop String dan refresh | 5 test |
-| TC-61 | Mobile widget: terima | Gudang per aset; ketukan ganda saat opsi dimuat → satu dialog; tanpa gudang → peringatan | 3 test |
+| TC-61 | Mobile widget: terima | Checklist admin per aset; gudang per aset yang tidak hilang; ketukan ganda saat opsi dimuat → satu dialog; tanpa gudang → peringatan | `asset_penarikan_ruangan_widget_test.dart` |
 | TC-62 | Mobile widget: layout | Tidak overflow pada lebar sempit (daftar admin, detail PIC, dikonfirmasi, dibatalkan, semua status) | test `fits … px` |
 | TC-63 | Mobile widget: beranda admin dan menu | Tile Off Board membuka gabungan tab Ruangan; panel pending (draft → form, lainnya → detail); panel tersembunyi tanpa item; menu PIC hanya untuk PIC ruangan | 4 test |
 | TC-64 | Gabungan admin: tab | Dua tab; tab Karyawan memuat karyawan, tab Ruangan memuat ruangan; `tabAwal 1`; tombol tambah mengikuti tab; pindah tab menjaga state; layar 320 px | 6 test |
@@ -1354,7 +1364,7 @@ Catatan jujur: TC-47–TC-70 dirangkum per kelompok dari judul test (bukan satu 
 | INC-01 | Backend ↔ Mobile | Label API `pengajuan` = "Menunggu Diterima", padahal yang ditunggu adalah **konfirmasi PIC**; mobile menampilkan label API apa adanya untuk status ini | Membingungkan | Selaraskan label ruangan |
 | INC-02 | Backend ↔ Mobile | Label API `dikonfirmasi` = "Dikonfirmasi Karyawan" (enum bersama); mobile menimpanya menjadi "Dikonfirmasi PIC" (`assetPenarikanRuanganStatusLabel`) | Label beda antara API dan layar | Label per konteks di API |
 | INC-03 | Backend | `storePenarikanRuangan`: respons 500 berisi `'…penarikan aset.'. $exception->getMessage()` (tanpa spasi, pesan mentah). Endpoint lain dan penarikan karyawan (INC-01 KRY02) sudah memakai pesan umum | Pesan internal bocor ke klien | Samakan dengan endpoint lain; detail cukup di log |
-| INC-04 | Backend ↔ Mobile | Ubah jadwal pada `dikonfirmasi` mengembalikan status ke `pengajuan` tetapi **tidak** mengosongkan `konfirmasi_item`/`ket_konfirmasi_item` (mengikuti KRY02); form PIC tidak menampilkan nilai lama (pilihan awal kosong), jadi data lama hanya terlihat di DB sampai ditimpa | Data kondisi lama bisa membingungkan saat audit | Reset item di `schedule()` bila diinginkan |
+| INC-04 | Backend ↔ Mobile | Ubah jadwal pada `dikonfirmasi` mengembalikan status ke `pengajuan` tetapi **tidak** mengosongkan `kondisi_item`/`ket_kondisi_item` (mengikuti KRY02); form PIC mulai dari pilihan kosong, jadi data lama hanya terlihat di DB sampai ditimpa | Data kondisi lama bisa membingungkan saat audit | Reset item di `schedule()` bila diinginkan |
 | INC-05 | Backend | Tanggal penarikan tidak divalidasi ≥ hari ini (mobile membatasi) | Jadwal lampau via API | `after_or_equal:today` |
 | INC-06 | Mobile | Timeline per aset **disembunyikan** untuk penarikan `dibatalkan`; hasil konfirmasi PIC pada penarikan yang dibatalkan setelah dikonfirmasi tetap tampil di kartu aset di bawah, tetapi tidak di timeline | Tampilan tidak seragam | Tampilkan timeline hingga langkah konfirmasi |
 | INC-07 | Mobile | Kode mati: `NavigateToAssetPicRuanganPenarikan`, aksi `NavigateToAssetAdminPenarikanRuangan`, dan route `/asset_admin_penarikan_ruangan` tidak punya pemanggil UI (hanya tes yang memakainya) | Beban pemeliharaan | Hapus atau pakai |
@@ -1376,14 +1386,14 @@ Catatan jujur: TC-47–TC-70 dirangkum per kelompok dari judul test (bukan satu 
 | Flow ruangan lain menyentuh aset setelah pengajuan | Konfirmasi/terima ditahan 422 sampai flow itu selesai | Penarikan tertunda | Selesaikan/batalkan flow itu |
 | Draft terlupakan | Draft ikut mengunci aset dari retur/kerusakan/upgrade/pemeliharaan | PIC tidak bisa memproses aset itu | Hapus draft; pertimbangkan tidak mengunci saat draft |
 | Aset berstatus `rusak`/`dalam_perbaikan` dipegang ruangan | Ikut ditarik (tanpa filter status); cek lintas flow hanya menangkap flow aktif | Aset dalam perbaikan bisa tercatat ditarik | Filter status bila perlu |
-| PIC menilai Rusak padahal snapshot Normal (atau sebaliknya) | Status aset mengikuti **konfirmasi PIC**; snapshot hanya informasi dan tampil sebagai "Kondisi Tercatat" | Admin tidak bisa mengoreksi | Izinkan override admin saat terima |
+| Cek admin berbeda dengan penilaian PIC | Status aset mengikuti **cek admin**; penilaian PIC tetap tersimpan dan tampil | PIC tidak diberi tahu perbedaannya | Sebut perbedaan di notifikasi `diterima` bila diperlukan |
 | Belum ada lokasi bertipe gudang | Dialog tidak dibuka (peringatan); API 422 "Lokasi gudang tujuan tidak valid." | Terima tidak bisa selesai | Siapkan master lokasi gudang |
 | Admin yang juga PIC ruangan | Transaksi `pengajuan` tampil sebagai kartu PIC **dan** baris "Sedang berjalan" admin; admin bukan-PIC yang mencoba konfirmasi ditolak | Dua tampilan untuk satu transaksi | Dokumentasikan (pola sama dengan retur/upgrade/kerusakan) |
 | Ruangan dinonaktifkan setelah pengajuan | Kartu PIC tetap muncul (PIC masih berwenang); `receive` tidak memeriksa status ruangan | Penarikan tetap bisa diselesaikan | – |
 | Batal setelah dikonfirmasi | Konfirmasi PIC tetap tersimpan di item dan header; aset tetap di ruangan; kunci lepas | Data konfirmasi "yatim" | Informasi saja |
 | Konfirmasi PIC dan batal admin bersamaan | Header dikunci `FOR UPDATE` dan status dicek ulang; yang kedua menerima 422 | Aman | – |
 | Kartu PIC lebih dari 20 transaksi | Hanya 20 teratas (menurut jadwal) tampil, tanpa total | PIC tidak melihat sisanya di beranda | Tampilkan jumlah atau paging |
-| `kondisi_awal` aset kosong/tak dikenal | Snapshot `belum_dicek`; UI menyembunyikan "Kondisi Tercatat" | – | – |
+| `kondisi_awal` aset kosong/tak dikenal | Tidak berpengaruh: checklist item selalu mulai `belum_dicek` | – | – |
 | Ruangan tanpa PIC saat notifikasi | `AssetNotification` hanya mencatat log peringatan; transaksi tetap sah | Tidak ada pemberitahuan | Pastikan PIC terdaftar sebelum kirim (API sudah mewajibkan saat dibuat) |
 | Jadwal di masa lalu lewat API | Diterima | – | `after_or_equal:today` |
 
@@ -1403,8 +1413,8 @@ Catatan jujur: TC-47–TC-70 dirangkum per kelompok dari judul test (bukan satu 
 ### RISK-003 — Semua test memakai SQLite/fake (SEDANG)
 Skema SQLite dibuat test sendiri. **Belum teruji di MariaDB asli:** `Schema::hasColumn`, `SHOW COLUMNS … LIKE` untuk enum `status_approval`, `ORDER BY tgl_penarikan IS NULL` pada kartu PIC, `lockForUpdate` pada `nextSequence`, cast enum/time, dan perilaku `'0000-00-00'`. Belum teruji di perangkat atau staging.
 
-### RISK-004 — Kondisi sepenuhnya dari PIC (SEDANG)
-Status aset mengikuti `konfirmasi_item`. Admin tidak dapat mengubah Normal/Rusak saat menerima; jalan satu-satunya: ubah jadwal (PIC mengisi ulang) atau batalkan.
+### RISK-004 — Selesai (v1.1)
+Sebelumnya status aset sepenuhnya dari PIC. Kini admin memeriksa ulang setiap aset saat Terima dan hasil admin yang berlaku.
 
 ### RISK-005 — Nilai enum log dan lebar kolom notifikasi perlu dicek (SEDANG)
 `asset_trx_log.jenis_log = 'penarikan_ruangan'` harus ada di enum DB (di DBML ada; SQL batal hanya memverifikasi, tidak mengubah). Bila tidak, INSERT log gagal (strict) atau terpotong (non-strict) saat Terima. Tipe/lebar kolom `notif_data.ket_notif`, `ket_notif_id`, `ket_notif_en` harus menampung pesan terpanjang (alasan dipotong 120 karakter agar < 255; **tipe kolom nyata belum diverifikasi**, tidak ada di DBML yang dibaca).
@@ -1560,18 +1570,17 @@ Admin: Terima Penyerahan Aset, Monitor -> Gudang Pusat, Printer -> Gudang Servis
   -> header selesai -> Mobile: chip "Selesai"; Kipas tetap di ruangan
 ```
 
-### 45.2 Dua tahap kondisi — pemetaan ke aset dan log
+### 45.2 Dua checklist — pemetaan ke aset dan log
 
-`kondisi_item` (snapshot) **tidak** menentukan status aset; hanya `konfirmasi_item`.
-
-| `asset_data.kondisi_awal` saat item dibuat | `kondisi_item` | `konfirmasi_item` (PIC) | `status_asset` di gudang | `ket_rusak` | Log `kondisi_awal` → `kondisi_akhir` |
+| `kondisi_item` (PIC) | `konfirmasi_item` (Admin) | `status_asset` | `ket_rusak` | Gudang | Log `kondisi_awal` → `kondisi_akhir` |
 |---|---|---|---|---|---|
-| normal | normal | normal | `tersedia` | `''` | normal → normal |
-| normal | normal | rusak | `rusak` | keterangan PIC | normal → rusak |
-| rusak | rusak | normal | `tersedia` | `''` (keterangan lama dihapus) | rusak → normal |
-| rusak | rusak | rusak | `rusak` | keterangan PIC | rusak → rusak |
-| kosong / tak dikenal | belum_dicek | normal / rusak | sesuai konfirmasi | sesuai konfirmasi | `asset_data.kondisi_awal` (bila kosong tetap kosong) → konfirmasi |
-| (apa pun) | (apa pun) | belum_dicek | **Terima ditolak** | – | "Kondisi aset belum dikonfirmasi PIC ruangan." |
+| normal | normal | `tersedia` | `''` | dipilih | normal → normal |
+| normal | rusak | `rusak` | keterangan Admin | dipilih | normal → rusak |
+| rusak | normal | `tersedia` | `''` (keterangan lama dihapus) | dipilih | rusak → normal |
+| rusak | rusak | `rusak` | keterangan Admin | dipilih | rusak → rusak |
+| apa pun | hilang | `hilang` | tidak diubah (`ket_hilang` terisi) | tidak ada | penilaian PIC → hilang |
+| hilang | normal / rusak | sesuai Admin | sesuai Admin | dipilih | hilang → hasil Admin |
+| `belum_dicek` | (apa pun) | **Terima ditolak** | – | – | – |
 
 ### 45.3 Kunci lintas flow ruangan (dua arah)
 
@@ -1589,7 +1598,7 @@ Status aktif penarikan = `draft`, `pengajuan`, `dikonfirmasi`. `selesai` dan `di
 
 Bagian ini mengikuti **satu penarikan sebagian dari pengajuan sampai aset kembali ke gudang**: apa yang dilakukan pengguna di mobile, apa yang dikirim, apa yang diproses API, dan apa yang tersimpan di database. Data bersifat **sintetis**, tanggal dibuat setara dengan tanggal dokumen, dan nilai dihitung dari kode (bukan dari DB nyata).
 
-**Skenario:** Ruang Finance memegang tiga aset: monitor, printer, dan kipas angin. Siti (admin) menarik **sebagian**: monitor dan printer, dijadwalkan 20 November 2026 pukul 09:30. Ruangan punya dua PIC aktif: Dewi (PIC terdaftar pertama) dan Andi. Andi membuka kartu di beranda dan mengonfirmasi: monitor **Normal**, printer **Rusak** ("Roller penarik kertas aus, sering macet"). Pada hari penyerahan Siti menerima dan memilih **Gudang Pusat** untuk monitor dan **Gudang Servis** untuk printer. Kipas tidak ikut ditarik.
+**Skenario:** Ruang Finance memegang tiga aset: monitor, printer, dan kipas angin. Siti (admin) menarik **sebagian**: monitor dan printer, dijadwalkan 20 November 2026 pukul 09:30. Ruangan punya dua PIC aktif: Dewi (PIC terdaftar pertama) dan Andi. Andi membuka kartu di beranda dan mengonfirmasi: monitor **Normal**, printer **Rusak** ("Roller penarik kertas aus, sering macet"). Pada hari penyerahan Siti memeriksa ulang (monitor **Normal**, printer **Rusak**, "Roller aus, perlu diganti"), lalu memilih **Gudang Pusat** untuk monitor dan **Gudang Servis** untuk printer. Kipas tidak ikut ditarik.
 
 | Langkah | Pelaku | Aksi | Endpoint |
 |:---:|---|---|---|
@@ -1597,7 +1606,7 @@ Bagian ini mengikuti **satu penarikan sebagian dari pengajuan sampai aset kembal
 | 1 | Admin | Pilih Sebagian aset + jadwal, **Kirim ke PIC** | API-004 `POST /asset/penarikan-ruangan` |
 | 2 | PIC (Andi) | Melihat kartu di beranda lalu detail | `GET /asset/karyawan/pic-ruangan` (key aditif), API-012 `GET /asset/karyawan/pic-ruangan/penarikan/{id}` |
 | 3 | PIC (Andi) | Isi kondisi tiap aset, **Konfirmasi Kondisi Aset** | API-013 `POST …/penarikan/{id}/konfirmasi` |
-| 4 | Admin | **Terima Penyerahan Aset** + gudang per aset | API-009 `POST /asset/penarikan-ruangan/{id}/terima` |
+| 4 | Admin | Cek ulang tiap aset, **Terima Penyerahan Aset** + gudang per aset | API-009 `POST /asset/penarikan-ruangan/{id}/terima` |
 
 #### Data awal
 
@@ -1678,7 +1687,7 @@ POST /asset/penarikan-ruangan
 4. `resolveWithdrawalAssets`: jenis `sebagian`, tidak kosong/duplikat; `assertNoActivePenarikan` (tidak ada penarikan `semua` aktif; A31 dan A32 belum di penarikan aktif); `roomAssets` (A31, A32, A33, `FOR UPDATE`) difilter ke A31 dan A32.
 5. `assertNoCrossFlow`: A31 dan A32 tidak ada di retur, penambahan, upgrade, kerusakan, atau pemeliharaan ruangan aktif.
 6. `assertSchedule`: lolos. ID header urutan 1 → `CMP001202611001`, `no_trx = RGN02-202611001`.
-7. INSERT header (`pengajuan`) dan `insertItems`: `kondisi_item` dari `asset_data.kondisi_awal` (normal), `konfirmasi_item = belum_dicek`.
+7. INSERT header (`pengajuan`) dan `insertItems`: `kondisi_item` dan `konfirmasi_item` = `belum_dicek`, kedua keterangan `''`.
 8. Commit; controller mengirim notifikasi `penarikan_ruangan.diajukan`. `asset_data` **tidak diubah**.
 
 **Hasil database**
@@ -1705,10 +1714,10 @@ POST /asset/penarikan-ruangan
 
 `asset_trx_penarikan_ruangan_item`
 
-| id_asset_trx_penarikan_item | id_asset_trx_penarikan_ruangan | id_asset_data | nama_asset | kondisi_item | konfirmasi_item | ket_konfirmasi_item | id_asset_lokasi_m_tujuan |
+| id_asset_trx_penarikan_item | id_asset_trx_penarikan_ruangan | id_asset_data | nama_asset | kondisi_item | konfirmasi_item | keterangan | id_asset_lokasi_m_tujuan |
 |---|---|---|---|---|---|---|---|
-| CMP001202611001 | CMP001202611001 | A31 | Monitor 24 inch | normal | belum_dicek | `''` | NULL |
-| CMP001202611002 | CMP001202611001 | A32 | Printer Laser | normal | belum_dicek | `''` | NULL |
+| CMP001202611001 | CMP001202611001 | A31 | Monitor 24 inch | belum_dicek | belum_dicek | `''` | NULL |
+| CMP001202611002 | CMP001202611001 | A32 | Printer Laser | belum_dicek | belum_dicek | `''` | NULL |
 
 `asset_data`: tidak berubah (A31, A32, A33 `terpakai` @ruangan). Meski begitu, A31 dan A32 **sudah terkunci** untuk retur, kerusakan, upgrade, dan pemeliharaan.
 
@@ -1729,7 +1738,7 @@ GET /asset/karyawan/pic-ruangan/penarikan/CMP001202611001
 
 **Database:** hanya `SELECT`.
 
-**Diterima mobile:** detail dengan `status = pengajuan`; `items[]` memuat `kondisi_item = normal` dan `konfirmasi_item = belum_dicek`. UI menampilkan **Kondisi Tercatat: Normal** sebagai info; pilihan **Normal/Rusak** masih **kosong**. Notifikasi dari Langkah 1 (rute `asset_pic_ruangan_penarikan` dengan id) juga langsung membuka detail ini.
+**Diterima mobile:** detail dengan `status = pengajuan`; `items[]` memuat `kondisi_item = belum_dicek` dan `konfirmasi_item = belum_dicek`. Pilihan **Normal / Rusak / Hilang** masih **kosong**. Notifikasi dari Langkah 1 (rute `asset_pic_ruangan_penarikan` dengan id) juga langsung membuka detail ini.
 
 #### Langkah 3 — PIC mengonfirmasi kondisi
 
@@ -1742,99 +1751,115 @@ POST /asset/karyawan/pic-ruangan/penarikan/CMP001202611001/konfirmasi
 ```json
 {
   "items": [
-    { "id_asset_trx_penarikan_item": "CMP001202611001", "konfirmasi_item": "normal", "ket_konfirmasi_item": "" },
-    { "id_asset_trx_penarikan_item": "CMP001202611002", "konfirmasi_item": "rusak", "ket_konfirmasi_item": "Roller penarik kertas aus, sering macet" }
+    { "id_asset_trx_penarikan_item": "CMP001202611001", "kondisi_item": "normal", "ket_kondisi_item": "" },
+    { "id_asset_trx_penarikan_item": "CMP001202611002", "kondisi_item": "rusak", "ket_kondisi_item": "Roller penarik kertas aus, sering macet" }
   ]
 }
 ```
 
 **Diproses API** (`konfirmasiPenarikanRuanganPic` → `confirm`)
-1. Validasi: `konfirmasi_item` `in:normal,rusak`; keterangan wajib bila rusak (`required_if`), maks 255.
-2. `assertItemSchema`; `lockCompany`; `findActiveKaryawan("KRY0022")`.
+
+1. Validasi: `kondisi_item` `in:normal,rusak,hilang`; keterangan wajib bila rusak, maks 255, diabaikan bila hilang.
+2. `assertItemSchema`; `lockCompany`; PIC aktif.
 3. Header dikunci dengan filter `wherePicRuangan` dan harus `pengajuan`.
-4. `assertCurrentHoldings` (jenis `sebagian`: A31 dan A32 masih subset aset ruangan; aset baru di ruangan tidak masalah) lalu `assertNoCrossFlow` (tidak ada flow lain pada A31/A32).
-5. Item dikunci; jumlah dan id `items[]` harus sama dengan item (2 = 2).
-6. Per item: UPDATE `konfirmasi_item` dan `ket_konfirmasi_item` (normal → `''`).
-7. `id_asset_pic_m` dicari dari `asset_lokasi_pic_m` (Andi → `CMP001202602002`); UPDATE header → `dikonfirmasi`, snapshot PIC **diganti Andi**, `user_approval`/`tgl_approval`.
+4. `assertCurrentHoldings` (A31 dan A32 masih dipegang ruangan) lalu `assertNoCrossFlow`.
+5. Item dikunci; jumlah dan id `items[]` harus sama dengan item.
+6. Per item: UPDATE `kondisi_item` dan `ket_kondisi_item` (selain rusak → `''`).
+7. UPDATE header → `dikonfirmasi`, snapshot PIC **diganti Andi**, `user_approval`/`tgl_approval`.
 8. Commit; notifikasi `penarikan_ruangan.dikonfirmasi` ke semua admin.
 
 **Hasil database**
 
 | Tabel | Perubahan |
 |---|---|
-| item `…001` (Monitor) | konfirmasi_item `belum_dicek → normal`; ket_konfirmasi_item `''` |
-| item `…002` (Printer) | konfirmasi_item `belum_dicek → rusak`; ket_konfirmasi_item = Roller penarik kertas aus, sering macet |
-| header | status_approval `pengajuan → dikonfirmasi`; id_asset_pic_m `CMP001202602001 → CMP001202602002`; id_karyawan_pic `KRY0021 → KRY0022`; nama_pic `Dewi Contoh → Andi Contoh`; nik_pic `EMP-021 → EMP-022`; user_approval = EMP-022 - Andi Contoh; tgl_approval = 2026-11-19 14:10:00; tgl_update = 2026-11-19 14:10:00; user_update = EMP-022 - Andi Contoh |
+| item `…001` (Monitor) | kondisi_item `belum_dicek → normal`; ket_kondisi_item `''` |
+| item `…002` (Printer) | kondisi_item `belum_dicek → rusak`; ket_kondisi_item = Roller penarik kertas aus, sering macet |
+| header | status_approval `pengajuan → dikonfirmasi`; id_asset_pic_m `CMP001202602001 → CMP001202602002`; id_karyawan_pic `KRY0021 → KRY0022`; nama_pic `Dewi Contoh → Andi Contoh`; nik_pic `EMP-021 → EMP-022`; user_approval = EMP-022 - Andi Contoh; tgl_approval = 2026-11-19 14:10:00 |
 | `asset_data` | tidak berubah |
 
-`notif_data`: `CMP00120261100003` ke KRY0099 dan `CMP00120261100004` ke KRY0100; rute `asset_admin_detail_penarikan_ruangan`; "Andi Contoh telah mengonfirmasi penarikan aset RGN02-202611001 dari Ruang Finance."
+`notif_data`: `CMP00120261100003` ke KRY0099 dan `CMP00120261100004` ke KRY0100; rute `asset_admin_detail_penarikan_ruangan`.
 
-**Diterima mobile** (HTTP 200): detail `status = dikonfirmasi`; layar menutup dengan pesan "Penarikan aset berhasil dikonfirmasi." sehingga beranda PIC dimuat ulang (kartu hilang karena bukan lagi `pengajuan`). Admin kini melihat penarikan di panel **Penarikan Ruangan Perlu Diproses** (tombol **Terima Aset**).
+**Diterima mobile** (HTTP 200): detail `status = dikonfirmasi`; layar menutup dengan pesan "Penarikan aset berhasil dikonfirmasi." Kartu PIC hilang karena bukan lagi `pengajuan`.
 
-#### Langkah 4 — Admin menerima penyerahan
+#### Langkah 4 — Admin memeriksa ulang dan menerima
 
-**Mobile:** pada 20 November 2026 pukul 09:45 Siti membuka detail → **Terima Penyerahan Aset** → bloc detail memuat opsi dulu bila belum (`LoadAssetPenarikanRuanganOptions` → `GET …/options`, mengambil `lokasi_gudang`) → dialog **Lokasi Gudang Tujuan** → tab **Gudang Berbeda**: Monitor → Gudang Pusat, Printer → Gudang Servis → **Terima Penyerahan Aset**.
+**Mobile:** pada 20 November 2026 pukul 09:45 Siti membuka detail. Hasil PIC tampil baca-saja di atas checklist admin. Siti menandai Monitor **Normal**, Printer **Rusak** dengan keterangan sendiri, lalu **Terima Penyerahan Aset** → dialog **Lokasi Gudang Tujuan**: Monitor → Gudang Pusat, Printer → Gudang Servis.
 
-**Dikirim** (setelah `GET /asset/penarikan-ruangan/options` bila opsi belum termuat)
+**Dikirim**
 ```http
 POST /asset/penarikan-ruangan/CMP001202611001/terima
 ```
 ```json
 {
   "items": [
-    { "id_asset_trx_penarikan_item": "CMP001202611001", "id_asset_lokasi_m": "CMP001202601001" },
-    { "id_asset_trx_penarikan_item": "CMP001202611002", "id_asset_lokasi_m": "CMP001202601002" }
+    { "id_asset_trx_penarikan_item": "CMP001202611001", "konfirmasi_item": "normal", "id_asset_lokasi_m": "CMP001202601001" },
+    { "id_asset_trx_penarikan_item": "CMP001202611002", "konfirmasi_item": "rusak", "ket_konfirmasi_item": "Roller aus, perlu diganti", "id_asset_lokasi_m": "CMP001202601002" }
   ]
 }
 ```
-**Setiap** item muncul tepat satu kali.
 
 **Diproses API** (`terimaPenarikanRuangan` → `receive`)
-1. `assertItemSchema`; `lockCompany`; `requireAdmin`; header harus `dikonfirmasi` ("Penarikan belum dikonfirmasi PIC ruangan.").
-2. `assertCurrentHoldings` lagi (+ `assertNoCrossFlow`); setiap item `konfirmasi_item` ∈ {normal, rusak}.
-3. `resolveItemLocations`: tiap item tepat sekali, lokasi bertipe `gudang` pada company yang sama.
-4. Aset dikunci; tiap aset harus masih `pemegang_asset = ruangan` di ruangan transaksi.
-5. UPDATE `asset_data` (A31 → tersedia, A32 → rusak + `ket_rusak`), semuanya `pemegang_asset = gudang`, `tgl_dialokasikan = '0000-00-00'`, lokasi gudang pilihan.
-6. UPDATE item `id_asset_lokasi_m_tujuan`; INSERT `asset_trx_log` (2 baris); header → `selesai`.
-7. Notifikasi `penarikan_ruangan.diterima` ke semua PIC aktif.
+
+1. `assertItemSchema`; `lockCompany`; `requireAdmin`; header harus `dikonfirmasi`.
+2. `assertCurrentHoldings` lagi (+ `assertNoCrossFlow`); setiap item sudah dinilai PIC.
+3. `resolveLocationsExceptLost`: gudang untuk setiap item yang tidak hilang.
+4. Validasi `konfirmasi_item` dan keterangan admin per item.
+5. Aset dikunci; tiap aset harus masih dipegang ruangan transaksi.
+6. UPDATE `asset_data` menurut cek admin; INSERT `asset_trx_log`.
+7. UPDATE item (`konfirmasi_item`, `ket_konfirmasi_item`, `id_asset_lokasi_m_tujuan`); header → `selesai`.
+8. Notifikasi `penarikan_ruangan.diterima` ke semua PIC aktif.
 
 **Hasil database**
 
 | Tabel | Perubahan |
 |---|---|
-| asset_data A31 (Monitor) | status_asset `terpakai → tersedia`; pemegang_asset `ruangan → gudang`; id_pemegang_asset → `''`; tgl_dialokasikan → `0000-00-00`; id_asset_lokasi_m `CMP001202601010 → CMP001202601001`; ket_rusak `''`; tgl_update 2026-11-20 09:45:00; user_update ADM-001 - Siti Admin |
-| asset_data A32 (Printer) | status_asset `terpakai → rusak`; pemegang_asset `ruangan → gudang`; id_pemegang_asset → `''`; tgl_dialokasikan → `0000-00-00`; id_asset_lokasi_m `CMP001202601010 → CMP001202601002`; ket_rusak = Roller penarik kertas aus, sering macet |
+| asset_data A31 (Monitor) | status_asset `terpakai → tersedia`; pemegang_asset `ruangan → gudang`; id_pemegang_asset → `''`; tgl_dialokasikan → `0000-00-00`; id_asset_lokasi_m `CMP001202601010 → CMP001202601001`; ket_rusak `''` |
+| asset_data A32 (Printer) | status_asset `terpakai → rusak`; pemegang_asset `ruangan → gudang`; id_pemegang_asset → `''`; tgl_dialokasikan → `0000-00-00`; id_asset_lokasi_m `CMP001202601010 → CMP001202601002`; ket_rusak = Roller aus, perlu diganti |
 | asset_data A33 (Kipas) | **tidak berubah** (tetap `terpakai` @ruangan) |
-| item `…001` / `…002` | id_asset_lokasi_m_tujuan = CMP001202601001 / CMP001202601002 |
-| header | status_approval `dikonfirmasi → selesai`; tgl_update 2026-11-20 09:45:00; user_update = ADM-001 - Siti Admin (`user_approval` tetap Andi) |
+| item `…001` | konfirmasi_item = normal; id_asset_lokasi_m_tujuan = CMP001202601001 |
+| item `…002` | konfirmasi_item = rusak; ket_konfirmasi_item = Roller aus, perlu diganti; id_asset_lokasi_m_tujuan = CMP001202601002 |
+| header | status_approval `dikonfirmasi → selesai`; user_update = ADM-001 - Siti Admin (`user_approval` tetap Andi) |
 
 `asset_trx_log` (2 baris)
 
-| id_asset_trx_log | id_asset_data | jenis_log | id_transaksi | nama_tabel_transaksi | kondisi_awal | kondisi_akhir | posisi awal → akhir |
-|---|---|---|---|---|---|---|---|
-| CMP00120261100001 | A31 | penarikan_ruangan | CMP001202611001 | asset_trx_penarikan_ruangan | normal | normal | ruangan → gudang |
-| CMP00120261100002 | A32 | penarikan_ruangan | CMP001202611001 | asset_trx_penarikan_ruangan | normal | **rusak** | ruangan → gudang |
+| id_asset_trx_log | id_asset_data | jenis_log | kondisi_awal | kondisi_akhir | posisi awal → akhir |
+|---|---|---|---|---|---|
+| CMP00120261100001 | A31 | penarikan_ruangan | normal | normal | ruangan → gudang |
+| CMP00120261100002 | A32 | penarikan_ruangan | rusak | rusak | ruangan → gudang |
 
-`pemegang_asset = gudang`, `id_pemegang = ''`, `nama_pemegang = ''`, `user_input = ADM-001 - Siti Admin`.
+`notif_data`: `CMP00120261100005` ke KRY0021 dan `CMP00120261100006` ke KRY0022.
 
-`notif_data`: `CMP00120261100005` ke KRY0021 dan `CMP00120261100006` ke KRY0022, rute `asset_pic_ruangan_penarikan`, "Aset penarikan RGN02-202611001 dari Ruang Finance telah diterima admin."
+**Diterima mobile** (HTTP 200): detail `status = selesai`, `tab = "selesai"`, hasil PIC dan admin serta gudang tujuan terisi; pesan "Aset penarikan berhasil diterima."
 
-**Diterima mobile** (HTTP 200): detail `status = selesai`, `status_label = "Selesai"`, `tab = "selesai"`, `items[].id_asset_lokasi_m_tujuan` dan `nama_lokasi_tujuan` terisi, message "Aset penarikan berhasil diterima."
+#### Variasi: printer ternyata hilang
+
+Bila di Langkah 4 Siti tidak menemukan printer, ia menandai **Hilang**. Dialog gudang hanya memuat monitor dan menyebut printer akan dicatat hilang.
+
+```json
+{
+  "items": [
+    { "id_asset_trx_penarikan_item": "CMP001202611001", "konfirmasi_item": "normal", "id_asset_lokasi_m": "CMP001202601001" },
+    { "id_asset_trx_penarikan_item": "CMP001202611002", "konfirmasi_item": "hilang" }
+  ]
+}
+```
+
+| Tabel | Hasil untuk A32 |
+|---|---|
+| asset_data | status_asset `hilang`; pemegang_asset `gudang`; id_pemegang_asset `''`; id_asset_lokasi_m NULL; tgl_dialokasikan `0000-00-00`; ket_hilang = Hilang pada transaksi penarikan ruangan no RGN02-202611001 |
+| item `…002` | konfirmasi_item = hilang; tanpa gudang tujuan |
+| asset_trx_log | kondisi_awal rusak → kondisi_akhir hilang |
 
 ---
 
-#### Kondisi akhir data
-
-`asset_trx_penarikan_ruangan`: `CMP001202611001` / `RGN02-202611001`, `jenis_penarikan = sebagian`, status `selesai`, `user_approval = EMP-022 - Andi Contoh`, snapshot PIC = Andi.
-
-`asset_trx_penarikan_ruangan_item`
+#### Kondisi akhir data (skenario utama)
 
 | id | aset | kondisi_item | konfirmasi_item | ket_konfirmasi_item | id_asset_lokasi_m_tujuan |
 |---|---|---|---|---|---|
 | CMP001202611001 | A31 monitor | normal | normal | `''` | CMP001202601001 |
-| CMP001202611002 | A32 printer | normal | rusak | Roller penarik kertas aus, sering macet | CMP001202601002 |
+| CMP001202611002 | A32 printer | rusak | rusak | Roller aus, perlu diganti | CMP001202601002 |
 
-`asset_data`: A31 → `tersedia` @Gudang Pusat; A32 → `rusak` @Gudang Servis (`ket_rusak` terisi); A33 tetap di Ruang Finance. `asset_trx_log`: 2 baris. `notif_data`: 6 baris. Kunci A31 dan A32 sudah lepas; Ruang Finance masih muncul di opsi penarikan karena masih memegang A33.
+Header `selesai`; A31 `tersedia` @Gudang Pusat; A32 `rusak` @Gudang Servis; A33 tetap di Ruang Finance. Kunci A31 dan A32 sudah lepas.
 
 ---
 
@@ -1845,13 +1870,13 @@ POST /asset/penarikan-ruangan/CMP001202611001/terima
 | Langkah | Aksi | Endpoint | Status header | Hal penting di database |
 |:---:|---|---|---|---|
 | B1 | Simpan draft (`is_draft = true`, jadwal null) | `POST /asset/penarikan-ruangan`, `jenis_penarikan = semua` | `draft` | Header + 3 item (seluruh aset ruangan); `tgl_penarikan`/`jam_penarikan` NULL; **tanpa notifikasi**; aset terkunci; tersembunyi dari PIC (list/detail PIC kosong/404) |
-| B2 | Buka draft, isi jadwal 21 Nov 10:00, **Kirim ke PIC** | `PUT /asset/penarikan-ruangan/{id}` (`is_draft = false`) | `pengajuan` | **Item dihapus dan dibuat ulang** (snapshot kondisi diambil ulang), snapshot PIC diperbarui, `tgl_update` terisi; notifikasi `diajukan` |
-| B3 | Bayu mengonfirmasi 3 aset Normal | API-013 | `dikonfirmasi` | `konfirmasi_item = normal` ×3; `user_approval = EMP-031 - Bayu Contoh`; notif ke admin |
+| B2 | Buka draft, isi jadwal 21 Nov 10:00, **Kirim ke PIC** | `PUT /asset/penarikan-ruangan/{id}` (`is_draft = false`) | `pengajuan` | **Item dihapus dan dibuat ulang** (checklist `belum_dicek`), snapshot PIC diperbarui, `tgl_update` terisi; notifikasi `diajukan` |
+| B3 | Bayu mengonfirmasi 3 aset Normal | API-013 | `dikonfirmasi` | `kondisi_item = normal` ×3; `user_approval = EMP-031 - Bayu Contoh`; notif ke admin |
 | B4 | Siti **Ubah Jadwal** ke 24 Nov 13:00 (dialog peringatan muncul karena sudah dikonfirmasi) | API-008 | `pengajuan` | `user_approval = ''`, `tgl_approval = NULL`; **item tetap `normal`** (tidak direset); notifikasi `dijadwalkan` ke Bayu |
 | B5 | Bayu membuka detail (pilihan **kosong** lagi) dan mengonfirmasi ulang | API-013 | `dikonfirmasi` | Nilai item ditimpa; `tgl_approval` baru |
 | B6 | Siti **Batalkan Penarikan**, alasan "Ruangan batal dikosongkan, unit masih dipakai tim Marketing" | API-010 | `dibatalkan` | Hanya `status_approval`, `ket_batal`, `tgl_update`, `user_update` berubah; `tgl_approval`/`user_approval`/item/`asset_data`/log **tidak berubah**; tab `selesai`; notifikasi ke Bayu: "…dibatalkan admin. Alasan: Ruangan batal dikosongkan, unit masih dipakai tim Marketing" |
 
-Setelah B6: tiga aset Marketing **tidak terkunci lagi** (retur/kerusakan/upgrade/pemeliharaan lolos) dan penarikan baru untuk Ruang Marketing dapat dibuat. Bayu melihat penarikan itu di tab **Selesai** dengan chip **Dibatalkan** dan alasan (read-only). Timeline per aset tidak ditampilkan untuk penarikan dibatalkan; kartu aset di bawah tetap menampilkan hasil konfirmasi terakhir.
+Setelah B6: tiga aset Marketing **tidak terkunci lagi** (retur/kerusakan/upgrade/pemeliharaan lolos) dan penarikan baru untuk Ruang Marketing dapat dibuat. Bayu melihat penarikan itu di tab **Selesai** dengan chip **Dibatalkan** dan alasan (read-only). Timeline per aset tidak ditampilkan untuk penarikan dibatalkan; kartu aset di bawah tetap menampilkan hasil PIC terakhir.
 
 **Hapus draft (API-007).** `DELETE /asset/penarikan-ruangan/{id}` saat `draft`: item dan header dihapus (hard delete), `asset_data` tidak pernah berubah, tanpa notifikasi; aset terbuka lagi untuk flow lain.
 
@@ -1874,9 +1899,9 @@ Setelah B6: tiga aset Marketing **tidak terkunci lagi** (retur/kerusakan/upgrade
 | Konfirmasi bukan oleh PIC ruangan itu / bukan `pengajuan` | 3 | 422 | Penarikan tidak menunggu konfirmasi. | Tidak ada |
 | Aset ruangan berubah sejak dibuat | 3, 4 | 422 | Daftar aset yang dipegang ruangan sudah berubah. | Tidak ada |
 | Ada item belum dinilai | 3 | 422 | Seluruh kondisi aset penarikan wajib diisi. | Tidak ada |
-| Rusak tanpa keterangan / nilai `belum_dicek` | 3 | 422 | Keterangan kerusakan aset wajib diisi. / Kondisi aset harus normal atau rusak. | Tidak ada |
+| Rusak tanpa keterangan / nilai `belum_dicek` | 3 | 422 | Keterangan kerusakan aset wajib diisi. / Kondisi aset harus normal, rusak, atau hilang. | Tidak ada |
 | Terima sebelum dikonfirmasi PIC | 4 | 422 | Penarikan belum dikonfirmasi PIC ruangan. / Kondisi aset belum dikonfirmasi PIC ruangan. | Tidak ada |
-| Gudang tidak lengkap atau bukan gudang | 4 | 422 | Lokasi gudang tujuan setiap aset wajib dipilih. / …tidak valid. / …aset tidak sesuai. | Tidak ada |
+| Gudang tidak lengkap, bukan gudang, atau dipilih untuk aset hilang | 4 | 422 | Lokasi gudang tujuan wajib dipilih. / …tidak valid. / Aset hilang tidak memilih lokasi gudang. | Tidak ada |
 | Batal tanpa alasan / terlalu panjang | B6 | 422 | Alasan pembatalan wajib diisi. / …maksimal 255 karakter. | Tidak ada |
 | Batal pada status lain (draft, selesai, dibatalkan) | B6 | 422 | Penarikan tidak dapat dibatalkan. | Tidak ada |
 | Skema DB belum diperbarui | 1, 3, 4, B6 | 422 | Skema item penarikan ruangan belum diperbarui (…). / Fitur pembatalan belum aktif: skema database belum diperbarui (…). | Tidak ada |
@@ -1888,12 +1913,46 @@ Semua pelanggaran aturan dilempar sebagai `InvalidArgumentException` di dalam `D
 
 | Tahap | Mobile | API | Database |
 |---|---|---|---|
-| Draft / Kirim | Pilih ruangan, jenis (+ aset), jadwal, catatan | Cek admin, ruangan, PIC; tumpang tindih; 5 flow lain; snapshot item dan kondisi | header, item, `notif_data` (kirim) |
+| Draft / Kirim | Pilih ruangan, jenis (+ aset), jadwal, catatan | Cek admin, ruangan, PIC; tumpang tindih; 5 flow lain; snapshot item | header, item, `notif_data` (kirim) |
 | Ubah jadwal | Sheet jadwal (dialog peringatan bila dikonfirmasi) | Status ke pengajuan, kosongkan approval | header, `notif_data` |
-| Konfirmasi PIC | Normal/Rusak per aset (+ keterangan) | Validasi PIC, daftar aset, flow lain; simpan konfirmasi; ganti snapshot PIC | item, header, `notif_data` |
-| Terima admin | Dialog gudang per aset | Validasi gudang; pindahkan aset; log | `asset_data`, item, `asset_trx_log`, header, `notif_data` |
+| Konfirmasi PIC | Normal/Rusak/Hilang per aset (+ keterangan bila rusak) | Validasi PIC, daftar aset, flow lain; simpan konfirmasi; ganti snapshot PIC | item, header, `notif_data` |
+| Terima admin | Cek ulang per aset; dialog gudang | Validasi cek dan gudang; pindahkan aset atau catat hilang; log | `asset_data`, item, `asset_trx_log`, header, `notif_data` |
 | Batal admin | Dialog alasan | Status `dibatalkan` + alasan; kunci dilepas | header, `notif_data` |
 | Tampilan | JSON → model → widget; stepper; kartu batal | `PenarikanStatus` label dan tab; `jejak` | `SELECT` saja |
+
+
+### 45.6 Checklist Admin dan Aset Hilang (v1.1)
+
+Diverifikasi ke kode per 30 November 2026. Sejak v1.1 ada **dua checklist**: PIC mengisi `kondisi_item` + `ket_kondisi_item` saat konfirmasi, lalu admin mengisi `konfirmasi_item` + `ket_konfirmasi_item` saat Terima. `kondisi_item` bukan lagi salinan `asset_data.kondisi_awal`.
+
+| Penilaian PIC | Hasil cek admin | `status_asset` | Gudang |
+|---|---|---|---|
+| apa pun | normal | `tersedia` | wajib dipilih |
+| apa pun | rusak | `rusak` | wajib dipilih |
+| apa pun | hilang | `hilang` | tidak boleh dipilih |
+
+**Aset hilang:** `pemegang_asset = gudang`, `id_pemegang_asset = ''`, `id_asset_lokasi_m = NULL`, `tgl_dialokasikan = '0000-00-00'`, `ket_hilang` = "Hilang pada transaksi penarikan ruangan no {no_trx}". Log `kondisi_akhir = hilang`. Karena aset hilang bercatatan pemegang gudang, perhitungan stok harus menyaring `status_asset`.
+
+**Body Terima** (`items[]`): `id_asset_trx_penarikan_item`, `konfirmasi_item` (wajib, `normal`/`rusak`/`hilang`), `ket_konfirmasi_item` (wajib bila rusak, maks 255, diabaikan bila hilang), `id_asset_lokasi_m` (wajib kecuali hilang).
+
+**Prasyarat database (belum dijalankan).** Kolom `kondisi_item`, `ket_kondisi_item`, `konfirmasi_item`, `ket_konfirmasi_item` harus ada (API menolak aksi tulis bila belum), dan `asset_data.status_asset` harus memuat `hilang`. Lalu jalankan berurutan:
+
+1. `sql-alk-rgn03-relokasi-item-hilang.sql` (menambah `asset_data.ket_hilang`).
+2. `sql-alk-penarikan-item-hilang.sql` (menambah `hilang` pada enum `kondisi_item` dan `konfirmasi_item`).
+
+Rilis API dan mobile bersamaan.
+
+| ID | Skenario uji | Hasil yang diharapkan |
+|---|---|---|
+| TC-71 | Hasil admin menentukan aset hilang dan kebutuhan gudang | Aset hilang menurut admin tanpa gudang; lainnya wajib gudang |
+| TC-72 | Semua aset hilang lewat controller | Konfirmasi dan terima berhasil |
+
+**Sisa risiko:**
+
+- Notifikasi `penarikan_ruangan.diterima` tidak menyebut aset hilang, termasuk saat semuanya hilang.
+- Belum ada alur untuk aset yang ditemukan kembali.
+- Relokasi ruangan yang masih aktif juga memblokir penarikan aset yang sama; daftar flow pada BR-006 belum menyebutnya.
+- Diuji dengan SQLite saja; MariaDB, server, dan perangkat belum diuji.
 
 ---
 
@@ -1977,3 +2036,4 @@ Urutan deploy yang disarankan:
 | (tahap 5) | – | **Gabungan karyawan/PIC**: tab Ruangan hanya untuk PIC; detail read-only selain pengajuan; label "Dikonfirmasi PIC" |
 | (tahap 6) | – | **Kartu "Konfirmasi Penarikan Aset"** di "Perlu tindakan Anda" PIC (beranda baru dan lama) dari key aditif `penarikan_perlu_konfirmasi`; kartu admin pending/berjalan |
 | (tahap 7) | – | **Guard**: `assertItemSchema` (422 jelas bila kolom item belum ada), guard `cancel()` (kolom + enum), status tak dikenal dibaca `dibatalkan`, cek lintas flow juga saat konfirmasi dan terima |
+| 1.1 | 2026-11-30 | Checklist admin saat Terima (`konfirmasi_item`) terpisah dari checklist PIC (`kondisi_item`), dan kondisi **Hilang** untuk keduanya: tanpa keterangan dan gudang, `asset_data` menjadi hilang dengan `ket_hilang`; TC-71..72, §45.6; walkthrough, TC-35..39/48/58/59/61, diagram, dan API-009 ditulis ulang. SQL belum dijalankan. |

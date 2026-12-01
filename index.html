@@ -225,7 +225,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
         <span class="open">Buka dokumen →</span>
       </a>
       <a class="card" href="dokumentasi-asset-penarikan-karyawan.html" data-local="dokumentasi-asset-penarikan-karyawan.html" data-online="https://claude.ai/artifact/XttebPezKBzVWngbzMyvZ5" data-search="penarikan offboarding off boarding retrieval kry02 resign semua sebagian aset dibawa draft pengajuan dikonfirmasi">
-        <div class="tagline"><span class="code">KRY02</span><span class="ver">v2.0</span></div>
+        <div class="tagline"><span class="code">KRY02</span><span class="ver">v2.1</span></div>
         <h3>Penarikan Asset</h3>
         <p>Admin menarik asset karyawan, semua atau sebagian (asset yang dibawa); pada penarikan semua, asset pinjaman otomatis dibuatkan pengembalian sebagai transaksi child.</p>
         <div class="flow">draft → pengajuan → dikonfirmasi → selesai</div>
@@ -392,9 +392,9 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
         <span class="open">Buka dokumen →</span>
       </a>
       <a class="card" href="dokumentasi-asset-penarikan-ruangan.html" data-local="dokumentasi-asset-penarikan-ruangan.html" data-online="https://claude.ai/artifact/XNEDcczr2oJ3o9FyvR5BaV" data-search="penarikan ruangan alk-rgn02 rgn02 off board pic ruangan konfirmasi kondisi dua tahap batal admin semua sebagian gudang per aset dibatalkan">
-        <div class="tagline"><span class="code">ALK-RGN02</span><span class="ver">v1.0</span></div>
+        <div class="tagline"><span class="code">ALK-RGN02</span><span class="ver">v1.1</span></div>
         <h3>Penarikan Asset Ruangan</h3>
-        <p>Admin menarik aset ruangan ke gudang, semua atau sebagian; PIC Ruangan mengonfirmasi kondisi tiap aset, lalu Admin menerima dan memilih gudang per aset, atau membatalkan. Alur meniru penarikan karyawan tanpa peminjaman.</p>
+        <p>Admin menarik aset ruangan ke gudang, semua atau sebagian; PIC Ruangan mengonfirmasi kondisi tiap aset (normal, rusak, hilang), lalu Admin memeriksa ulang, menerima, dan memilih gudang per aset yang ada, atau membatalkan. Alur meniru penarikan karyawan tanpa peminjaman.</p>
         <div class="flow">draft → pengajuan → dikonfirmasi → selesai · dibatalkan</div>
         <div class="meta"><span>13 endpoint</span><span>46 test API</span><span>140 test mobile</span><span>semua / sebagian</span></div>
         <div class="risk"><span class="sev sev-h">TINGGI</span><span>Skema kondisi dua tahap dan SQL batal belum dijalankan (API menolak aksi tulis sampai siap); semua test SQLite, MariaDB belum teruji.</span></div>

@@ -198,7 +198,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
         <dl>
           <dt>Kode</dt><dd>KRY02</dd>
           <dt>Modul</dt><dd>Asset Management</dd>
-          <dt>Versi</dt><dd>2.0 · 16 Nov 2026</dd>
+          <dt>Versi</dt><dd>2.1 · 30 Nov 2026</dd>
           <dt>Stack</dt><dd>Lumen 10 · Flutter</dd>
           <dt>API</dt><dd>12 endpoint</dd>
         </dl>
@@ -217,7 +217,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
         <h3>Ringkasan dalam 1 menit</h3>
         <p class="sub">Berbeda dengan Retur, Penarikan <strong>dimulai admin</strong> dan admin <strong>tidak memilih</strong> asset: semua asset yang dipegang karyawan otomatis ikut.</p>
         <div class="three">
-          <div class="fact"><b>Siapa</b><p><strong>Admin Asset</strong> membuat, menjadwalkan, dan menerima. <strong>Karyawan</strong> mengisi kondisi Normal / Rusak tiap asset.</p></div>
+          <div class="fact"><b>Siapa</b><p><strong>Admin Asset</strong> membuat, menjadwalkan, dan menerima. <strong>Karyawan</strong> mengisi kondisi Normal / Rusak / Hilang tiap asset.</p></div>
           <div class="fact"><b>Draft dulu boleh</b><p>Admin dapat <strong>Simpan Draft</strong> tanpa jadwal. Draft tidak terlihat karyawan, tetapi <strong>sudah mengunci</strong> asset dari flow lain.</p></div>
           <div class="fact"><b>Asset pinjaman</b><p>Otomatis dibuatkan <strong>pengembalian pinjaman KRY05</strong> sebagai transaksi child yang ikut bergerak bersama penarikan.</p></div>
         </div>
@@ -229,8 +229,8 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
         <div class="flow">
           <div class="step"><span class="badge b-draft">Draft</span><span class="who">Admin: Simpan Draft</span><p>Karyawan dipilih, jadwal opsional. Item asset sudah dibuat.</p><span class="db">asset tidak berubah · terkunci</span></div>
           <div class="step"><span class="badge b-wait">Menunggu Diterima</span><span class="who">Admin: Submit ke Karyawan</span><p>Jadwal penyerahan wajib. Child pengembalian pinjaman dibuat.</p><span class="db">pengajuan · notif karyawan</span></div>
-          <div class="step"><span class="badge b-draft">Dikonfirmasi</span><span class="who">Karyawan: Konfirmasi Penarikan</span><p>Kondisi Normal / Rusak (+ keterangan) untuk setiap asset.</p><span class="db">dikonfirmasi · notif admin</span></div>
-          <div class="step"><span class="badge b-done">Selesai</span><span class="who">Admin: Terima Penyerahan Asset</span><p>Semua asset kembali ke gudang, peminjaman aktif ikut selesai.</p><span class="db">tersedia / rusak @gudang · asset_trx_log</span></div>
+          <div class="step"><span class="badge b-draft">Dikonfirmasi</span><span class="who">Karyawan: Konfirmasi Penarikan</span><p>Kondisi Normal / Rusak (+ keterangan) / Hilang untuk setiap asset.</p><span class="db">dikonfirmasi · notif admin</span></div>
+          <div class="step"><span class="badge b-done">Selesai</span><span class="who">Admin: Terima Penyerahan Asset</span><p>Asset yang ada kembali ke gudang, yang hilang dicatat hilang; peminjaman aktif ikut selesai.</p><span class="db">tersedia / rusak @gudang, atau hilang · asset_trx_log</span></div>
         </div>
         <div class="loop"><span class="badge b-wait">Ubah Jadwal</span><span>Admin dapat mengubah jadwal saat <strong>pengajuan</strong> atau <strong>dikonfirmasi</strong>; status kembali ke pengajuan dan karyawan harus konfirmasi ulang. Tidak ada status ditolak/batal.</span></div>
       </div>
@@ -304,11 +304,11 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>Versi Dokumen</td>
-<td>2.0</td>
+<td>2.1</td>
 </tr>
 <tr>
 <td>Tanggal Dokumentasi</td>
-<td>2026-11-16</td>
+<td>2026-11-30</td>
 </tr>
 <tr>
 <td>Dokumen terkait</td>
@@ -372,7 +372,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>Konfirmasi kondisi</td>
-<td><strong>Karyawan</strong> mengisi Normal/Rusak per asset</td>
+<td><strong>Karyawan</strong> mengisi Normal/Rusak/Hilang per asset</td>
 </tr>
 <tr>
 <td>Penyelesaian</td>
@@ -396,12 +396,12 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
         • asset pinjaman (jenis semua) → dibuatkan transaksi pengembalian KRY05 (child) otomatis
       │
       ▼  (Admin dapat Ubah Jadwal → kembali ke pengajuan)
-Karyawan: isi kondisi tiap asset Normal / Rusak (+ keterangan) → Konfirmasi Penarikan
+Karyawan: isi kondisi tiap asset Normal / Rusak (+ keterangan) / Hilang → Konfirmasi Penarikan
                                                                dikonfirmasi (child pengembalian → dikonfirmasi)
       │
       ▼
 Admin: Terima Penyerahan Asset                                 selesai
-   asset → gudang pilihan admin PER ASSET (tersedia / rusak) + asset_trx_log
+   asset → gudang pilihan admin PER ASSET (tersedia / rusak); hilang → status hilang tanpa lokasi + asset_trx_log
    child pengembalian → selesai, peminjaman asal → selesai bila semua asset kembali
 </code></pre></div>
 <hr />
@@ -411,7 +411,7 @@ Admin: Terima Penyerahan Asset                                 selesai
 <li><strong>Dimulai admin</strong>. Jenis <code>semua</code> otomatis mencakup <strong>semua</strong> asset yang <code>pemegang_asset = karyawan</code>, termasuk asset <strong>pinjaman</strong>. Jenis <code>sebagian</code> hanya mencakup asset <strong>yang dibawa</strong> (bukan pinjaman) yang dicentang admin.</li>
 <li>Dapat disimpan sebagai <strong>Draft</strong> (jadwal opsional) sebelum dikirim ke karyawan.</li>
 <li>Untuk asset pinjaman (jenis <code>semua</code>), sistem membuat <strong>transaksi pengembalian pinjaman (KRY05) sebagai child</strong> yang ikut bergerak bersama status penarikan, sehingga modul Peminjaman tetap konsisten.</li>
-<li><strong>Karyawan</strong> yang menilai kondisi tiap asset (Normal/Rusak + keterangan); <strong>admin</strong> menutup transaksi dengan menerima asset secara fisik.</li>
+<li><strong>Karyawan</strong> yang menilai kondisi tiap asset (Normal/Rusak/Hilang; keterangan hanya untuk rusak); <strong>admin</strong> menutup transaksi dengan menerima asset yang ada secara fisik.</li>
 </ul>
 <p>⚠️ Belum ditemukan: keterkaitan dengan proses HR (misalnya perubahan status karyawan menjadi resign). Penarikan <strong>tidak</strong> mengubah <code>data_karyawan</code>.</p>
 <hr />
@@ -574,7 +574,7 @@ Admin: Terima Penyerahan Asset                                 selesai
 </tr>
 <tr>
 <td><code>status_item</code></td>
-<td><code class="chip chip-wait">belum_dicek</code> → <code class="chip chip-done">normal</code> / <code class="chip chip-bad">rusak</code></td>
+<td><code>belum_dicek</code> → <code>normal</code> / <code>rusak</code> / <code>hilang</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -613,15 +613,15 @@ Admin: Terima Penyerahan Asset                                 selesai
 <li>Header harus milik karyawan dan berstatus <code>pengajuan</code> → "Penarikan tidak menunggu konfirmasi."</li>
 <li>Daftar asset yang dipegang saat ini harus <strong>sama persis</strong> dengan item → "Daftar asset yang dipegang karyawan sudah berubah."</li>
 <li>Semua item wajib diisi → "Seluruh kondisi asset penarikan wajib diisi."</li>
-<li>Kondisi <code class="chip chip-done">normal</code>/<code class="chip chip-bad">rusak</code>; rusak wajib keterangan → "Keterangan kerusakan asset wajib diisi."</li>
-<li>Child pengembalian: item <code>normal → disetujui</code>, <code>rusak → ditolak</code> (+<code>ket_tolak</code> = keterangan rusak); header child → <code class="chip chip-done">dikonfirmasi</code>.</li>
+<li>Kondisi <code>normal</code>/<code>rusak</code>/<code>hilang</code>; rusak wajib keterangan → "Keterangan kerusakan asset wajib diisi." Hilang tanpa keterangan.</li>
+<li>Child pengembalian: item <code>normal → disetujui</code>, <code>rusak → ditolak</code> (+<code>ket_tolak</code> = keterangan rusak), <code>hilang → ditolak</code> (+<code>ket_tolak</code> = "Aset hilang"); header child → <code>dikonfirmasi</code>.</li>
 <li>Header → <code class="chip chip-done">dikonfirmasi</code>, <code>user_approval</code>/<code>tgl_approval</code> = karyawan.</li>
 </ul>
 <h3>BR-012 — Penerimaan admin</h3>
 <ul>
 <li>Status harus <code class="chip chip-done">dikonfirmasi</code> → "Penarikan belum dikonfirmasi karyawan."</li>
-<li>Daftar asset dipegang harus tetap sama; semua item <code class="chip chip-done">normal</code>/<code class="chip chip-bad">rusak</code> → "Kondisi asset belum dikonfirmasi karyawan."</li>
-<li>Asset tetap: <code class="chip chip-bad">rusak</code> → <code>status_asset = rusak</code> + <code>ket_rusak</code>; <code class="chip chip-done">normal</code> → <code class="chip chip-neutral">tersedia</code>; <code>pemegang = gudang</code>; log <code>penarikan_karyawan</code>.</li>
+<li>Daftar asset dipegang harus tetap sama; semua item <code>normal</code>/<code>rusak</code>/<code>hilang</code> → "Kondisi asset belum dikonfirmasi karyawan."</li>
+<li>Asset tetap: <code>rusak</code> → <code>status_asset = rusak</code> + <code>ket_rusak</code>; <code>normal</code> → <code>tersedia</code>; <code>hilang</code> → lihat §45.6; <code>pemegang = gudang</code>; log <code>penarikan_karyawan</code>.</li>
 <li>Asset pinjaman: diproses via child → asset ke gudang (tersedia/rusak), log <code>pengembalian_karyawan</code>, child → <code>selesai</code>.</li>
 <li><strong>Lokasi gudang tujuan dipilih admin per asset</strong> (v1.2): <code>items[]</code> pada request wajib memuat <strong>setiap</strong> item tepat satu kali dengan <code>id_asset_lokasi_m</code> bertipe <code>gudang</code> pada company yang sama → "Lokasi gudang tujuan setiap asset wajib dipilih." / "Lokasi gudang tujuan tidak valid." Lokasi ditulis ke <code>asset_data.id_asset_lokasi_m</code> dan <code>asset_trx_penarikan_karyawan_item.id_asset_lokasi_m_tujuan</code>; asset pinjaman memakai pemetaan yang sama lewat child.</li>
 <li>Peminjaman sumber → <code>selesai</code> bila tidak ada lagi asset yang dipegang karyawan.</li>
@@ -645,7 +645,7 @@ Admin: Terima Penyerahan Asset                                 selesai
    → Submit ke Karyawan                   [pengajuan · child pengembalian pinjaman (jenis semua) · notif karyawan]
 2. (Opsional) Admin: Ubah Jadwal Penyerahan  [kembali ke pengajuan · notif karyawan]
 3. Karyawan: banner Asset Saya / menu Penarikan → Detail
-   → isi kondisi tiap asset Normal / Rusak (+ Keterangan Kerusakan)
+   → isi kondisi tiap asset Normal / Rusak (+ Keterangan Kerusakan) / Hilang
    → Konfirmasi Penarikan               [dikonfirmasi · notif admin]
 4. Serah terima fisik sesuai jadwal
 5. Admin: Detail → Terima Penyerahan Asset  [selesai · asset ke gudang · asset_trx_log · notif karyawan]
@@ -662,7 +662,7 @@ Admin: Terima Penyerahan Asset                                 selesai
 <h3>11.2 Karyawan</h3>
 <ol>
 <li><strong>Asset Saya</strong> menampilkan banner <strong>Penarikan Asset</strong> ("Periksa jadwal penyerahan dan konfirmasi setelah Anda siap menyerahkan seluruh asset.") atau menu <strong>Penarikan</strong>.</li>
-<li>Detail → pilih kondisi <strong>Normal/Rusak</strong> setiap asset → <strong>Konfirmasi Penarikan</strong>.</li>
+<li>Detail → pilih kondisi <strong>Normal/Rusak/Hilang</strong> setiap asset → <strong>Konfirmasi Penarikan</strong>.</li>
 </ol>
 <h3>11.3 Approver</h3>
 <p>Tidak ada approval terpisah; "konfirmasi" dilakukan karyawan, "penerimaan" oleh admin.</p>
@@ -776,7 +776,7 @@ Admin: Terima Penyerahan Asset                                 selesai
 </tbody>
 </table></div>
 <p>Tidak ada status ditolak/dibatalkan (⚠️ Belum ditemukan).</p>
-<p>Status item (<code>status_item</code>): <code class="chip chip-wait">belum_dicek</code> → <code class="chip chip-done">normal</code> / <code class="chip chip-bad">rusak</code>.</p>
+<p>Status item (<code>status_item</code>): <code>belum_dicek</code> → <code>normal</code> / <code>rusak</code> / <code>hilang</code>.</p>
 <p>Status child pengembalian (tabel peminjaman): <code>pengajuan</code> → <code class="chip chip-done">dikonfirmasi</code> → <code>selesai</code>.</p>
 <hr />
 <h2 id="s15"><span class="sec-no">15</span>State Transition</h2>
@@ -844,8 +844,8 @@ Admin: Terima Penyerahan Asset                                 selesai
 | Asset | Dari | Ke | Trigger |
 |---|---|---|---|
 | Asset tetap (terpakai @karyawan) | – | tidak berubah | Draft, submit, konfirmasi |
-| Asset tetap | @karyawan | tersedia / rusak @gudang | Terima |
-| Asset pinjaman (dipinjam @karyawan) | @karyawan | tersedia / rusak @gudang | Terima (via child) |</p>
+| Asset tetap | @karyawan | tersedia / rusak @gudang, atau hilang (tanpa lokasi) | Terima |
+| Asset pinjaman (dipinjam @karyawan) | @karyawan | tersedia / rusak @gudang, atau hilang (tanpa lokasi) | Terima (via child) |</p>
 <hr />
 <div class="group-divider" id="g16"><span>Database</span></div><h2 id="s16"><span class="sec-no">16</span>Struktur Database</h2>
 <p><strong>Rename v2.0 (16 Nov 2026):</strong> tabel <code>asset_trx_offboarding_karyawan</code>, <code>_item</code>, dan <code>asset_trx_offboarding_relasi</code> kini bernama <code>asset_trx_penarikan_karyawan</code>, <code>_item</code>, dan <code>asset_trx_penarikan_relasi</code>; kolom <code>tgl_offboarding</code>/<code>jam_offboarding</code> menjadi <code>tgl_penarikan</code>/<code>jam_penarikan</code>; kolom kunci <code>id_asset_trx_offboarding_*</code> menjadi <code>id_asset_trx_penarikan_*</code>; nilai log <code>offboarding_karyawan</code> menjadi <code>penarikan_karyawan</code>; rute notifikasi <code>asset_*_detail_offboarding</code> menjadi <code>asset_*_detail_penarikan</code>. Alur Ruangan tidak berubah. Skrip: <code>sql-rename-offboarding-ke-penarikan-karyawan.sql</code> dan migration <code>2026_11_16_000002</code>. Nama index (<code>atok_*</code>, <code>atoki_*</code>, <code>atokr_*</code>) dan tabel marker <code>asset_offboarding_migration_state</code> tidak diganti.</p>
@@ -1236,14 +1236,14 @@ Admin: Terima Penyerahan Asset                                 selesai
 <td>Tetap</td>
 <td><code>penarikan_karyawan</code></td>
 <td>id penarikan</td>
-<td>normal/rusak</td>
+<td>normal/rusak/hilang</td>
 <td>karyawan → gudang</td>
 </tr>
 <tr>
 <td>Pinjaman</td>
 <td><code>pengembalian_karyawan</code></td>
 <td>id header child pengembalian</td>
-<td>normal/rusak</td>
+<td>normal/rusak/hilang</td>
 <td>karyawan → gudang</td>
 </tr>
 </tbody>
@@ -1352,7 +1352,7 @@ DB::transaction (retry 3) → ApiResponse + AssetNotification
 <h3>21.5 Konfirmasi karyawan — <code>confirm</code></h3>
 <p>Karyawan aktif → header miliknya <code>pengajuan</code> → <code>assertCurrentHoldings</code> → semua item diisi → update item → <code>confirmLoanReturnChildren</code> → header <code class="chip chip-done">dikonfirmasi</code> (approval = karyawan) → notifikasi <code>penarikan.dikonfirmasi</code>.</p>
 <h3>21.6 Terima admin — <code>receive</code></h3>
-<p>Admin → header <code class="chip chip-done">dikonfirmasi</code> → <code>assertCurrentHoldings</code> → semua item normal/rusak → <code>resolveItemLocations</code> (lokasi gudang per item, v1.2) → lock asset → per item non-pinjaman: update asset (gudang, <code>id_asset_lokasi_m</code> sesuai pilihan, tersedia/rusak, <code>ket_rusak</code>, <code>tgl_dialokasikan = '0000-00-00'</code>) + log <code>penarikan_karyawan</code> → <code>finalizeLoanReturnChildren</code> (validasi child <code class="chip chip-done">dikonfirmasi</code>, status item cocok, update asset + log <code>pengembalian_karyawan</code>, child <code>selesai</code> + <code>tgl/jam_serah_terima = now</code>) → insert log → header <code>selesai</code> → <code>completeLoanSources</code> (peminjaman asal <code>aktif → selesai</code> bila tak ada asset tersisa) → notifikasi <code>penarikan.diterima</code>.</p>
+<p>Admin → header <code>dikonfirmasi</code> → <code>assertCurrentHoldings</code> → semua item normal/rusak/hilang → <code>resolveLocationsExceptLost</code> (lokasi gudang per item yang tidak hilang; item hilang yang membawa gudang ditolak) → lock asset → per item non-pinjaman: update asset (gudang, <code>id_asset_lokasi_m</code> sesuai pilihan, tersedia/rusak, <code>ket_rusak</code>, <code>tgl_dialokasikan = '0000-00-00'</code>; hilang memakai <code>lostAssetFields</code>) + log <code>penarikan_karyawan</code> → <code>finalizeLoanReturnChildren</code> (validasi child <code>dikonfirmasi</code>, status item cocok, update asset + log <code>pengembalian_karyawan</code>, child <code>selesai</code> + <code>tgl/jam_serah_terima = now</code>) → insert log → header <code>selesai</code> → <code>completeLoanSources</code> (peminjaman asal <code>aktif → selesai</code> bila tak ada asset tersisa) → notifikasi <code>penarikan.diterima</code>.</p>
 <h3>21.7 Query baca</h3>
 <ul>
 <li><strong>Opsi</strong>: karyawan aktif yang memegang asset dan tanpa penarikan aktif.</li>
@@ -1381,13 +1381,13 @@ DB::transaction (retry 3) → ApiResponse + AssetNotification
 <tr>
 <td>status_asset (tetap)</td>
 <td>terpakai</td>
-<td><code class="chip chip-neutral">tersedia</code> (normal) / <code class="chip chip-bad">rusak</code> (rusak)</td>
+<td><code>tersedia</code> (normal) / <code>rusak</code> (rusak) / <code>hilang</code> (hilang)</td>
 <td>Terima</td>
 </tr>
 <tr>
 <td>status_asset (pinjaman)</td>
 <td>dipinjam</td>
-<td><code class="chip chip-neutral">tersedia</code> / <code class="chip chip-bad">rusak</code></td>
+<td><code>tersedia</code> / <code>rusak</code> / <code>hilang</code></td>
 <td>Terima (child)</td>
 </tr>
 <tr>
@@ -1405,7 +1405,7 @@ DB::transaction (retry 3) → ApiResponse + AssetNotification
 <tr>
 <td>ket_rusak</td>
 <td>–</td>
-<td>keterangan karyawan / ''</td>
+<td>keterangan karyawan / ''; tidak diubah bila hilang</td>
 <td>Terima</td>
 </tr>
 <tr>
@@ -1799,12 +1799,12 @@ INSERT notif_data
 </tr>
 <tr>
 <td>items.*.status_item</td>
-<td>required|in:normal,rusak</td>
-<td>Kondisi asset harus normal atau rusak.</td>
+<td>required|in:normal,rusak,hilang</td>
+<td>Kondisi asset harus normal, rusak, atau hilang.</td>
 </tr>
 <tr>
 <td>items.*.ket_rusak</td>
-<td>nullable|max:255|required_if rusak</td>
+<td>nullable|max:255|required_if rusak; diabaikan bila hilang</td>
 <td>Keterangan kerusakan wajib diisi.</td>
 </tr>
 </tbody>
@@ -1964,7 +1964,7 @@ INSERT notif_data
 <p>Pada mode <strong>Semua aset</strong>, form <strong>tidak menampilkan daftar asset</strong>; daftar muncul di detail setelah disimpan. Pada mode <strong>Sebagian aset</strong>, daftar asset yang dibawa dimuat dari <code>aset-dibawa</code> setelah karyawan dipilih: mengganti karyawan mengosongkan pilihan, asset pinjaman tidak ditampilkan, dan saat mengedit draft mode serta pilihan dimuat dari detail. Kartu list dan kartu jadwal di detail menampilkan label jenis ("Semua aset" / "Sebagian aset").</p>
 </aside>
 <h3>26.3 Detail Penarikan Asset</h3>
-<p>Header (nomor, status, jadwal), Catatan, Data Karyawan (Jabatan, Cabang, Departemen), daftar asset dipisah <strong>Penarikan Asset</strong> (asset tetap) dan <strong>Asset yang Dipinjam</strong> (pinjaman). Per asset: pilihan <strong>Normal / Rusak</strong> (+ <strong>Keterangan Kerusakan</strong>) saat karyawan mengonfirmasi, atau tampilan kondisi.</p>
+<p>Header (nomor, status, jadwal), Catatan, Data Karyawan (Jabatan, Cabang, Departemen), daftar asset dipisah <strong>Penarikan Asset</strong> (asset tetap) dan <strong>Asset yang Dipinjam</strong> (pinjaman). Per asset: pilihan <strong>Normal / Rusak</strong> (+ <strong>Keterangan Kerusakan</strong>) <strong>/ Hilang</strong> saat karyawan mengonfirmasi, atau tampilan kondisi.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -2046,7 +2046,7 @@ INSERT notif_data
 <td style="text-align: center;">Ya</td>
 </tr>
 <tr>
-<td>Kondisi Normal/Rusak</td>
+<td>Kondisi Normal/Rusak/Hilang</td>
 <td><code>AssetPenarikanCondition.statusItem</code></td>
 <td><code>items[].status_item</code></td>
 <td>string</td>
@@ -2373,8 +2373,8 @@ INSERT notif_data
 <tr>
 <td>status_item</td>
 <td>wajib per asset</td>
-<td>normal/rusak, semua item</td>
-<td>varchar(30)</td>
+<td>normal/rusak/hilang, semua item</td>
+<td>varchar(30) menurut migration; enum di DB manual (§45.6)</td>
 </tr>
 <tr>
 <td>ket_rusak</td>
@@ -2613,7 +2613,7 @@ INSERT notif_data
 <ol>
 <li>Buka banner <strong>Penarikan Asset</strong> di <strong>Asset Saya</strong> atau menu <strong>Penarikan</strong>.</li>
 <li>Periksa jadwal penyerahan.</li>
-<li>Untuk setiap asset pilih <strong>Normal</strong> atau <strong>Rusak</strong> (isi <strong>Keterangan Kerusakan</strong> bila rusak).</li>
+<li>Untuk setiap asset pilih <strong>Normal</strong>, <strong>Rusak</strong> (isi <strong>Keterangan Kerusakan</strong>), atau <strong>Hilang</strong>.</li>
 <li>Tekan <strong>Konfirmasi Penarikan</strong> → konfirmasi.</li>
 </ol>
 <h3>D. Admin — Ubah Jadwal</h3>
@@ -2623,7 +2623,7 @@ INSERT notif_data
 <li>Terima asset secara fisik sesuai jadwal dan periksa kondisinya.</li>
 <li>Detail → <strong>Terima Penyerahan Asset</strong>.</li>
 <li>Pada dialog <strong>Lokasi Tujuan Asset</strong>, pilih gudang untuk <strong>setiap asset</strong> (default: gudang di cabang karyawan), lalu tekan <strong>Terima Penyerahan Asset</strong>.</li>
-<li>Semua asset kembali ke gudang yang dipilih (Tersedia/Rusak), peminjaman aktif karyawan ikut selesai, status <strong>Selesai</strong>.</li>
+<li>Asset yang ada kembali ke gudang yang dipilih (Tersedia/Rusak), asset hilang dicatat hilang tanpa gudang, peminjaman aktif karyawan ikut selesai, status <strong>Selesai</strong>.</li>
 </ol>
 <hr />
 <h2 id="s37"><span class="sec-no">37</span>Kondisi Button</h2>
@@ -3074,7 +3074,7 @@ INSERT notif_data
 <h3>RISK-003 — Tidak ada pembatalan setelah submit (SEDANG)</h3>
 <p>Hanya draft yang bisa dihapus. Penarikan yang salah karyawan/terlanjur dikirim tidak bisa dibatalkan dan terus mengunci asset.</p>
 <h3>RISK-004 — Kondisi sepenuhnya dari karyawan (SEDANG)</h3>
-<p>Admin tidak dapat mengubah Normal/Rusak saat menerima; satu-satunya jalan adalah ubah jadwal (reset) dan meminta karyawan mengonfirmasi ulang.</p>
+<p>Admin tidak dapat mengubah Normal/Rusak/Hilang saat menerima; satu-satunya jalan adalah ubah jadwal (reset) dan meminta karyawan mengonfirmasi ulang.</p>
 <h3>RISK-005 — Draft mengunci asset (SEDANG)</h3>
 <p><code>activeStatuses()</code> memasukkan <code class="chip chip-draft">draft</code>, sehingga draft yang belum dikirim (dan tidak terlihat karyawan) sudah memblokir Retur, Kerusakan, Upgrade, dan pengembalian pinjaman.</p>
 <h3>RISK-006 — Daftar asset beku setelah submit (SEDANG)</h3>
@@ -4165,6 +4165,54 @@ Authorization: Bearer &lt;access_token_admin&gt;
 </tbody>
 </table></div>
 <hr />
+<h3>45.6 Alur Aset Hilang (v2.1)</h3>
+<p>Karyawan dapat menandai aset <strong>Hilang</strong> saat konfirmasi, di samping Normal dan Rusak. Bagian ini diverifikasi ke kode per 30 November 2026.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Tahap</th><th>Yang terjadi</th></tr></thead>
+<tbody>
+<tr><td>Konfirmasi karyawan</td><td><code>status_item = hilang</code>, <code>ket_rusak = ''</code>. Tidak ada kolom keterangan.</td></tr>
+<tr><td>Terima admin</td><td>Admin tidak memilih gudang untuk aset hilang; mengirim gudang untuk item itu ditolak: "Aset hilang tidak memilih lokasi gudang."</td></tr>
+<tr><td>Semua aset hilang</td><td>Aplikasi menampilkan dialog konfirmasi berisi nama aset, lalu mengirim <code>items: []</code>. Status tetap menjadi <code>selesai</code>.</td></tr>
+<tr><td>Sebagian hilang</td><td>Dialog gudang hanya memuat aset yang ada dan menyebut aset yang akan dicatat hilang.</td></tr>
+</tbody>
+</table></div>
+<p><strong>Perubahan <code>asset_data</code> untuk aset hilang:</strong></p>
+<div class="table-wrap"><table>
+<thead><tr><th>Kolom</th><th>Nilai</th></tr></thead>
+<tbody>
+<tr><td>status_asset</td><td><code>hilang</code></td></tr>
+<tr><td>pemegang_asset</td><td><code>gudang</code></td></tr>
+<tr><td>id_pemegang_asset</td><td><code>''</code> (kolom NOT NULL)</td></tr>
+<tr><td>id_asset_lokasi_m</td><td><code>NULL</code></td></tr>
+<tr><td>tgl_dialokasikan</td><td><code>0000-00-00</code></td></tr>
+<tr><td>ket_hilang</td><td>"Hilang pada transaksi penarikan karyawan no {no_trx}"</td></tr>
+</tbody>
+</table></div>
+<p>Karena <code>pemegang_asset = gudang</code> kini juga dipakai aset hilang, perhitungan stok harus menyaring <code>status_asset</code>.</p>
+<p><strong>Log:</strong> <code>kondisi_akhir = hilang</code>, posisi <code>karyawan → gudang</code>, pemegang kosong.</p>
+<p><strong>Asset pinjaman yang hilang:</strong> item pengembalian turunan menjadi <code>ditolak</code> dengan <code>ket_tolak</code> "Aset hilang", dan peminjaman asal ditutup. Hilang dikenali dari item penarikan (lewat relasi), bukan dari teks keterangan, sehingga aset rusak dengan keterangan serupa tetap dihitung rusak. Daftar pengembalian peminjaman memuat <code>jumlah_hilang</code>, dan <code>jumlah_rusak</code> tidak lagi menghitung aset hilang.</p>
+<p><strong>Prasyarat database (belum dijalankan).</strong> Jalankan berurutan sebelum kode API dipakai, lalu rilis API dan mobile bersamaan:</p>
+<ol>
+<li><code>sql-alk-rgn03-relokasi-item-hilang.sql</code> (menambah <code>asset_data.ket_hilang</code>).</li>
+<li><code>sql-alk-penarikan-item-hilang.sql</code> (menambah <code>hilang</code> pada enum item bila kolomnya enum).</li>
+</ol>
+<p>Kolom <code>asset_data.status_asset</code> harus sudah memuat <code>hilang</code>.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ID</th><th>Skenario uji</th><th>Hasil yang diharapkan</th></tr></thead>
+<tbody>
+<tr><td>TC-38</td><td>Terima aset hilang tanpa gudang</td><td>Selesai; <code>asset_data</code> sesuai tabel di atas</td></tr>
+<tr><td>TC-39</td><td>Pinjaman hilang</td><td>Item turunan <code>ditolak</code>, peminjaman asal ditutup</td></tr>
+<tr><td>TC-40</td><td>Rusak berketerangan "Aset hilang"</td><td>Tetap dihitung rusak</td></tr>
+<tr><td>TC-41</td><td>Semua aset hilang lewat controller</td><td>Konfirmasi dan terima berhasil</td></tr>
+</tbody>
+</table></div>
+<p><strong>Sisa risiko:</strong></p>
+<ul>
+<li>Notifikasi <code>penarikan.diterima</code> tidak menyebut aset hilang, termasuk saat semuanya hilang.</li>
+<li>Belum ada alur untuk aset yang ditemukan kembali.</li>
+<li>Diuji dengan SQLite saja; MariaDB, server, dan perangkat belum diuji.</li>
+</ul>
+
 <h2 id="s46"><span class="sec-no">46</span>Ringkasan Database Impact</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -4279,6 +4327,8 @@ Authorization: Bearer &lt;access_token_admin&gt;
 </tr>
 </thead>
 <tbody>
+<tr><td>2.1</td><td>2026-11-30</td><td>Kondisi ketiga <strong>Hilang</strong> pada konfirmasi karyawan: tanpa keterangan dan tanpa gudang, <code>asset_data</code> menjadi hilang dengan <code>ket_hilang</code>, pinjaman hilang ditutup, field <code>jumlah_hilang</code>, TC-38..41, §45.6. SQL belum dijalankan.</td></tr>
+
 <tr>
 <td>2.0</td>
 <td>2026-11-16</td>

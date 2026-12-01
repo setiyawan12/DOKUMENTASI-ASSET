@@ -198,7 +198,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
         <dl>
           <dt>Kode</dt><dd>ALK-RGN02</dd>
           <dt>Modul</dt><dd>Asset Management</dd>
-          <dt>Versi</dt><dd>1.0 · 19 Nov 2026</dd>
+          <dt>Versi</dt><dd>1.1 · 30 Nov 2026</dd>
           <dt>Stack</dt><dd>Lumen 10 · Flutter</dd>
           <dt>API</dt><dd>13 endpoint</dd>
         </dl>
@@ -217,8 +217,8 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
         <h3>Ringkasan dalam 1 menit</h3>
         <p class="sub">Meniru Penarikan Karyawan (KRY02) tetapi targetnya <strong>ruangan</strong>, <strong>tanpa peminjaman</strong>, dan yang mengonfirmasi adalah <strong>PIC Ruangan</strong>.</p>
         <div class="three">
-          <div class="fact"><b>Siapa</b><p><strong>Admin Asset</strong> membuat, menjadwalkan, menerima, dan membatalkan. <strong>PIC Ruangan</strong> mengisi kondisi Normal / Rusak tiap aset.</p></div>
-          <div class="fact"><b>Kondisi dua tahap</b><p><code>kondisi_item</code> = snapshot otomatis (informasi). <code>konfirmasi_item</code> = keputusan PIC, <strong>inilah yang menentukan</strong> status aset di gudang.</p></div>
+          <div class="fact"><b>Siapa</b><p><strong>Admin Asset</strong> membuat, menjadwalkan, menerima, dan membatalkan. <strong>PIC Ruangan</strong> mengisi kondisi Normal / Rusak / Hilang tiap aset; Admin memeriksa ulang saat menerima.</p></div>
+          <div class="fact"><b>Dua checklist</b><p><code>kondisi_item</code> = penilaian PIC. <code>konfirmasi_item</code> = cek Admin saat Terima, <strong>inilah yang menentukan</strong> status aset.</p></div>
           <div class="fact"><b>Batal admin</b><p>Dari <strong>pengajuan</strong> atau <strong>dikonfirmasi</strong> dengan alasan wajib. Aset tidak berpindah, kunci dilepas, PIC diberi tahu.</p></div>
         </div>
       </div>
@@ -229,8 +229,8 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
         <div class="flow">
           <div class="step"><span class="badge b-draft">Draft</span><span class="who">Admin: Simpan Draft</span><p>Ruangan, jenis (semua / sebagian), jadwal opsional. Item aset sudah dibuat.</p><span class="db">aset tidak berubah · terkunci</span></div>
           <div class="step"><span class="badge b-wait">Menunggu Diterima</span><span class="who">Admin: Kirim ke PIC</span><p>Jadwal penyerahan wajib. Ruangan harus punya PIC aktif.</p><span class="db">pengajuan · notif semua PIC</span></div>
-          <div class="step"><span class="badge b-draft">Dikonfirmasi PIC</span><span class="who">PIC: Konfirmasi Kondisi Aset</span><p>Normal / Rusak (+ keterangan) untuk setiap aset.</p><span class="db">dikonfirmasi · notif semua admin</span></div>
-          <div class="step"><span class="badge b-done">Selesai</span><span class="who">Admin: Terima Penyerahan Aset</span><p>Aset pindah ke gudang pilihan admin per aset.</p><span class="db">tersedia / rusak @gudang · asset_trx_log</span></div>
+          <div class="step"><span class="badge b-draft">Dikonfirmasi PIC</span><span class="who">PIC: Konfirmasi Kondisi Aset</span><p>Normal / Rusak (+ keterangan) / Hilang untuk setiap aset.</p><span class="db">dikonfirmasi · notif semua admin</span></div>
+          <div class="step"><span class="badge b-done">Selesai</span><span class="who">Admin: Terima Penyerahan Aset</span><p>Admin menandai tiap aset; yang ada pindah ke gudang pilihan, yang hilang dicatat hilang.</p><span class="db">tersedia / rusak @gudang, atau hilang · asset_trx_log</span></div>
         </div>
         <div class="loop"><span class="badge b-wait">Ubah Jadwal</span><span>Admin dapat mengubah jadwal saat <strong>pengajuan</strong> atau <strong>dikonfirmasi</strong>; status kembali ke pengajuan dan PIC mengonfirmasi ulang.</span></div>
         <div class="loop"><span class="badge b-bad">Dibatalkan</span><span>Admin dapat <strong>membatalkan</strong> pengajuan atau dikonfirmasi; status akhir, tampil di tab Selesai.</span></div>
@@ -257,7 +257,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
           <li><span class="sev sev-h">TINGGI</span><span>Penarikan lama berstatus <strong>dikonfirmasi</strong> macet bila <code>status_item</code>/<code>ket_rusak</code> tidak dipindah ke kolom baru. <a href="#s41">RISK-002</a></span></li>
           <li><span class="sev sev-m">SEDANG</span><span>Semua test memakai <strong>SQLite/fake</strong>; MariaDB asli belum teruji. <a href="#s41">RISK-003</a></span></li>
           <li><span class="sev sev-m">SEDANG</span><span>Nilai <code>jenis_log = penarikan_ruangan</code> dan lebar kolom <code>notif_data.ket_notif*</code> harus dicek di DB. <a href="#s41">RISK-005</a></span></li>
-          <li><span class="sev sev-m">SEDANG</span><span>Kondisi sepenuhnya dari PIC (admin tidak bisa koreksi) dan draft ikut mengunci aset. <a href="#s41">RISK-004/007</a></span></li>
+          <li><span class="sev sev-m">SEDANG</span><span>Draft ikut mengunci aset. <a href="#s41">RISK-007</a></span></li>
         </ul>
       </div>
     </section>
@@ -309,11 +309,11 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>Versi Dokumen</td>
-<td>1.0</td>
+<td>1.1</td>
 </tr>
 <tr>
 <td>Tanggal Dokumentasi</td>
-<td>2026-11-19</td>
+<td>2026-11-30</td>
 </tr>
 <tr>
 <td>Dokumen terkait</td>
@@ -380,7 +380,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>Kondisi aset</td>
-<td><strong>Dua tahap</strong>: <code>kondisi_item</code> (snapshot otomatis dari <code>asset_data.kondisi_awal</code>) lalu <code>konfirmasi_item</code> (diisi PIC: normal/rusak)</td>
+<td><strong>Dua checklist</strong>: <code>kondisi_item</code> (diisi PIC) lalu <code>konfirmasi_item</code> (diisi admin saat Terima), masing-masing normal/rusak/hilang</td>
 </tr>
 <tr>
 <td>Penyelesaian</td>
@@ -401,12 +401,12 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
    └─ Kirim ke PIC                                  pengajuan  ·  notif semua PIC ruangan
       │   (ruangan wajib punya minimal satu PIC aktif)
       ▼  (Admin dapat Ubah Jadwal -&gt; kembali ke pengajuan;  Admin dapat Batalkan -&gt; dibatalkan)
-PIC Ruangan: tiap aset diberi Normal / Rusak (+ keterangan bila rusak) -&gt; Konfirmasi Kondisi Aset
+PIC Ruangan: tiap aset diberi Normal / Rusak (+ keterangan bila rusak) / Hilang -&gt; Konfirmasi Kondisi Aset
                                                 dikonfirmasi  ·  notif semua admin
       │
       ▼  (Admin dapat Ubah Jadwal -&gt; pengajuan;  Admin dapat Batalkan -&gt; dibatalkan)
 Admin: Terima Penyerahan Aset + pilih gudang per aset
-                                                selesai  ·  aset -&gt; gudang (tersedia / rusak) + asset_trx_log  ·  notif semua PIC
+                                                selesai  ·  aset -&gt; gudang (tersedia / rusak) atau hilang + asset_trx_log  ·  notif semua PIC
 </code></pre></div>
 
 <hr />
@@ -417,7 +417,7 @@ Admin: Terima Penyerahan Aset + pilih gudang per aset
 <ul>
 <li><strong>Dimulai admin.</strong> Jenis <code>semua</code> mencakup seluruh aset yang dipegang ruangan (<code>pemegang_asset = ruangan</code>), jenis <code>sebagian</code> hanya aset yang dicentang admin.</li>
 <li>Dapat disimpan sebagai <strong>Draft</strong> (jadwal opsional). Draft tidak terlihat PIC, tetapi <strong>sudah mengunci</strong> aset dari flow ruangan lain.</li>
-<li><strong>Dua tahap kondisi.</strong> Saat item dibuat, sistem mencatat <code>kondisi_item</code> dari <code>asset_data.kondisi_awal</code> (hanya <strong>informasi</strong>). PIC lalu mengisi <code>konfirmasi_item</code> (normal/rusak) — <strong>hasil konfirmasi PIC-lah</strong> yang menentukan status aset di gudang.</li>
+<li><strong>Dua checklist kondisi.</strong> PIC mengisi <code>kondisi_item</code> saat konfirmasi; admin memeriksa ulang dan mengisi <code>konfirmasi_item</code> saat Terima. <strong>Hasil admin-lah</strong> yang menentukan status aset.</li>
 <li><strong>Admin dapat membatalkan</strong> transaksi <code>pengajuan</code> atau <code>dikonfirmasi</code> dengan alasan wajib; aset tidak berpindah dan kunci dilepas. Fitur batal ini <strong>tidak ada</strong> pada penarikan karyawan.</li>
 <li>Nomor transaksi <code>RGN02-YYYYMMNNN</code>. Posisi di seri dokumen: tahap <strong>"Asset keluar dari ruangan"</strong> (ruangan → gudang), berdampingan dengan Retur Ruangan (ALK-RGN06).</li>
 </ul>
@@ -597,15 +597,15 @@ Admin: Terima Penyerahan Aset + pilih gudang per aset
 </tr>
 <tr>
 <td><code>kondisi_item</code></td>
-<td>Tahap 1: snapshot <code>asset_data.kondisi_awal</code> saat item dibuat (<code class="chip chip-done">normal</code> / <code class="chip chip-bad">rusak</code>; kosong atau tak dikenal → <code class="chip chip-wait">belum_dicek</code>). <strong>Informasi saja</strong></td>
+<td>Checklist PIC (<code>normal</code> / <code>rusak</code> / <code>hilang</code>); <code>belum_dicek</code> sebelum konfirmasi</td>
 </tr>
 <tr>
 <td><code>konfirmasi_item</code></td>
-<td>Tahap 2: diisi PIC (<code class="chip chip-done">normal</code> / <code class="chip chip-bad">rusak</code>); default <code class="chip chip-wait">belum_dicek</code></td>
+<td>Checklist admin saat Terima (<code>normal</code> / <code>rusak</code> / <code>hilang</code>); <code>belum_dicek</code> sebelumnya</td>
 </tr>
 <tr>
 <td><code>ket_konfirmasi_item</code></td>
-<td>Keterangan PIC; <strong>wajib bila rusak</strong>, <code>''</code> bila normal</td>
+<td>Keterangan admin; <strong>wajib bila rusak</strong>, <code>''</code> selain itu. Keterangan PIC ada di <code>ket_kondisi_item</code></td>
 </tr>
 <tr>
 <td>Batal admin</td>
@@ -636,8 +636,8 @@ Admin: Terima Penyerahan Aset + pilih gudang per aset
 <li>Ruangan tanpa aset → "Ruangan tidak memiliki aset yang sedang dipegang."</li>
 <li><code>options</code> mengembalikan <code>bisa_penarikan_semua</code> (tanpa penarikan aktif dan ruangan punya aset) dan <code>bisa_penarikan_sebagian</code> (ada aset bebas dan tidak ada penarikan <code>semua</code> aktif); ruangan yang keduanya <code>false</code> tidak dimasukkan.</li>
 </ul>
-<h3>BR-005 — Item = aset yang ditarik, dengan snapshot kondisi</h3>
-<p><code>roomAssets</code>: semua <code>asset_data</code> dengan <code>pemegang_asset = ruangan</code> dan <code>id_asset_lokasi_m</code> ruangan itu (<code>FOR UPDATE</code>, <strong>tanpa filter <code>status_asset</code></strong>). Jenis <code>semua</code>: item = seluruh aset itu. Jenis <code>sebagian</code>: item = aset terpilih. Tiap item menyimpan <code>nama_asset</code>, <code>deskripsi_asset</code>, <code>kategori_asset</code>, <code>kondisi_item</code> (snapshot, BR-014), <code>konfirmasi_item = belum_dicek</code>, <code>ket_konfirmasi_item = ''</code>. Tidak ada kolom <code>jenis_transaksi</code> / sumber transaksi (beda dengan KRY02).</p>
+<h3>BR-005 — Item = aset yang ditarik, dengan checklist kosong</h3>
+<p><code>roomAssets</code>: semua <code>asset_data</code> dengan <code>pemegang_asset = ruangan</code> dan <code>id_asset_lokasi_m</code> ruangan itu (<code>FOR UPDATE</code>, <strong>tanpa filter <code>status_asset</code></strong>). Jenis <code>semua</code>: item = seluruh aset itu. Jenis <code>sebagian</code>: item = aset terpilih. Tiap item menyimpan <code>nama_asset</code>, <code>deskripsi_asset</code>, <code>kategori_asset</code>, <code>kondisi_item = belum_dicek</code>, <code>konfirmasi_item = belum_dicek</code>, kedua keterangan <code>''</code>. Tidak ada kolom <code>jenis_transaksi</code> / sumber transaksi (beda dengan KRY02).</p>
 <h3>BR-006 — Aset tidak boleh sedang diproses flow ruangan lain (<code>assertNoCrossFlow</code>)</h3>
 <p>Dicek di <strong>buat</strong> (<code>store</code>), <strong>ubah draft</strong> (<code>updateDraft</code>), serta <strong>konfirmasi</strong> dan <strong>terima</strong> (lewat <code>assertCurrentHoldings</code>, sehingga flow yang dimulai <strong>setelah</strong> pengajuan menahan konfirmasi dan penerimaan). Urutan dan pesan:
 1. Retur ruangan aktif → "Satu atau beberapa aset sedang diproses pada retur ruangan."
@@ -653,32 +653,32 @@ Admin: Terima Penyerahan Aset + pilih gudang per aset
 <h3>BR-009 — Draft: hanya draft yang bisa diubah/dihapus</h3>
 <p>→ "Hanya penarikan berstatus draft yang dapat diubah." / "…dihapus." Saat draft diubah, <strong>seluruh item dihapus dan dibangun ulang</strong> (aset dan <code>kondisi_item</code> diambil ulang dari kondisi saat itu), PIC snapshot diperbarui, dan ruangan boleh diganti. Draft yang dikirim (<code>is_draft = false</code>) menjadi <code>pengajuan</code> dan memicu notifikasi.</p>
 <h3>BR-010 — Ubah jadwal mengembalikan status ke pengajuan</h3>
-<p>Status <code>pengajuan</code> atau <code>dikonfirmasi</code> → update jadwal, <code>status_approval = pengajuan</code>, <code>user_approval = ''</code>, <code>tgl_approval = NULL</code>. <strong>Item (<code>konfirmasi_item</code>, <code>ket_konfirmasi_item</code>) tidak direset</strong> (mengikuti KRY02); PIC mengonfirmasi ulang dan menimpa nilai lama. Status lain → "Jadwal penarikan sudah tidak dapat diubah."</p>
+<p>Status <code>pengajuan</code> atau <code>dikonfirmasi</code> → update jadwal, <code>status_approval = pengajuan</code>, <code>user_approval = ''</code>, <code>tgl_approval = NULL</code>. <strong>Checklist item tidak direset</strong> (mengikuti KRY02); PIC mengonfirmasi ulang dan menimpa nilai lama. Status lain → "Jadwal penarikan sudah tidak dapat diubah."</p>
 <h3>BR-011 — Konfirmasi PIC</h3>
 <ul>
 <li>Header harus berstatus <code>pengajuan</code> dan milik ruangan PIC → "Penarikan tidak menunggu konfirmasi."</li>
 <li>Seluruh item wajib diisi tepat sekali → "Seluruh kondisi aset penarikan wajib diisi."</li>
-<li>Nilai hanya <code>normal</code> / <code>rusak</code> → "Kondisi aset harus normal atau rusak." (<code>belum_dicek</code> ditolak).</li>
-<li><code>rusak</code> wajib keterangan tidak kosong (spasi saja ditolak) → "Keterangan kerusakan aset wajib diisi."; maksimal 255 karakter → "Keterangan kerusakan aset maksimal 255 karakter." <code>normal</code> menyimpan <code>ket_konfirmasi_item = ''</code> meski keterangan dikirim.</li>
+<li>Nilai <code>kondisi_item</code> hanya <code>normal</code> / <code>rusak</code> / <code>hilang</code> → "Kondisi aset harus normal, rusak, atau hilang." (<code>belum_dicek</code> ditolak).</li>
+<li><code>rusak</code> wajib keterangan tidak kosong (spasi saja ditolak) → "Keterangan kerusakan aset wajib diisi."; maksimal 255 karakter → "Keterangan kerusakan aset maksimal 255 karakter." <code>normal</code> dan <code>hilang</code> menyimpan <code>ket_kondisi_item = ''</code>.</li>
 <li>Header → <code>dikonfirmasi</code>, <code>user_approval</code>/<code>tgl_approval</code> = PIC pengonfirmasi, dan <strong>snapshot PIC header diganti</strong> PIC itu.</li>
-<li>Nama field lama (<code>status_item</code>, <code>ket_rusak</code>) tidak diterima lagi (422).</li>
+<li>Field yang dikirim PIC: <code>items[].kondisi_item</code> dan <code>items[].ket_kondisi_item</code>.</li>
 </ul>
 <h3>BR-012 — Pencocokan daftar aset saat konfirmasi dan terima (<code>assertCurrentHoldings</code>)</h3>
 <p>Jenis <code>semua</code>: daftar item harus <strong>sama persis</strong> dengan aset yang dipegang ruangan sekarang. Jenis <code>sebagian</code>: item harus tidak kosong dan merupakan <strong>subset</strong> aset yang masih dipegang ruangan (aset lain boleh bertambah). Pelanggaran → "Daftar aset yang dipegang ruangan sudah berubah." Sesudah itu <code>assertNoCrossFlow</code> dijalankan atas aset item (BR-006).</p>
 <h3>BR-013 — Penerimaan admin</h3>
 <ul>
 <li>Status harus <code>dikonfirmasi</code> → "Penarikan belum dikonfirmasi PIC ruangan."</li>
-<li>Setiap item harus <code>konfirmasi_item</code> ∈ {<code>normal</code>, <code>rusak</code>} → "Kondisi aset belum dikonfirmasi PIC ruangan."</li>
-<li>Body <code>items[]</code> wajib memuat <strong>setiap</strong> item tepat satu kali dengan <code>id_asset_lokasi_m</code> bertipe <code>gudang</code> pada company yang sama → "Lokasi gudang tujuan setiap aset wajib dipilih." / "Lokasi gudang tujuan tidak valid." / "Lokasi gudang tujuan aset tidak sesuai."</li>
+<li>Setiap item harus sudah punya <code>kondisi_item</code> dari PIC → "Kondisi aset belum dikonfirmasi PIC ruangan." Admin wajib mengisi <code>konfirmasi_item</code> (<code>normal</code>/<code>rusak</code>/<code>hilang</code>) tiap item; rusak wajib <code>ket_konfirmasi_item</code>.</li>
+<li>Body <code>items[]</code> memuat setiap item dengan <code>konfirmasi_item</code>. Item yang tidak hilang wajib <code>id_asset_lokasi_m</code> bertipe <code>gudang</code> pada company yang sama → "Lokasi gudang tujuan wajib dipilih." / "Lokasi gudang tujuan tidak valid."; item hilang yang membawa gudang ditolak → "Aset hilang tidak memilih lokasi gudang."</li>
 <li>Aset harus masih <code>pemegang_asset = ruangan</code> di ruangan transaksi → "Aset tidak lagi dipegang ruangan terkait."; aset tidak ditemukan → "Satu atau beberapa aset penarikan tidak ditemukan."</li>
 <li>Header → <code>selesai</code>; <code>user_update</code>/<code>tgl_update</code> = admin (tidak ada kolom approval khusus penerimaan).</li>
 </ul>
-<h3>BR-014 — Efek ke <code>asset_data</code> mengikuti <code>konfirmasi_item</code></h3>
-<p><code>rusak</code> → <code>status_asset = rusak</code>, <code>ket_rusak = ket_konfirmasi_item</code>; <code>normal</code> → <code>status_asset = tersedia</code>, <code>ket_rusak = ''</code>. Selalu: <code>pemegang_asset = gudang</code>, <code>id_pemegang_asset = ''</code>, <code>tgl_dialokasikan = '0000-00-00'</code>, <code>id_asset_lokasi_m</code> = gudang pilihan, <code>tgl_update</code>/<code>user_update</code>. <code>kondisi_item</code> <strong>tidak</strong> dipakai untuk status aset. Log <code>asset_trx_log</code>: <code>jenis_log = penarikan_ruangan</code>, <code>nama_tabel_transaksi = asset_trx_penarikan_ruangan</code>, <code>posisi_awal = ruangan</code>, <code>posisi_akhir = gudang</code>, <code>kondisi_awal</code> = <code>kondisi_item</code> (bila kosong → <code>asset_data.kondisi_awal</code>), <code>kondisi_akhir</code> = <code>konfirmasi_item</code>.</p>
+<h3>BR-014 — Efek ke <code>asset_data</code> mengikuti <code>konfirmasi_item</code> (admin)</h3>
+<p><code>rusak</code> → <code>status_asset = rusak</code>, <code>ket_rusak = ket_konfirmasi_item</code>; <code>normal</code> → <code>status_asset = tersedia</code>, <code>ket_rusak = ''</code>; keduanya <code>pemegang_asset = gudang</code>, <code>id_pemegang_asset = ''</code>, <code>tgl_dialokasikan = '0000-00-00'</code>, <code>id_asset_lokasi_m</code> = gudang pilihan. <code>hilang</code> → lihat §45.6. Log <code>asset_trx_log</code>: <code>jenis_log = penarikan_ruangan</code>, <code>nama_tabel_transaksi = asset_trx_penarikan_ruangan</code>, <code>posisi_awal = ruangan</code>, <code>posisi_akhir = gudang</code>, <code>kondisi_awal</code> = <code>kondisi_item</code> (PIC), <code>kondisi_akhir</code> = <code>konfirmasi_item</code> (admin).</p>
 <h3>BR-015 — Batal admin</h3>
 <p>Hanya <code>pengajuan</code> / <code>dikonfirmasi</code> → "Penarikan tidak dapat dibatalkan." untuk status lain (draft, selesai, dibatalkan, id tak ada). Alasan <code>ket_batal</code> wajib (spasi saja ditolak) → "Alasan pembatalan wajib diisi.", maksimal 255 → "Alasan pembatalan maksimal 255 karakter." Hanya <code>status_approval</code>, <code>ket_batal</code>, <code>tgl_update</code>, <code>user_update</code> yang berubah: item, <code>asset_data</code>, log, dan jejak konfirmasi (<code>tgl_approval</code>/<code>user_approval</code>) <strong>tidak tersentuh</strong>; aset tidak berpindah. Status <code>dibatalkan</code> bukan aktif sehingga kunci aset lepas dan penarikan baru dapat dibuat. Tab = <code>selesai</code>. Notifikasi ke semua PIC aktif ruangan.</p>
 <h3>BR-016 — Guard skema</h3>
-<p><code>assertItemSchema</code> (awal setiap jalur tulis yang menyentuh item: <code>store</code>, <code>updateDraft</code>, <code>confirm</code>, <code>receive</code>): bila kolom <code>kondisi_item</code>, <code>konfirmasi_item</code>, atau <code>ket_konfirmasi_item</code> belum ada → <code>InvalidArgumentException</code> "Skema item penarikan ruangan belum diperbarui (kolom kondisi_item, konfirmasi_item, ket_konfirmasi_item). Jalankan SQL perubahan kondisi item penarikan ruangan terlebih dahulu." (controller → <code>BUSINESS_RULE_VIOLATION</code> 422, bukan 500; tidak ada penulisan sebagian). Guard <code>cancel()</code>: kolom <code>ket_batal</code> harus ada <strong>dan</strong> enum <code>status_approval</code> memuat <code>'dibatalkan'</code> (dicek lewat <code>SHOW COLUMNS</code> di MySQL/MariaDB; di driver lain dianggap aman) → "Fitur pembatalan belum aktif: skema database belum diperbarui (sql-rgn02-penarikan-ruangan-batal.sql)." Jalur <strong>baca</strong> tetap bekerja pada skema lama (nilai kosong). <code>deleteDraft</code> dan <code>schedule</code> tidak memakai guard.</p>
+<p><code>assertItemSchema</code> (awal setiap jalur tulis yang menyentuh item: <code>store</code>, <code>updateDraft</code>, <code>confirm</code>, <code>receive</code>): bila kolom <code>kondisi_item</code>, <code>ket_kondisi_item</code>, <code>konfirmasi_item</code>, atau <code>ket_konfirmasi_item</code> belum ada → <code>InvalidArgumentException</code> "Skema item penarikan ruangan belum diperbarui (kolom kondisi_item, ket_kondisi_item, konfirmasi_item, ket_konfirmasi_item). Jalankan SQL perubahan kondisi item penarikan ruangan terlebih dahulu." (controller → <code>BUSINESS_RULE_VIOLATION</code> 422, bukan 500; tidak ada penulisan sebagian). Guard <code>cancel()</code>: kolom <code>ket_batal</code> harus ada <strong>dan</strong> enum <code>status_approval</code> memuat <code>'dibatalkan'</code> (dicek lewat <code>SHOW COLUMNS</code> di MySQL/MariaDB; di driver lain dianggap aman) → "Fitur pembatalan belum aktif: skema database belum diperbarui (sql-rgn02-penarikan-ruangan-batal.sql)." Jalur <strong>baca</strong> tetap bekerja pada skema lama (nilai kosong). <code>deleteDraft</code> dan <code>schedule</code> tidak memakai guard.</p>
 <h3>BR-017 — Transaksi, lock, dan penomoran</h3>
 <p>Semua tulis di <code>DB::transaction</code> (retry 3) dengan <code>lockCompany</code> (mutex <code>master_company</code>). Header dan item: <code>id_company + YYYYMM + 3 digit</code>; <code>no_trx = RGN02-YYYYMMNNN</code> (unik per company); log 5 digit. Kapasitas 3 digit/bulan/company: item memakan satu nomor per aset (<code>ensureSequenceCapacity</code>).</p>
 <h3>BR-018 — Status tak dikenal dibaca sebagai <code>dibatalkan</code></h3>
@@ -698,7 +698,7 @@ Admin: Terima Penyerahan Aset + pilih gudang per aset
 2. (Opsional) Admin: Ubah Jadwal Penyerahan [kembali ke pengajuan · notif PIC]
    (Opsional) Admin: Batalkan Penarikan      [dibatalkan · alasan wajib · notif PIC]
 3. PIC Ruangan: kartu &quot;Konfirmasi Penarikan Aset&quot; di beranda / menu Penarikan -&gt; tab Ruangan -&gt; Detail
-   -&gt; tiap aset: lihat &quot;Kondisi Tercatat&quot;, pilih Normal / Rusak (+ Keterangan kondisi rusak)
+   -&gt; tiap aset: pilih Normal / Rusak (+ Keterangan kondisi rusak) / Hilang
    -&gt; Konfirmasi Kondisi Aset              [dikonfirmasi · notif semua admin]
 4. Serah terima fisik sesuai jadwal
 5. Admin: Detail -&gt; Terima Penyerahan Aset -&gt; dialog gudang per aset (Gudang yang Sama / Gudang Berbeda)
@@ -719,7 +719,7 @@ Admin: Terima Penyerahan Aset + pilih gudang per aset
 <h3>11.2 PIC Ruangan</h3>
 <ol>
 <li>Beranda Aset: kartu <strong>Konfirmasi Penarikan Aset</strong> pada "Perlu tindakan Anda" (hanya penarikan berstatus <code>pengajuan</code> ruangannya), atau menu <strong>Penarikan</strong> → tab <strong>Ruangan</strong>.</li>
-<li>Detail → untuk setiap aset pilih <strong>Normal</strong> atau <strong>Rusak</strong> (isi <strong>Keterangan kondisi rusak</strong> bila rusak) → <strong>Konfirmasi Kondisi Aset</strong>.</li>
+<li>Detail → untuk setiap aset pilih <strong>Normal</strong>, <strong>Rusak</strong> (isi <strong>Keterangan kondisi rusak</strong>), atau <strong>Hilang</strong> → <strong>Konfirmasi Kondisi Aset</strong>.</li>
 <li>Setelah dibatalkan admin, PIC dapat melihat alasan di detail dan di tab <strong>Selesai</strong> (hanya baca).</li>
 </ol>
 <h3>11.3 Approver</h3>
@@ -741,15 +741,17 @@ Admin: Terima Penyerahan Aset + pilih gudang per aset
     D --&gt;|OK| E[pengajuan, notif semua PIC aktif]
     E --&gt;|Admin ubah jadwal| E
     E --&gt;|Admin batalkan + alasan| Y[dibatalkan, notif PIC]
-    E --&gt; F[PIC isi Normal atau Rusak per aset]
+    E --&gt; F[PIC isi Normal, Rusak, atau Hilang per aset]
     F --&gt; G[dikonfirmasi, snapshot PIC diganti, notif admin]
     G --&gt;|Admin ubah jadwal| E
     G --&gt;|Admin batalkan + alasan| Y
-    G --&gt; H[Admin Terima + gudang per aset]
-    H --&gt; I{Per aset sesuai konfirmasi PIC}
+    G --&gt; H[Admin cek ulang tiap aset, pilih gudang untuk yang tidak hilang, Terima]
+    H --&gt; I{Per aset sesuai cek Admin}
     I --&gt;|normal| J[tersedia di gudang pilihan]
-    I --&gt;|rusak| K[rusak di gudang pilihan, ket_rusak dari PIC]
+    I --&gt;|rusak| K[rusak di gudang pilihan, ket_rusak dari Admin]
+    I --&gt;|hilang| M[hilang, tanpa lokasi, ket_hilang terisi]
     J --&gt; L[selesai, log penarikan_ruangan, notif PIC]
+    M --&gt; L
     K --&gt; L</pre></div>
 
 <hr />
@@ -771,20 +773,20 @@ Admin: Terima Penyerahan Aset + pilih gudang per aset
     CA-&gt;&gt;O: store()
     O-&gt;&gt;DB: guard skema, lock company, cek admin, ruangan aktif, PIC aktif
     O-&gt;&gt;DB: ambil aset ruangan FOR UPDATE, cek tumpang tindih, cek 5 flow ruangan
-    O-&gt;&gt;DB: INSERT header pengajuan + item (kondisi_item snapshot, konfirmasi belum_dicek)
+    O-&gt;&gt;DB: INSERT header pengajuan + item (kondisi_item dan konfirmasi_item belum_dicek)
     CA-&gt;&gt;N: penarikan_ruangan.diajukan (semua PIC aktif)
     P-&gt;&gt;M: Isi kondisi tiap aset, Konfirmasi Kondisi Aset
     M-&gt;&gt;CP: POST /asset/karyawan/pic-ruangan/penarikan/{id}/konfirmasi
     CP-&gt;&gt;O: confirm()
     O-&gt;&gt;DB: header milik ruangan PIC + status pengajuan, cek daftar aset dan flow lain
-    O-&gt;&gt;DB: UPDATE item konfirmasi_item dan ket_konfirmasi_item
+    O-&gt;&gt;DB: UPDATE item kondisi_item dan ket_kondisi_item
     O-&gt;&gt;DB: UPDATE header dikonfirmasi, snapshot PIC = pengonfirmasi
     CP-&gt;&gt;N: penarikan_ruangan.dikonfirmasi (semua admin)
-    A-&gt;&gt;M: Terima Penyerahan Aset + gudang per aset
+    A-&gt;&gt;M: Cek ulang tiap aset, pilih gudang, Terima
     M-&gt;&gt;CA: POST /asset/penarikan-ruangan/{id}/terima
     CA-&gt;&gt;O: receive()
-    O-&gt;&gt;DB: validasi gudang per item, UPDATE asset_data ke gudang
-    O-&gt;&gt;DB: INSERT asset_trx_log, UPDATE item tujuan, header selesai
+    O-&gt;&gt;DB: validasi cek Admin dan gudang, UPDATE asset_data (gudang atau hilang)
+    O-&gt;&gt;DB: INSERT asset_trx_log, UPDATE konfirmasi_item dan gudang tujuan, header selesai
     CA-&gt;&gt;N: penarikan_ruangan.diterima (semua PIC aktif)</pre></div>
 
 <hr />
@@ -846,7 +848,7 @@ Admin: Terima Penyerahan Aset + pilih gudang per aset
 </tr>
 </tbody>
 </table></div>
-<p>Status item (<code>konfirmasi_item</code>): <code>belum_dicek</code> → <code>normal</code> / <code>rusak</code>. Snapshot <code>kondisi_item</code>: <code>normal</code> / <code>rusak</code> / <code>belum_dicek</code> (tidak berubah setelah dibuat, kecuali draft diubah).</p>
+<p>Status item: <code>kondisi_item</code> (PIC) dan <code>konfirmasi_item</code> (admin) sama-sama <code>belum_dicek</code> saat item dibuat, lalu <code>normal</code> / <code>rusak</code> / <code>hilang</code>.</p>
 
 <hr />
 
@@ -924,7 +926,7 @@ Admin: Terima Penyerahan Aset + pilih gudang per aset
 | Aset | Dari | Ke | Trigger |
 |---|---|---|---|
 | Aset ruangan (<code>terpakai</code> / status lain @ruangan) | – | tidak berubah | Draft, kirim, jadwal, konfirmasi, <strong>batal</strong> |
-| Aset ruangan | @ruangan | <code>tersedia</code> (normal) / <code>rusak</code> (rusak) @gudang | Terima |</p>
+| Aset ruangan | @ruangan | <code>tersedia</code> / <code>rusak</code> @gudang, atau <code>hilang</code> tanpa lokasi (hasil cek admin) | Terima |</p>
 
 <hr />
 
@@ -1105,6 +1107,7 @@ Admin: Terima Penyerahan Aset + pilih gudang per aset
         varchar id_asset_trx_penarikan_ruangan FK
         varchar id_asset_data FK
         enum kondisi_item
+        varchar ket_kondisi_item
         enum konfirmasi_item
         varchar ket_konfirmasi_item
         varchar id_asset_lokasi_m_tujuan FK
@@ -1341,24 +1344,24 @@ Admin: Terima Penyerahan Aset + pilih gudang per aset
 </tr>
 <tr>
 <td>kondisi_item</td>
-<td>enum(normal, rusak, belum_dicek)</td>
+<td>enum(normal, rusak, belum_dicek, hilang)</td>
 <td style="text-align: center;">Yes</td>
 <td>–</td>
-<td><strong>Tahap 1</strong>: snapshot <code>asset_data.kondisi_awal</code> saat item dibuat; kosong/tak dikenal → <code class="chip chip-wait">belum_dicek</code></td>
+<td>Checklist PIC; <code>belum_dicek</code> saat dibuat. Keterangannya di <code>ket_kondisi_item</code></td>
 </tr>
 <tr>
 <td>konfirmasi_item</td>
-<td>enum(normal, rusak, belum_dicek)</td>
+<td>enum(normal, rusak, belum_dicek, hilang)</td>
 <td style="text-align: center;">No</td>
 <td>belum_dicek</td>
-<td><strong>Tahap 2</strong>: diisi PIC</td>
+<td>Checklist admin saat Terima</td>
 </tr>
 <tr>
 <td>ket_konfirmasi_item</td>
 <td>varchar(255)</td>
 <td style="text-align: center;">No</td>
 <td>''</td>
-<td>Wajib bila <code class="chip chip-bad">rusak</code>; <code>''</code> bila normal</td>
+<td>Keterangan admin; wajib bila <code>rusak</code></td>
 </tr>
 <tr>
 <td>id_asset_lokasi_m_tujuan</td>
@@ -1396,11 +1399,11 @@ Admin: Terima Penyerahan Aset + pilih gudang per aset
 </tr>
 <tr>
 <td>kondisi_awal</td>
-<td><code>kondisi_item</code>; bila kosong → <code>asset_data.kondisi_awal</code></td>
+<td><code>kondisi_item</code> (penilaian PIC)</td>
 </tr>
 <tr>
 <td>kondisi_akhir</td>
-<td><code>konfirmasi_item</code> (normal/rusak)</td>
+<td><code>konfirmasi_item</code> (normal/rusak/hilang)</td>
 </tr>
 <tr>
 <td>posisi_awal → posisi_akhir</td>
@@ -1560,19 +1563,19 @@ DB::transaction (retry 3) -&gt; ApiResponse  -&gt;  AssetNotification::send (set
 <h2 id="s21"><span class="sec-no">21</span>Backend Business Logic</h2>
 
 <h3>21.1 Simpan / Kirim — <code>store</code></h3>
-<p>Guard skema → lock company → admin → <code>findRuangan</code> → <code>firstPic</code> → <code>normalizeJenis</code> → <code>resolveWithdrawalAssets</code> (validasi pilihan, <code>assertNoActivePenarikan</code>, aset ruangan <code>FOR UPDATE</code>, subset untuk <code>sebagian</code>, tidak kosong) → <code>assertNoCrossFlow</code> → <code>assertSchedule</code> → ID header + <code>RGN02-…</code> → INSERT header (<code>draft</code>/<code>pengajuan</code>, snapshot ruangan dan PIC, <code>tgl_input</code> = <code>now</code>) → <code>insertItems</code> (snapshot kondisi) → kembalikan <code>getDetail</code>. Controller mengirim notifikasi <code>penarikan_ruangan.diajukan</code> bila bukan draft.</p>
+<p>Guard skema → lock company → admin → <code>findRuangan</code> → <code>firstPic</code> → <code>normalizeJenis</code> → <code>resolveWithdrawalAssets</code> (validasi pilihan, <code>assertNoActivePenarikan</code>, aset ruangan <code>FOR UPDATE</code>, subset untuk <code>sebagian</code>, tidak kosong) → <code>assertNoCrossFlow</code> → <code>assertSchedule</code> → ID header + <code>RGN02-…</code> → INSERT header (<code>draft</code>/<code>pengajuan</code>, snapshot ruangan dan PIC, <code>tgl_input</code> = <code>now</code>) → <code>insertItems</code> (checklist <code>belum_dicek</code>) → kembalikan <code>getDetail</code>. Controller mengirim notifikasi <code>penarikan_ruangan.diajukan</code> bila bukan draft.</p>
 <h3>21.2 Ubah draft — <code>updateDraft</code></h3>
-<p>Guard skema → header harus <code>draft</code> (<code>FOR UPDATE</code>) → validasi sama seperti store (mengecualikan penarikan itu sendiri dari cek tumpang tindih) → <strong>hapus semua item lama</strong>, insert item baru (snapshot kondisi diambil ulang) → update header (ruangan, PIC, jadwal, jenis, status draft/pengajuan, <code>tgl_update</code>). Notifikasi <code>diajukan</code> bila dikirim.</p>
+<p>Guard skema → header harus <code>draft</code> (<code>FOR UPDATE</code>) → validasi sama seperti store (mengecualikan penarikan itu sendiri dari cek tumpang tindih) → <strong>hapus semua item lama</strong>, insert item baru (checklist kembali <code>belum_dicek</code>) → update header (ruangan, PIC, jadwal, jenis, status draft/pengajuan, <code>tgl_update</code>). Notifikasi <code>diajukan</code> bila dikirim.</p>
 <h3>21.3 Hapus draft — <code>deleteDraft</code></h3>
 <p>Header harus <code>draft</code> → hapus item dan header. Response <code>{id, no_trx}</code>. Tanpa notifikasi, tanpa guard skema.</p>
 <h3>21.4 Ubah jadwal — <code>schedule</code></h3>
 <p>Header <code>pengajuan</code>/<code>dikonfirmasi</code> → update <code>tgl_penarikan</code>, <code>jam_penarikan</code>, status <code>pengajuan</code>, <code>user_approval = ''</code>, <code>tgl_approval = NULL</code>, <code>tgl_update</code>/<code>user_update</code>. Item tidak disentuh. Notifikasi <code>dijadwalkan</code>.</p>
 <h3>21.5 Konfirmasi PIC — <code>confirm</code></h3>
-<p>Guard skema → karyawan aktif → header ruangan PIC itu (<code>wherePicRuangan</code>, <code>FOR UPDATE</code>) berstatus <code>pengajuan</code> → <code>assertCurrentHoldings</code> (+ <code>assertNoCrossFlow</code>) → item <code>FOR UPDATE</code> dicocokkan dengan <code>items[]</code> (jumlah dan id harus sama) → per item validasi kondisi/keterangan → update <code>konfirmasi_item</code>/<code>ket_konfirmasi_item</code> → header <code>dikonfirmasi</code> dengan snapshot PIC = PIC pengonfirmasi (<code>id_asset_pic_m</code> dari <code>asset_lokasi_pic_m</code>) → <code>getDetail</code> (dengan filter PIC). Notifikasi <code>dikonfirmasi</code>.</p>
+<p>Guard skema → karyawan aktif → header ruangan PIC itu (<code>wherePicRuangan</code>, <code>FOR UPDATE</code>) berstatus <code>pengajuan</code> → <code>assertCurrentHoldings</code> (+ <code>assertNoCrossFlow</code>) → item <code>FOR UPDATE</code> dicocokkan dengan <code>items[]</code> (jumlah dan id harus sama) → per item validasi kondisi/keterangan → update <code>kondisi_item</code>/<code>ket_kondisi_item</code> → header <code>dikonfirmasi</code> dengan snapshot PIC = PIC pengonfirmasi (<code>id_asset_pic_m</code> dari <code>asset_lokasi_pic_m</code>) → <code>getDetail</code> (dengan filter PIC). Notifikasi <code>dikonfirmasi</code>.</p>
 <h3>21.6 Batal — <code>cancel</code></h3>
 <p>Validasi alasan (wajib, ≤255) → guard <code>ket_batal</code> + enum → transaksi: lock company, admin, header <code>FOR UPDATE</code>, status harus <code>pengajuan</code>/<code>dikonfirmasi</code> → update <strong>hanya</strong> <code>status_approval = dibatalkan</code>, <code>ket_batal</code>, <code>tgl_update</code>, <code>user_update</code>. Notifikasi <code>dibatalkan</code>.</p>
 <h3>21.7 Terima admin — <code>receive</code></h3>
-<p>Guard skema → admin → header <code>dikonfirmasi</code> → <code>assertCurrentHoldings</code> → semua item <code>normal</code>/<code>rusak</code> → <code>resolveItemLocations</code> (gudang per item, tipe <code>gudang</code>, sekali per item) → aset dikunci → per item: periksa masih dipegang ruangan, UPDATE <code>asset_data</code> (BR-014), siapkan log → UPDATE <code>id_asset_lokasi_m_tujuan</code> per item → INSERT <code>asset_trx_log</code> → header <code>selesai</code>. Notifikasi <code>diterima</code>.</p>
+<p>Guard skema → admin → header <code>dikonfirmasi</code> → <code>assertCurrentHoldings</code> → semua item sudah dicek PIC → <code>resolveLocationsExceptLost</code> (gudang per item yang tidak hilang) → validasi checklist admin → aset dikunci → per item: periksa masih dipegang ruangan, UPDATE <code>asset_data</code> (BR-014), siapkan log → UPDATE <code>konfirmasi_item</code>, <code>ket_konfirmasi_item</code>, <code>id_asset_lokasi_m_tujuan</code> → INSERT <code>asset_trx_log</code> → header <code>selesai</code>. Notifikasi <code>diterima</code>.</p>
 <h3>21.8 Query baca</h3>
 <ul>
 <li><strong>Options</strong>: ruangan aktif dengan PIC aktif, difilter <code>bisa_penarikan_*</code>, plus <code>lokasi_gudang</code> (lokasi tipe <code>gudang</code>, urut nama).</li>
@@ -1607,7 +1610,7 @@ DB::transaction (retry 3) -&gt; ApiResponse  -&gt;  AssetNotification::send (set
 <tr>
 <td>status_asset</td>
 <td>(apa pun)</td>
-<td><code class="chip chip-neutral">tersedia</code> (konfirmasi normal) / <code class="chip chip-bad">rusak</code> (konfirmasi rusak)</td>
+<td><code>tersedia</code> (normal) / <code>rusak</code> (rusak) / <code>hilang</code> (hilang), menurut admin</td>
 <td>Terima</td>
 </tr>
 <tr>
@@ -1625,7 +1628,7 @@ DB::transaction (retry 3) -&gt; ApiResponse  -&gt;  AssetNotification::send (set
 <tr>
 <td>ket_rusak</td>
 <td>–</td>
-<td><code>ket_konfirmasi_item</code> (rusak) / '' (normal)</td>
+<td><code>ket_konfirmasi_item</code> (rusak) / '' (normal); tidak diubah bila hilang</td>
 <td>Terima</td>
 </tr>
 <tr>
@@ -1967,7 +1970,8 @@ GET /asset/karyawan/pic-ruangan/penarikan/{id}
         &quot;deskripsi_asset&quot;: &quot;Dell P2422H&quot;,
         &quot;kategori_asset&quot;: &quot;Monitor&quot;,
         &quot;kondisi_item&quot;: &quot;normal&quot;,
-        &quot;konfirmasi_item&quot;: &quot;normal&quot;,
+        &quot;ket_kondisi_item&quot;: &quot;&quot;,
+        &quot;konfirmasi_item&quot;: &quot;belum_dicek&quot;,
         &quot;ket_konfirmasi_item&quot;: &quot;&quot;,
         &quot;id_asset_lokasi_m_tujuan&quot;: &quot;&quot;,
         &quot;nama_lokasi_tujuan&quot;: &quot;&quot;
@@ -1978,9 +1982,10 @@ GET /asset/karyawan/pic-ruangan/penarikan/{id}
         &quot;nama_asset&quot;: &quot;Printer Laser&quot;,
         &quot;deskripsi_asset&quot;: &quot;&quot;,
         &quot;kategori_asset&quot;: &quot;Printer&quot;,
-        &quot;kondisi_item&quot;: &quot;normal&quot;,
-        &quot;konfirmasi_item&quot;: &quot;rusak&quot;,
-        &quot;ket_konfirmasi_item&quot;: &quot;Roller penarik kertas aus, sering macet&quot;,
+        &quot;kondisi_item&quot;: &quot;rusak&quot;,
+        &quot;ket_kondisi_item&quot;: &quot;Roller penarik kertas aus, sering macet&quot;,
+        &quot;konfirmasi_item&quot;: &quot;belum_dicek&quot;,
+        &quot;ket_konfirmasi_item&quot;: &quot;&quot;,
         &quot;id_asset_lokasi_m_tujuan&quot;: &quot;&quot;,
         &quot;nama_lokasi_tujuan&quot;: &quot;&quot;
       }
@@ -2009,40 +2014,24 @@ GET /asset/karyawan/pic-ruangan/penarikan/{id}
 </code></pre></div>
 <div class="code"><span class="code-lang">JSON</span><pre><code class="language-json">{
   &quot;items&quot;: [
-    { &quot;id_asset_trx_penarikan_item&quot;: &quot;CMP001202611001&quot;, &quot;id_asset_lokasi_m&quot;: &quot;CMP001202601001&quot; },
-    { &quot;id_asset_trx_penarikan_item&quot;: &quot;CMP001202611002&quot;, &quot;id_asset_lokasi_m&quot;: &quot;CMP001202601002&quot; }
+    { &quot;id_asset_trx_penarikan_item&quot;: &quot;CMP001202611001&quot;, &quot;konfirmasi_item&quot;: &quot;normal&quot;, &quot;id_asset_lokasi_m&quot;: &quot;CMP001202601001&quot; },
+    { &quot;id_asset_trx_penarikan_item&quot;: &quot;CMP001202611002&quot;, &quot;konfirmasi_item&quot;: &quot;rusak&quot;, &quot;ket_konfirmasi_item&quot;: &quot;Roller aus, perlu diganti&quot;, &quot;id_asset_lokasi_m&quot;: &quot;CMP001202601002&quot; }
   ]
 }
 </code></pre></div>
 <div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Field</th>
-<th>Rule</th>
-<th>Message</th>
-</tr>
-</thead>
+<thead><tr><th>Field</th><th>Rule</th><th>Message</th></tr></thead>
 <tbody>
-<tr>
-<td>items</td>
-<td>required|array|min:1</td>
-<td>Lokasi gudang tujuan setiap aset wajib dipilih.</td>
-</tr>
-<tr>
-<td>items.*.id_asset_trx_penarikan_item</td>
-<td>required|string|max:50|distinct</td>
-<td>–</td>
-</tr>
-<tr>
-<td>items.*.id_asset_lokasi_m</td>
-<td>required|string|max:50</td>
-<td>Lokasi gudang tujuan wajib dipilih.</td>
-</tr>
+<tr><td>items</td><td>required|array|min:1</td><td>Lokasi gudang tujuan setiap aset wajib dipilih.</td></tr>
+<tr><td>items.*.id_asset_trx_penarikan_item</td><td>required|string|max:50|distinct</td><td>–</td></tr>
+<tr><td>items.*.konfirmasi_item</td><td>required|string|in:normal,rusak,hilang</td><td>Kondisi aset wajib dipilih. / Kondisi aset harus normal, rusak, atau hilang.</td></tr>
+<tr><td>items.*.ket_konfirmasi_item</td><td>nullable|string|max:255|required_if rusak; diabaikan bila hilang</td><td>Keterangan kerusakan wajib diisi.</td></tr>
+<tr><td>items.*.id_asset_lokasi_m</td><td>required_unless hilang|string|max:50</td><td>Lokasi gudang tujuan wajib dipilih.</td></tr>
 </tbody>
 </table></div>
-<p>Pesan umum: "Data penerimaan penarikan belum lengkap." <strong>Setiap</strong> item penarikan harus muncul tepat satu kali. Response = detail <code>status = selesai</code> dengan <code>items[].id_asset_lokasi_m_tujuan</code> dan <code>nama_lokasi_tujuan</code> terisi; pesan "Aset penarikan berhasil diterima."
-422: "Pengguna tidak terdaftar sebagai admin aset.", "Penarikan belum dikonfirmasi PIC ruangan.", "Daftar aset yang dipegang ruangan sudah berubah.", flow lain (BR-006), "Kondisi aset belum dikonfirmasi PIC ruangan.", "Lokasi gudang tujuan setiap aset wajib dipilih.", "Lokasi gudang tujuan tidak valid.", "Lokasi gudang tujuan aset tidak sesuai.", "Aset tidak lagi dipegang ruangan terkait.", "Satu atau beberapa aset penarikan tidak ditemukan.", guard skema (BR-016).
-Database impact: <code>UPDATE asset_data</code> (per aset), <code>UPDATE</code> item <code>id_asset_lokasi_m_tujuan</code>, <code>INSERT asset_trx_log</code>, <code>UPDATE</code> header <code>selesai</code>, <code>INSERT notif_data</code>.</p>
+<p>Pesan umum: "Data penerimaan penarikan belum lengkap." Setiap item penarikan harus ada di <code>items[]</code> beserta <code>konfirmasi_item</code>. Item hilang tidak boleh membawa gudang. Response = detail <code>status = selesai</code>; gudang tujuan kosong untuk aset hilang; pesan "Aset penarikan berhasil diterima."</p>
+<p>422: "Pengguna tidak terdaftar sebagai admin aset.", "Penarikan belum dikonfirmasi PIC ruangan.", "Daftar aset yang dipegang ruangan sudah berubah.", flow lain (BR-006), "Kondisi aset belum dikonfirmasi PIC ruangan.", "Aset hilang tidak memilih lokasi gudang.", "Lokasi gudang tujuan tidak valid.", "Aset tidak lagi dipegang ruangan terkait.", "Satu atau beberapa aset penarikan tidak ditemukan.", guard skema (BR-016).</p>
+<p>Database impact: <code>UPDATE asset_data</code> (per aset), <code>UPDATE</code> item (<code>konfirmasi_item</code>, <code>ket_konfirmasi_item</code>, <code>id_asset_lokasi_m_tujuan</code>), <code>INSERT asset_trx_log</code>, <code>UPDATE</code> header <code>selesai</code>, <code>INSERT notif_data</code>.</p>
 <h3>API-010 — Batalkan</h3>
 <div class="code"><span class="code-lang">HTTP</span><pre><code class="language-http">POST /asset/penarikan-ruangan/{id}/batal
 </code></pre></div>
@@ -2056,8 +2045,8 @@ Database impact: <code>UPDATE</code> header (4 kolom), <code>INSERT notif_data</
 </code></pre></div>
 <div class="code"><span class="code-lang">JSON</span><pre><code class="language-json">{
   &quot;items&quot;: [
-    { &quot;id_asset_trx_penarikan_item&quot;: &quot;CMP001202611001&quot;, &quot;konfirmasi_item&quot;: &quot;normal&quot;, &quot;ket_konfirmasi_item&quot;: &quot;&quot; },
-    { &quot;id_asset_trx_penarikan_item&quot;: &quot;CMP001202611002&quot;, &quot;konfirmasi_item&quot;: &quot;rusak&quot;, &quot;ket_konfirmasi_item&quot;: &quot;Roller penarik kertas aus, sering macet&quot; }
+    { &quot;id_asset_trx_penarikan_item&quot;: &quot;CMP001202611001&quot;, &quot;kondisi_item&quot;: &quot;normal&quot;, &quot;ket_kondisi_item&quot;: &quot;&quot; },
+    { &quot;id_asset_trx_penarikan_item&quot;: &quot;CMP001202611002&quot;, &quot;kondisi_item&quot;: &quot;rusak&quot;, &quot;ket_kondisi_item&quot;: &quot;Roller penarik kertas aus, sering macet&quot; }
   ]
 }
 </code></pre></div>
@@ -2081,19 +2070,19 @@ Database impact: <code>UPDATE</code> header (4 kolom), <code>INSERT notif_data</
 <td>–</td>
 </tr>
 <tr>
-<td>items.*.konfirmasi_item</td>
-<td>required|string|in:normal,rusak</td>
-<td>Kondisi aset harus normal atau rusak.</td>
+<td>items.*.kondisi_item</td>
+<td>required|string|in:normal,rusak,hilang</td>
+<td>Kondisi aset harus normal, rusak, atau hilang.</td>
 </tr>
 <tr>
-<td>items.*.ket_konfirmasi_item</td>
-<td>nullable|string|max:255|required_if:…konfirmasi_item,rusak</td>
+<td>items.*.ket_kondisi_item</td>
+<td>nullable|string|max:255|required_if rusak; diabaikan bila hilang</td>
 <td>Keterangan kerusakan wajib diisi.</td>
 </tr>
 </tbody>
 </table></div>
 <p>Pesan umum: "Data konfirmasi penarikan belum lengkap." Response = detail <code>status = dikonfirmasi</code> (dengan filter PIC); pesan "Penarikan aset berhasil dikonfirmasi."
-403 <code>FORBIDDEN</code> "Karyawan tidak aktif atau tidak ditemukan." 422: "Penarikan tidak menunggu konfirmasi." (bukan PIC ruangan itu, bukan <code>pengajuan</code>), "Daftar aset yang dipegang ruangan sudah berubah.", flow lain, "Seluruh kondisi aset penarikan wajib diisi.", "Kondisi aset harus normal atau rusak.", "Keterangan kerusakan aset wajib diisi.", "Keterangan kerusakan aset maksimal 255 karakter.", guard skema.
+403 <code>FORBIDDEN</code> "Karyawan tidak aktif atau tidak ditemukan." 422: "Penarikan tidak menunggu konfirmasi." (bukan PIC ruangan itu, bukan <code>pengajuan</code>), "Daftar aset yang dipegang ruangan sudah berubah.", flow lain, "Seluruh kondisi aset penarikan wajib diisi.", "Kondisi aset harus normal, rusak, atau hilang.", "Keterangan kerusakan aset wajib diisi.", "Keterangan kerusakan aset maksimal 255 karakter.", guard skema.
 Database impact: <code>UPDATE</code> item (<code>konfirmasi_item</code>, <code>ket_konfirmasi_item</code>), <code>UPDATE</code> header (<code>dikonfirmasi</code>, snapshot PIC, <code>user_approval</code>, <code>tgl_approval</code>), <code>INSERT notif_data</code>.</p>
 <h3>Key aditif pada endpoint lain</h3>
 <p><code>GET /asset/karyawan/pic-ruangan</code> → <code>data.penarikan_perlu_konfirmasi</code>:</p>
@@ -2303,9 +2292,9 @@ Database impact: <code>UPDATE</code> item (<code>konfirmasi_item</code>, <code>k
 <h3>26.3 Detail Penarikan Aset Ruangan</h3>
 <p>Header (nomor, status, jadwal), kartu <strong>Data Ruangan</strong> (nama ruangan, cabang, departemen, PIC Ruangan; <strong>nama admin pembuat tidak ditampilkan</strong>, kunci <code>label_dibuat_oleh</code> tidak dipakai di UI), kartu <strong>Jadwal Serah Terima</strong>, Catatan Tambahan, lalu:
 - <strong>Alur status</strong>: <code>AssetAlurStepper.penarikanRuangan</code> (Draft → Konfirmasi → Serah Terima → Selesai). Bila <strong>dibatalkan</strong>, stepper dan timeline per aset <strong>diganti</strong> kartu pembatalan (waktu/pelaku dari <code>jejak.batal</code> + <strong>Alasan Pembatalan</strong>).
-- <strong>Timeline per aset</strong> (<code>AssetPenarikanRuanganTimelineCards</code>): Draft · Konfirmasi (<strong>Kondisi Tercatat</strong>, <strong>Hasil Konfirmasi PIC</strong>, <strong>Keterangan kondisi rusak</strong>; chip "Rusak") · Serah Terima (jadwal) · Selesai (gudang tujuan). Disembunyikan saat PIC sedang mengonfirmasi, admin sedang menerima, atau dibatalkan.
-- <strong>Penarikan Aset</strong>: satu kartu per aset (<code>_AssetConditionCard</code>): nama, kategori-deskripsi, <strong>Kondisi Tercatat</strong> (hanya bila snapshot <code>normal</code>/<code>rusak</code>; <code>belum_dicek</code> tidak ditampilkan sebagai Normal). Untuk <strong>PIC pada status pengajuan</strong> kartu menjadi form: tombol <strong>Normal</strong> / <strong>Rusak</strong> (<strong>pilihan awal kosong</strong>; <code>belum_dicek</code> bukan pilihan) dan, bila Rusak, kolom <strong>Keterangan kondisi rusak</strong> (maks 255). Untuk tampilan baca: <strong>Hasil Konfirmasi PIC</strong> (+ keterangan) dan gudang tujuan setelah selesai.
-- Teks info di atas daftar: PIC "Periksa jadwal penarikan, lalu konfirmasi kondisi seluruh aset setelah aset siap diserahkan."; admin saat pengajuan "Menunggu PIC Ruangan mengonfirmasi kondisi seluruh aset."; admin saat dikonfirmasi "Periksa kondisi seluruh aset secara fisik sebelum menyelesaikan penarikan."; dibatalkan "Penarikan ini dibatalkan oleh Admin/HR dan tidak memerlukan tindakan lagi."</p>
+- <strong>Timeline per aset</strong> (<code>AssetPenarikanRuanganTimelineCards</code>): Draft · Konfirmasi (<strong>Kondisi menurut PIC</strong>, <strong>Keterangan PIC</strong>) · Serah Terima (jadwal) · Selesai (<strong>Hasil cek admin</strong>, gudang tujuan, atau info aset hilang). Chip menampilkan Rusak atau Hilang.
+- <strong>Penarikan Aset</strong>: satu kartu per aset (<code>_AssetConditionCard</code>): nama, kategori-deskripsi, dan hasil cek. Untuk <strong>PIC pada status pengajuan</strong> serta <strong>admin pada status dikonfirmasi</strong> kartu menjadi form: tombol <strong>Normal</strong> / <strong>Rusak</strong> / <strong>Hilang</strong> (pilihan awal kosong) dan, bila Rusak, kolom keterangan (maks 255). Admin juga melihat <strong>Kondisi menurut PIC</strong>.
+- Teks info di atas daftar: PIC "Periksa jadwal penarikan, lalu konfirmasi kondisi seluruh aset setelah aset siap diserahkan."; admin saat pengajuan "Menunggu PIC Ruangan mengonfirmasi kondisi seluruh aset."; admin saat dikonfirmasi "Periksa kondisi seluruh aset secara fisik, tandai Normal, Rusak, atau Hilang untuk setiap aset, lalu pilih lokasi gudang untuk aset yang ada dan terima penarikan."; dibatalkan "Penarikan ini dibatalkan oleh Admin/HR dan tidak memerlukan tindakan lagi."</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -2412,16 +2401,16 @@ Database impact: <code>UPDATE</code> item (<code>konfirmasi_item</code>, <code>k
 <td style="text-align: center;">Ya</td>
 </tr>
 <tr>
-<td>Kondisi Normal/Rusak</td>
-<td><code>AssetPenarikanRuanganCondition.konfirmasiItem</code></td>
-<td><code>items[].konfirmasi_item</code></td>
+<td>Kondisi Normal/Rusak/Hilang (PIC)</td>
+<td><code>AssetPenarikanRuanganCondition.kondisiItem</code></td>
+<td><code>items[].kondisi_item</code></td>
 <td>string</td>
 <td style="text-align: center;">Ya</td>
 </tr>
 <tr>
-<td>Keterangan kondisi rusak</td>
-<td><code>ketKonfirmasiItem</code></td>
-<td><code>items[].ket_konfirmasi_item</code></td>
+<td>Keterangan kondisi rusak (PIC)</td>
+<td><code>ketKondisiItem</code></td>
+<td><code>items[].ket_kondisi_item</code></td>
 <td>string</td>
 <td style="text-align: center;">Bila rusak</td>
 </tr>
@@ -2527,14 +2516,14 @@ Database impact: <code>UPDATE</code> item (<code>konfirmasi_item</code>, <code>k
 <td>Daftar aset</td>
 </tr>
 <tr>
-<td><code>items[].kondisi_item</code></td>
-<td>kondisiItem (selain normal/rusak → <code class="chip chip-wait">belum_dicek</code>)</td>
-<td>Kondisi Tercatat</td>
+<td><code>items[].kondisi_item</code>, <code>ket_kondisi_item</code></td>
+<td>kondisiItem, ketKondisiItem (tak dikenal → <code>belum_dicek</code>)</td>
+<td>Kondisi menurut PIC, Keterangan PIC</td>
 </tr>
 <tr>
 <td><code>items[].konfirmasi_item</code>, <code>ket_konfirmasi_item</code></td>
 <td>konfirmasiItem, ketKonfirmasiItem</td>
-<td>Hasil Konfirmasi PIC</td>
+<td>Hasil cek admin, Keterangan admin</td>
 </tr>
 <tr>
 <td><code>items[].id_asset_lokasi_m_tujuan</code>, <code>nama_lokasi_tujuan</code></td>
@@ -2617,30 +2606,30 @@ Database impact: <code>UPDATE</code> item (<code>konfirmasi_item</code>, <code>k
 <tr>
 <td>(otomatis)</td>
 <td>–</td>
-<td><code>snapshotKondisi</code></td>
+<td><code>insertItems</code></td>
 <td>item</td>
-<td>kondisi_item (dari <code>asset_data.kondisi_awal</code>)</td>
+<td>kondisi_item dan konfirmasi_item = belum_dicek</td>
 </tr>
 <tr>
-<td>Normal / Rusak</td>
-<td><code>items[].konfirmasi_item</code></td>
+<td>Normal / Rusak / Hilang (PIC)</td>
+<td><code>items[].kondisi_item</code></td>
 <td><code>confirm()</code></td>
 <td>item</td>
-<td>konfirmasi_item; header: status_approval, id_karyawan_pic, user_approval, tgl_approval</td>
+<td>kondisi_item; header: status_approval, id_karyawan_pic, user_approval, tgl_approval</td>
 </tr>
 <tr>
-<td>Keterangan kondisi rusak</td>
-<td><code>items[].ket_konfirmasi_item</code></td>
+<td>Keterangan kondisi rusak (PIC)</td>
+<td><code>items[].ket_kondisi_item</code></td>
 <td>trim, rusak saja</td>
 <td>item</td>
-<td>ket_konfirmasi_item</td>
+<td>ket_kondisi_item</td>
 </tr>
 <tr>
-<td>Terima + Gudang</td>
-<td><code>items[].id_asset_lokasi_m</code></td>
-<td><code>receive()</code> + <code>resolveItemLocations()</code></td>
+<td>Cek admin + Gudang</td>
+<td><code>items[].konfirmasi_item</code>, <code>ket_konfirmasi_item</code>, <code>id_asset_lokasi_m</code></td>
+<td><code>receive()</code> + <code>resolveLocationsExceptLost()</code></td>
 <td>asset_data, item, asset_trx_log, header</td>
-<td>status_asset, pemegang_asset, id_pemegang_asset, tgl_dialokasikan, id_asset_lokasi_m, ket_rusak / id_asset_lokasi_m_tujuan / log / selesai</td>
+<td>status_asset, pemegang_asset, id_asset_lokasi_m, ket_rusak / ket_hilang, konfirmasi_item, id_asset_lokasi_m_tujuan, status_approval</td>
 </tr>
 <tr>
 <td>Batalkan</td>
@@ -2704,17 +2693,17 @@ Database impact: <code>UPDATE</code> item (<code>konfirmasi_item</code>, <code>k
 </tr>
 <tr>
 <td>item</td>
-<td>kondisi_item</td>
-<td><code>items[].kondisi_item</code></td>
-<td>kondisiItem</td>
-<td>Kondisi Tercatat</td>
+<td>kondisi_item, ket_kondisi_item</td>
+<td>idem</td>
+<td>kondisiItem, ketKondisiItem</td>
+<td>Kondisi menurut PIC</td>
 </tr>
 <tr>
 <td>item</td>
 <td>konfirmasi_item, ket_konfirmasi_item</td>
 <td>idem</td>
 <td>konfirmasiItem, ketKonfirmasiItem</td>
-<td>Hasil Konfirmasi PIC</td>
+<td>Hasil cek admin</td>
 </tr>
 <tr>
 <td>item + asset_lokasi_m</td>
@@ -2844,13 +2833,13 @@ Database impact: <code>UPDATE</code> item (<code>konfirmasi_item</code>, <code>k
 <td>time NULL</td>
 </tr>
 <tr>
-<td>konfirmasi_item</td>
+<td>kondisi_item (PIC), konfirmasi_item (admin)</td>
 <td>wajib per aset</td>
-<td>normal/rusak, semua item</td>
-<td>enum, default belum_dicek</td>
+<td>normal/rusak/hilang, semua item</td>
+<td>enum, awal belum_dicek</td>
 </tr>
 <tr>
-<td>ket_konfirmasi_item</td>
+<td>ket_kondisi_item, ket_konfirmasi_item</td>
 <td>wajib bila rusak</td>
 <td>wajib bila rusak, ≤255</td>
 <td>varchar(255)</td>
@@ -3130,7 +3119,7 @@ Database impact: <code>UPDATE</code> item (<code>konfirmasi_item</code>, <code>k
 <ol>
 <li>Buka kartu <strong>Konfirmasi Penarikan Aset</strong> di beranda Aset, atau <strong>Penarikan</strong> → tab <strong>Ruangan</strong>.</li>
 <li>Periksa jadwal penarikan.</li>
-<li>Untuk setiap aset lihat <strong>Kondisi Tercatat</strong> (hanya informasi), lalu pilih <strong>Normal</strong> atau <strong>Rusak</strong> (pilihan awal kosong). Bila Rusak, isi <strong>Keterangan kondisi rusak</strong>.</li>
+<li>Untuk setiap aset pilih <strong>Normal</strong>, <strong>Rusak</strong> (isi <strong>Keterangan kondisi rusak</strong>), atau <strong>Hilang</strong> (pilihan awal kosong).</li>
 <li>Tekan <strong>Konfirmasi Kondisi Aset</strong> → konfirmasi. PIC mana pun dari ruangan itu boleh mengonfirmasi.</li>
 </ol>
 <h3>D. Admin — Ubah Jadwal</h3>
@@ -3138,9 +3127,9 @@ Database impact: <code>UPDATE</code> item (<code>konfirmasi_item</code>, <code>k
 <h3>E. Admin — Menyelesaikan</h3>
 <ol>
 <li>Terima aset secara fisik sesuai jadwal dan periksa kondisinya.</li>
-<li>Detail → <strong>Terima Penyerahan Aset</strong>.</li>
+<li>Detail → tandai setiap aset <strong>Normal</strong>, <strong>Rusak</strong>, atau <strong>Hilang</strong>, lalu tekan <strong>Terima Penyerahan Aset</strong>.</li>
 <li>Pada dialog <strong>Lokasi Gudang Tujuan</strong> pilih <strong>Gudang yang Sama</strong> atau <strong>Gudang Berbeda</strong> (per aset), lalu tekan <strong>Terima Penyerahan Aset</strong>.</li>
-<li>Aset pindah ke gudang yang dipilih (<strong>Tersedia</strong> bila PIC menilai normal, <strong>Rusak</strong> + keterangan bila rusak), status <strong>Selesai</strong>, PIC mendapat notifikasi.</li>
+<li>Aset yang ada pindah ke gudang yang dipilih (<strong>Tersedia</strong> atau <strong>Rusak</strong> menurut cek admin), aset hilang dicatat hilang, status <strong>Selesai</strong>, PIC mendapat notifikasi.</li>
 </ol>
 <h3>F. Admin — Membatalkan</h3>
 <p>Detail (status pengajuan/dikonfirmasi) → <strong>Batalkan Penarikan</strong> → tulis alasan → <strong>Kirim</strong>. Aset tetap di ruangan dan terbuka lagi untuk flow lain; PIC mendapat notifikasi berisi alasan dan dapat membacanya di tab <strong>Selesai</strong>. Penarikan yang sudah <strong>Selesai</strong> tidak dapat dibatalkan.</p>
@@ -3529,33 +3518,33 @@ Database impact: <code>UPDATE</code> item (<code>konfirmasi_item</code>, <code>k
 </tr>
 <tr>
 <td>TC-35</td>
-<td>Snapshot <code>kondisi_item</code></td>
-<td><code class="chip chip-bad">rusak</code> → <code class="chip chip-bad">rusak</code>; kosong/tak dikenal → <code class="chip chip-wait">belum_dicek</code>; tidak ada <code>status_item</code>/<code>ket_rusak</code>; urutan key item</td>
-<td><code>test_items_snapshot_kondisi_item_from_asset_kondisi_awal</code></td>
+<td>Item baru</td>
+<td><code>kondisi_item</code> dan <code>konfirmasi_item</code> <code>belum_dicek</code> walau <code>asset_data.kondisi_awal</code> rusak; keterangan <code>''</code>; tidak ada <code>status_item</code>/<code>ket_rusak</code>; urutan key item</td>
+<td><code>test_items_start_belum_dicek_and_ignore_asset_kondisi_awal</code></td>
 </tr>
 <tr>
 <td>TC-36</td>
-<td>Ubah draft mengambil ulang snapshot</td>
-<td><code>kondisi_item</code> baru; <code>konfirmasi_item = belum_dicek</code>; item tidak ganda</td>
-<td><code>test_draft_edit_retakes_the_kondisi_snapshot</code></td>
+<td>Ubah draft membuat ulang item</td>
+<td>Semua checklist kembali <code>belum_dicek</code>; item tidak ganda</td>
+<td>– (tidak ada test khusus)</td>
 </tr>
 <tr>
 <td>TC-37</td>
-<td>Aturan <code>konfirmasi_item</code></td>
-<td>Rusak tanpa/spasi/256 ditolak; <code class="chip chip-wait">belum_dicek</code>/<code>''</code> ditolak; normal + keterangan sukses dengan keterangan <code>''</code></td>
-<td><code>test_confirm_rules_for_konfirmasi_item</code></td>
+<td>Aturan <code>kondisi_item</code> (PIC)</td>
+<td>Rusak tanpa/spasi/256 ditolak; <code>belum_dicek</code>/<code>''</code> ditolak; normal + keterangan sukses dengan keterangan <code>''</code></td>
+<td><code>test_confirm_rules_for_kondisi_item</code></td>
 </tr>
 <tr>
 <td>TC-38</td>
 <td>Endpoint konfirmasi: nama field</td>
-<td><code>status_item</code> lama 422; <code class="chip chip-wait">belum_dicek</code> 422; rusak tanpa keterangan 422; sukses 200</td>
+<td><code>status_item</code> lama 422; <code>belum_dicek</code> 422; rusak tanpa keterangan atau 256 karakter 422; sukses 200</td>
 <td><code>test_confirm_endpoint_validates_new_field_names</code></td>
 </tr>
 <tr>
 <td>TC-39</td>
-<td>Terima mengikuti <code>konfirmasi_item</code></td>
-<td>Status aset dari konfirmasi, bukan <code>kondisi_item</code>; log <code>kondisi_awal</code> dari snapshot</td>
-<td><code>test_receive_follows_konfirmasi_item_not_kondisi_item</code></td>
+<td>Terima mengikuti cek admin</td>
+<td>Status aset dari <code>konfirmasi_item</code>, bukan <code>kondisi_item</code>; kedua nilai tersimpan; log <code>kondisi_awal</code> = PIC, <code>kondisi_akhir</code> = admin</td>
+<td><code>test_receive_follows_admin_konfirmasi_item_not_pic_kondisi_item</code></td>
 </tr>
 <tr>
 <td>TC-40</td>
@@ -3607,9 +3596,9 @@ Database impact: <code>UPDATE</code> item (<code>konfirmasi_item</code>, <code>k
 </tr>
 <tr>
 <td>TC-48</td>
-<td>Mobile model: kondisi dua tahap</td>
-<td>Absen/tak dikenal → <code class="chip chip-wait">belum_dicek</code>, tidak pernah Normal; tercatat vs hasil PIC terpisah; payload konfirmasi (rusak: keterangan di-trim, normal: kosong)</td>
-<td><code>absent or unknown keys…</code>, <code>parses recorded condition…</code>, <code>confirmation payload…</code></td>
+<td>Mobile model: dua checklist</td>
+<td>Absen/tak dikenal → <code>belum_dicek</code>, tidak pernah Normal; hasil PIC dan admin terpisah; payload konfirmasi (rusak: keterangan di-trim, normal: kosong)</td>
+<td><code>parses PIC result and admin result separately</code>, <code>confirmation payload…</code></td>
 </tr>
 <tr>
 <td>TC-49</td>
@@ -3668,14 +3657,14 @@ Database impact: <code>UPDATE</code> item (<code>konfirmasi_item</code>, <code>k
 <tr>
 <td>TC-58</td>
 <td>Mobile widget: detail PIC</td>
-<td>Pilihan awal kosong dan <code class="chip chip-wait">belum_dicek</code> bukan pilihan; semua aset wajib dinilai; keterangan wajib (spasi ditolak, 255 karakter); Normal membersihkan keterangan; PIC tanpa aksi admin; baca-saja setelah status lain; PIC melihat batal baca-saja dengan alasan</td>
-<td>8 test</td>
+<td>Pilihan Normal/Rusak/Hilang awal kosong; semua aset wajib dinilai; keterangan wajib bila rusak; PIC tanpa aksi admin; baca-saja setelah status lain; PIC melihat batal baca-saja dengan alasan</td>
+<td><code>asset_penarikan_ruangan_widget_test.dart</code></td>
 </tr>
 <tr>
 <td>TC-59</td>
 <td>Mobile widget: detail admin</td>
-<td><code class="chip chip-wait">pengajuan</code>: bisa ubah jadwal, tidak bisa terima; <code class="chip chip-done">dikonfirmasi</code>: label PIC, kondisi tercatat dan hasil, terima dan jadwal; <code class="chip chip-done">selesai</code>: tanpa aksi, tampil gudang</td>
-<td>4 test</td>
+<td><code>pengajuan</code>: bisa ubah jadwal, tidak bisa terima; <code>dikonfirmasi</code>: hasil PIC baca-saja di atas checklist admin, terima dan jadwal; <code>selesai</code>: tanpa aksi, hasil dan gudang tampil</td>
+<td><code>asset_penarikan_ruangan_widget_test.dart</code></td>
 </tr>
 <tr>
 <td>TC-60</td>
@@ -3686,8 +3675,8 @@ Database impact: <code>UPDATE</code> item (<code>konfirmasi_item</code>, <code>k
 <tr>
 <td>TC-61</td>
 <td>Mobile widget: terima</td>
-<td>Gudang per aset; ketukan ganda saat opsi dimuat → satu dialog; tanpa gudang → peringatan</td>
-<td>3 test</td>
+<td>Checklist admin per aset; gudang per aset yang tidak hilang; ketukan ganda saat opsi dimuat → satu dialog; tanpa gudang → peringatan</td>
+<td><code>asset_penarikan_ruangan_widget_test.dart</code></td>
 </tr>
 <tr>
 <td>TC-62</td>
@@ -3786,7 +3775,7 @@ Database impact: <code>UPDATE</code> item (<code>konfirmasi_item</code>, <code>k
 <tr>
 <td>INC-04</td>
 <td>Backend ↔ Mobile</td>
-<td>Ubah jadwal pada <code class="chip chip-done">dikonfirmasi</code> mengembalikan status ke <code class="chip chip-wait">pengajuan</code> tetapi <strong>tidak</strong> mengosongkan <code>konfirmasi_item</code>/<code>ket_konfirmasi_item</code> (mengikuti KRY02); form PIC tidak menampilkan nilai lama (pilihan awal kosong), jadi data lama hanya terlihat di DB sampai ditimpa</td>
+<td>Ubah jadwal pada <code>dikonfirmasi</code> mengembalikan status ke <code>pengajuan</code> tetapi <strong>tidak</strong> mengosongkan <code>kondisi_item</code>/<code>ket_kondisi_item</code> (mengikuti KRY02); form PIC mulai dari pilihan kosong, jadi data lama hanya terlihat di DB sampai ditimpa</td>
 <td>Data kondisi lama bisa membingungkan saat audit</td>
 <td>Reset item di <code>schedule()</code> bila diinginkan</td>
 </tr>
@@ -3900,10 +3889,10 @@ Database impact: <code>UPDATE</code> item (<code>konfirmasi_item</code>, <code>k
 <td>Filter status bila perlu</td>
 </tr>
 <tr>
-<td>PIC menilai Rusak padahal snapshot Normal (atau sebaliknya)</td>
-<td>Status aset mengikuti <strong>konfirmasi PIC</strong>; snapshot hanya informasi dan tampil sebagai "Kondisi Tercatat"</td>
-<td>Admin tidak bisa mengoreksi</td>
-<td>Izinkan override admin saat terima</td>
+<td>Cek admin berbeda dengan penilaian PIC</td>
+<td>Status aset mengikuti <strong>cek admin</strong>; penilaian PIC tetap tersimpan dan tampil</td>
+<td>PIC tidak diberi tahu perbedaannya</td>
+<td>Sebut perbedaan di notifikasi <code>diterima</code> bila diperlukan</td>
 </tr>
 <tr>
 <td>Belum ada lokasi bertipe gudang</td>
@@ -3943,7 +3932,7 @@ Database impact: <code>UPDATE</code> item (<code>konfirmasi_item</code>, <code>k
 </tr>
 <tr>
 <td><code>kondisi_awal</code> aset kosong/tak dikenal</td>
-<td>Snapshot <code class="chip chip-wait">belum_dicek</code>; UI menyembunyikan "Kondisi Tercatat"</td>
+<td>Tidak berpengaruh: checklist item selalu mulai <code>belum_dicek</code></td>
 <td>–</td>
 <td>–</td>
 </tr>
@@ -3975,8 +3964,8 @@ Database impact: <code>UPDATE</code> item (<code>konfirmasi_item</code>, <code>k
 <strong>Recommendation:</strong> Pindahkan data (#6) dan verifikasi sebelum menghapus kolom lama (#7). Bila tidak ada data lama, risiko ini tidak berlaku (⚠️ perlu dicek: jumlah baris per status).</p>
 <h3>RISK-003 — Semua test memakai SQLite/fake (SEDANG)</h3>
 <p>Skema SQLite dibuat test sendiri. <strong>Belum teruji di MariaDB asli:</strong> <code>Schema::hasColumn</code>, <code>SHOW COLUMNS … LIKE</code> untuk enum <code>status_approval</code>, <code>ORDER BY tgl_penarikan IS NULL</code> pada kartu PIC, <code>lockForUpdate</code> pada <code>nextSequence</code>, cast enum/time, dan perilaku <code>'0000-00-00'</code>. Belum teruji di perangkat atau staging.</p>
-<h3>RISK-004 — Kondisi sepenuhnya dari PIC (SEDANG)</h3>
-<p>Status aset mengikuti <code>konfirmasi_item</code>. Admin tidak dapat mengubah Normal/Rusak saat menerima; jalan satu-satunya: ubah jadwal (PIC mengisi ulang) atau batalkan.</p>
+<h3>RISK-004 — Selesai (v1.1)</h3>
+<p>Sebelumnya status aset sepenuhnya dari PIC. Kini admin memeriksa ulang setiap aset saat Terima dan hasil admin yang berlaku.</p>
 <h3>RISK-005 — Nilai enum log dan lebar kolom notifikasi perlu dicek (SEDANG)</h3>
 <p><code>asset_trx_log.jenis_log = 'penarikan_ruangan'</code> harus ada di enum DB (di DBML ada; SQL batal hanya memverifikasi, tidak mengubah). Bila tidak, INSERT log gagal (strict) atau terpotong (non-strict) saat Terima. Tipe/lebar kolom <code>notif_data.ket_notif</code>, <code>ket_notif_id</code>, <code>ket_notif_en</code> harus menampung pesan terpanjang (alasan dipotong 120 karakter agar &lt; 255; <strong>tipe kolom nyata belum diverifikasi</strong>, tidak ada di DBML yang dibaca).</p>
 <h3>RISK-006 — Status tak dikenal dibaca sebagai <code>dibatalkan</code> (RENDAH)</h3>
@@ -4227,68 +4216,17 @@ Admin: Terima Penyerahan Aset, Monitor -&gt; Gudang Pusat, Printer -&gt; Gudang 
   -&gt; Printer: rusak @Gudang Servis (ket_rusak dari PIC) + log penarikan_ruangan (normal -&gt; rusak)
   -&gt; header selesai -&gt; Mobile: chip &quot;Selesai&quot;; Kipas tetap di ruangan
 </code></pre></div>
-<h3>45.2 Dua tahap kondisi — pemetaan ke aset dan log</h3>
-<p><code>kondisi_item</code> (snapshot) <strong>tidak</strong> menentukan status aset; hanya <code>konfirmasi_item</code>.</p>
+<h3>45.2 Dua checklist — pemetaan ke aset dan log</h3>
 <div class="table-wrap"><table>
-<thead>
-<tr>
-<th><code>asset_data.kondisi_awal</code> saat item dibuat</th>
-<th><code>kondisi_item</code></th>
-<th><code>konfirmasi_item</code> (PIC)</th>
-<th><code>status_asset</code> di gudang</th>
-<th><code>ket_rusak</code></th>
-<th>Log <code>kondisi_awal</code> → <code>kondisi_akhir</code></th>
-</tr>
-</thead>
+<thead><tr><th><code>kondisi_item</code> (PIC)</th><th><code>konfirmasi_item</code> (Admin)</th><th><code>status_asset</code></th><th><code>ket_rusak</code></th><th>Gudang</th><th>Log <code>kondisi_awal</code> → <code>kondisi_akhir</code></th></tr></thead>
 <tbody>
-<tr>
-<td>normal</td>
-<td>normal</td>
-<td>normal</td>
-<td><code class="chip chip-neutral">tersedia</code></td>
-<td><code>''</code></td>
-<td>normal → normal</td>
-</tr>
-<tr>
-<td>normal</td>
-<td>normal</td>
-<td>rusak</td>
-<td><code class="chip chip-bad">rusak</code></td>
-<td>keterangan PIC</td>
-<td>normal → rusak</td>
-</tr>
-<tr>
-<td>rusak</td>
-<td>rusak</td>
-<td>normal</td>
-<td><code class="chip chip-neutral">tersedia</code></td>
-<td><code>''</code> (keterangan lama dihapus)</td>
-<td>rusak → normal</td>
-</tr>
-<tr>
-<td>rusak</td>
-<td>rusak</td>
-<td>rusak</td>
-<td><code class="chip chip-bad">rusak</code></td>
-<td>keterangan PIC</td>
-<td>rusak → rusak</td>
-</tr>
-<tr>
-<td>kosong / tak dikenal</td>
-<td>belum_dicek</td>
-<td>normal / rusak</td>
-<td>sesuai konfirmasi</td>
-<td>sesuai konfirmasi</td>
-<td><code>asset_data.kondisi_awal</code> (bila kosong tetap kosong) → konfirmasi</td>
-</tr>
-<tr>
-<td>(apa pun)</td>
-<td>(apa pun)</td>
-<td>belum_dicek</td>
-<td><strong>Terima ditolak</strong></td>
-<td>–</td>
-<td>"Kondisi aset belum dikonfirmasi PIC ruangan."</td>
-</tr>
+<tr><td>normal</td><td>normal</td><td><code>tersedia</code></td><td><code>''</code></td><td>dipilih</td><td>normal → normal</td></tr>
+<tr><td>normal</td><td>rusak</td><td><code>rusak</code></td><td>keterangan Admin</td><td>dipilih</td><td>normal → rusak</td></tr>
+<tr><td>rusak</td><td>normal</td><td><code>tersedia</code></td><td><code>''</code> (keterangan lama dihapus)</td><td>dipilih</td><td>rusak → normal</td></tr>
+<tr><td>rusak</td><td>rusak</td><td><code>rusak</code></td><td>keterangan Admin</td><td>dipilih</td><td>rusak → rusak</td></tr>
+<tr><td>apa pun</td><td>hilang</td><td><code>hilang</code></td><td>tidak diubah (<code>ket_hilang</code> terisi)</td><td>tidak ada</td><td>penilaian PIC → hilang</td></tr>
+<tr><td>hilang</td><td>normal / rusak</td><td>sesuai Admin</td><td>sesuai Admin</td><td>dipilih</td><td>hilang → hasil Admin</td></tr>
+<tr><td><code>belum_dicek</code></td><td>(apa pun)</td><td><strong>Terima ditolak</strong></td><td>–</td><td>–</td><td>–</td></tr>
 </tbody>
 </table></div>
 <h3>45.3 Kunci lintas flow ruangan (dua arah)</h3>
@@ -4337,180 +4275,51 @@ Admin: Terima Penyerahan Aset, Monitor -&gt; Gudang Pusat, Printer -&gt; Gudang 
 <p>Status aktif penarikan = <code>draft</code>, <code>pengajuan</code>, <code>dikonfirmasi</code>. <code>selesai</code> dan <code>dibatalkan</code> melepas kunci. Penarikan <strong>karyawan</strong> (KRY02) terpisah dan tidak memeriksa aset ruangan.</p>
 <h3>45.4 Walkthrough Lengkap dengan Contoh Data</h3>
 <p>Bagian ini mengikuti <strong>satu penarikan sebagian dari pengajuan sampai aset kembali ke gudang</strong>: apa yang dilakukan pengguna di mobile, apa yang dikirim, apa yang diproses API, dan apa yang tersimpan di database. Data bersifat <strong>sintetis</strong>, tanggal dibuat setara dengan tanggal dokumen, dan nilai dihitung dari kode (bukan dari DB nyata).</p>
-<p><strong>Skenario:</strong> Ruang Finance memegang tiga aset: monitor, printer, dan kipas angin. Siti (admin) menarik <strong>sebagian</strong>: monitor dan printer, dijadwalkan 20 November 2026 pukul 09:30. Ruangan punya dua PIC aktif: Dewi (PIC terdaftar pertama) dan Andi. Andi membuka kartu di beranda dan mengonfirmasi: monitor <strong>Normal</strong>, printer <strong>Rusak</strong> ("Roller penarik kertas aus, sering macet"). Pada hari penyerahan Siti menerima dan memilih <strong>Gudang Pusat</strong> untuk monitor dan <strong>Gudang Servis</strong> untuk printer. Kipas tidak ikut ditarik.</p>
+<p><strong>Skenario:</strong> Ruang Finance memegang tiga aset: monitor, printer, dan kipas angin. Siti (admin) menarik <strong>sebagian</strong>: monitor dan printer, dijadwalkan 20 November 2026 pukul 09:30. Ruangan punya dua PIC aktif: Dewi (PIC terdaftar pertama) dan Andi. Andi membuka kartu di beranda dan mengonfirmasi: monitor <strong>Normal</strong>, printer <strong>Rusak</strong> ("Roller penarik kertas aus, sering macet"). Pada hari penyerahan Siti memeriksa ulang (monitor <strong>Normal</strong>, printer <strong>Rusak</strong>, "Roller aus, perlu diganti"), lalu memilih <strong>Gudang Pusat</strong> untuk monitor dan <strong>Gudang Servis</strong> untuk printer. Kipas tidak ikut ditarik.</p>
 <div class="table-wrap"><table>
-<thead>
-<tr>
-<th style="text-align: center;">Langkah</th>
-<th>Pelaku</th>
-<th>Aksi</th>
-<th>Endpoint</th>
-</tr>
-</thead>
+<thead><tr><th>Langkah</th><th>Pelaku</th><th>Aksi</th><th>Endpoint</th></tr></thead>
 <tbody>
-<tr>
-<td style="text-align: center;">0</td>
-<td>Admin</td>
-<td>Membuka form, memuat opsi dan aset ruangan</td>
-<td>API-001 <code>GET /asset/penarikan-ruangan/options</code>, API-002 <code>GET …/aset-ruangan</code></td>
-</tr>
-<tr>
-<td style="text-align: center;">1</td>
-<td>Admin</td>
-<td>Pilih Sebagian aset + jadwal, <strong>Kirim ke PIC</strong></td>
-<td>API-004 <code>POST /asset/penarikan-ruangan</code></td>
-</tr>
-<tr>
-<td style="text-align: center;">2</td>
-<td>PIC (Andi)</td>
-<td>Melihat kartu di beranda lalu detail</td>
-<td><code>GET /asset/karyawan/pic-ruangan</code> (key aditif), API-012 <code>GET /asset/karyawan/pic-ruangan/penarikan/{id}</code></td>
-</tr>
-<tr>
-<td style="text-align: center;">3</td>
-<td>PIC (Andi)</td>
-<td>Isi kondisi tiap aset, <strong>Konfirmasi Kondisi Aset</strong></td>
-<td>API-013 <code>POST …/penarikan/{id}/konfirmasi</code></td>
-</tr>
-<tr>
-<td style="text-align: center;">4</td>
-<td>Admin</td>
-<td><strong>Terima Penyerahan Aset</strong> + gudang per aset</td>
-<td>API-009 <code>POST /asset/penarikan-ruangan/{id}/terima</code></td>
-</tr>
+<tr><td>0</td><td>Admin</td><td>Membuka form, memuat opsi dan aset ruangan</td><td>API-001 <code>GET /asset/penarikan-ruangan/options</code>, API-002 <code>GET …/aset-ruangan</code></td></tr>
+<tr><td>1</td><td>Admin</td><td>Pilih Sebagian aset + jadwal, <strong>Kirim ke PIC</strong></td><td>API-004 <code>POST /asset/penarikan-ruangan</code></td></tr>
+<tr><td>2</td><td>PIC (Andi)</td><td>Melihat kartu di beranda lalu detail</td><td><code>GET /asset/karyawan/pic-ruangan</code> (key aditif), API-012 <code>GET /asset/karyawan/pic-ruangan/penarikan/{id}</code></td></tr>
+<tr><td>3</td><td>PIC (Andi)</td><td>Isi kondisi tiap aset, <strong>Konfirmasi Kondisi Aset</strong></td><td>API-013 <code>POST …/penarikan/{id}/konfirmasi</code></td></tr>
+<tr><td>4</td><td>Admin</td><td>Cek ulang tiap aset, <strong>Terima Penyerahan Aset</strong> + gudang per aset</td><td>API-009 <code>POST /asset/penarikan-ruangan/{id}/terima</code></td></tr>
 </tbody>
 </table></div>
 <h4>Data awal</h4>
 <p>Company <code>CMP001</code>. Penarikan dikirim 19 November 2026 pukul 09:00, periode ID <code>202611</code>. Belum ada penarikan, log, atau notifikasi pada periode ini.</p>
 <p><strong><code>data_karyawan</code></strong></p>
 <div class="table-wrap"><table>
-<thead>
-<tr>
-<th>id_karyawan</th>
-<th>nik</th>
-<th>nama_lengkap</th>
-<th>Peran</th>
-</tr>
-</thead>
+<thead><tr><th>id_karyawan</th><th>nik</th><th>nama_lengkap</th><th>Peran</th></tr></thead>
 <tbody>
-<tr>
-<td>KRY0099</td>
-<td>ADM-001</td>
-<td>Siti Admin</td>
-<td>Admin Asset (aktor)</td>
-</tr>
-<tr>
-<td>KRY0100</td>
-<td>ADM-002</td>
-<td>Rudi Admin</td>
-<td>Admin Asset lain (ikut menerima notifikasi)</td>
-</tr>
-<tr>
-<td>KRY0021</td>
-<td>EMP-021</td>
-<td>Dewi Contoh</td>
-<td>PIC Ruang Finance (terdaftar pertama)</td>
-</tr>
-<tr>
-<td>KRY0022</td>
-<td>EMP-022</td>
-<td>Andi Contoh</td>
-<td>PIC Ruang Finance (pengonfirmasi)</td>
-</tr>
+<tr><td>KRY0099</td><td>ADM-001</td><td>Siti Admin</td><td>Admin Asset (aktor)</td></tr>
+<tr><td>KRY0100</td><td>ADM-002</td><td>Rudi Admin</td><td>Admin Asset lain (ikut menerima notifikasi)</td></tr>
+<tr><td>KRY0021</td><td>EMP-021</td><td>Dewi Contoh</td><td>PIC Ruang Finance (terdaftar pertama)</td></tr>
+<tr><td>KRY0022</td><td>EMP-022</td><td>Andi Contoh</td><td>PIC Ruang Finance (pengonfirmasi)</td></tr>
 </tbody>
 </table></div>
 <p><strong><code>asset_lokasi_m</code> dan <code>asset_lokasi_pic_m</code></strong></p>
 <div class="table-wrap"><table>
-<thead>
-<tr>
-<th>id</th>
-<th>Jenis</th>
-<th>Nama</th>
-<th>Keterangan</th>
-</tr>
-</thead>
+<thead><tr><th>id</th><th>Jenis</th><th>Nama</th><th>Keterangan</th></tr></thead>
 <tbody>
-<tr>
-<td>CMP001202601010</td>
-<td>ruangan</td>
-<td>Ruang Finance</td>
-<td>aktif; cabang Kantor Pusat; departemen Finance</td>
-</tr>
-<tr>
-<td>CMP001202601001</td>
-<td>gudang</td>
-<td>Gudang Pusat</td>
-<td>–</td>
-</tr>
-<tr>
-<td>CMP001202601002</td>
-<td>gudang</td>
-<td>Gudang Servis</td>
-<td>–</td>
-</tr>
-<tr>
-<td>CMP001202602001</td>
-<td>PIC (<code>asset_lokasi_pic_m</code>)</td>
-<td>KRY0021 untuk Ruang Finance</td>
-<td>PIC pertama</td>
-</tr>
-<tr>
-<td>CMP001202602002</td>
-<td>PIC (<code>asset_lokasi_pic_m</code>)</td>
-<td>KRY0022 untuk Ruang Finance</td>
-<td>–</td>
-</tr>
+<tr><td>CMP001202601010</td><td>ruangan</td><td>Ruang Finance</td><td>aktif; cabang Kantor Pusat; departemen Finance</td></tr>
+<tr><td>CMP001202601001</td><td>gudang</td><td>Gudang Pusat</td><td>–</td></tr>
+<tr><td>CMP001202601002</td><td>gudang</td><td>Gudang Servis</td><td>–</td></tr>
+<tr><td>CMP001202602001</td><td>PIC (<code>asset_lokasi_pic_m</code>)</td><td>KRY0021 untuk Ruang Finance</td><td>PIC pertama</td></tr>
+<tr><td>CMP001202602002</td><td>PIC (<code>asset_lokasi_pic_m</code>)</td><td>KRY0022 untuk Ruang Finance</td><td>–</td></tr>
 </tbody>
 </table></div>
 <p><strong><code>asset_data</code></strong> yang dipegang ruangan</p>
 <div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Kode</th>
-<th>id_asset_data</th>
-<th>nama_asset</th>
-<th>kategori</th>
-<th>kondisi_awal</th>
-<th>status_asset</th>
-<th>pemegang_asset</th>
-<th>id_asset_lokasi_m</th>
-</tr>
-</thead>
+<thead><tr><th>Kode</th><th>id_asset_data</th><th>nama_asset</th><th>kategori</th><th>kondisi_awal</th><th>status_asset</th><th>pemegang_asset</th><th>id_asset_lokasi_m</th></tr></thead>
 <tbody>
-<tr>
-<td>A31</td>
-<td>CMP00120260100031</td>
-<td>Monitor 24 inch</td>
-<td>Monitor</td>
-<td>normal</td>
-<td>terpakai</td>
-<td>ruangan</td>
-<td>CMP001202601010</td>
-</tr>
-<tr>
-<td>A32</td>
-<td>CMP00120260100032</td>
-<td>Printer Laser</td>
-<td>Printer</td>
-<td>normal</td>
-<td>terpakai</td>
-<td>ruangan</td>
-<td>CMP001202601010</td>
-</tr>
-<tr>
-<td>A33</td>
-<td>CMP00120260100033</td>
-<td>Kipas Angin</td>
-<td>Elektronik</td>
-<td>normal</td>
-<td>terpakai</td>
-<td>ruangan</td>
-<td>CMP001202601010</td>
-</tr>
+<tr><td>A31</td><td>CMP00120260100031</td><td>Monitor 24 inch</td><td>Monitor</td><td>normal</td><td>terpakai</td><td>ruangan</td><td>CMP001202601010</td></tr>
+<tr><td>A32</td><td>CMP00120260100032</td><td>Printer Laser</td><td>Printer</td><td>normal</td><td>terpakai</td><td>ruangan</td><td>CMP001202601010</td></tr>
+<tr><td>A33</td><td>CMP00120260100033</td><td>Kipas Angin</td><td>Elektronik</td><td>normal</td><td>terpakai</td><td>ruangan</td><td>CMP001202601010</td></tr>
 </tbody>
 </table></div>
 <p>Penomoran: header dan item <code>id_company + YYYYMM + 3 digit</code> (tabel terpisah, masing-masing mulai 001), <code>no_trx = RGN02-YYYYMMNNN</code>; log dan notifikasi 5 digit.</p>
-<hr>
+<hr />
 <h4>Langkah 0 — Admin membuka form</h4>
 <p><strong>Mobile:</strong> Asset Ruangan → tile <strong>Off Board</strong> → tab <strong>Ruangan</strong> → <strong>+</strong> → <code>LoadAssetPenarikanRuanganEditor</code> memuat <code>options</code>. Setelah memilih ruangan dan jenis <strong>Sebagian aset</strong>, <code>LoadAssetPenarikanRuanganAssets</code> memuat aset ruangan.</p>
 <p><strong>Dikirim</strong></p>
@@ -4536,122 +4345,45 @@ Authorization: Bearer &lt;access_token_admin&gt;
   &quot;is_draft&quot;: false
 }
 </code></pre></div>
-<p><strong>Diproses API</strong> (<code>AssetAdminPenarikanRuangan_c::storePenarikanRuangan</code> → <code>AssetPenarikanRuangan_m::store</code>, satu <code>DB::transaction</code>)
-1. Validasi: ruangan wajib; <code>sebagian</code> mewajibkan <code>id_asset_data</code> min 1 dan distinct; jadwal wajib karena <code>is_draft = false</code>.
-2. <code>assertItemSchema</code> lolos (kolom item dua tahap ada); <code>lockCompany</code>; <code>requireAdmin</code> → <code>user_input = "ADM-001 - Siti Admin"</code>.
-3. <code>findRuangan("CMP001202601010")</code> → aktif, tipe ruangan; <code>firstPic</code> → PIC aktif pertama urut <code>id_asset_lokasi_pic_m</code> = <strong>Dewi</strong> (<code>CMP001202602001</code>).
-4. <code>resolveWithdrawalAssets</code>: jenis <code>sebagian</code>, tidak kosong/duplikat; <code>assertNoActivePenarikan</code> (tidak ada penarikan <code>semua</code> aktif; A31 dan A32 belum di penarikan aktif); <code>roomAssets</code> (A31, A32, A33, <code>FOR UPDATE</code>) difilter ke A31 dan A32.
-5. <code>assertNoCrossFlow</code>: A31 dan A32 tidak ada di retur, penambahan, upgrade, kerusakan, atau pemeliharaan ruangan aktif.
-6. <code>assertSchedule</code>: lolos. ID header urutan 1 → <code>CMP001202611001</code>, <code>no_trx = RGN02-202611001</code>.
-7. INSERT header (<code>pengajuan</code>) dan <code>insertItems</code>: <code>kondisi_item</code> dari <code>asset_data.kondisi_awal</code> (normal), <code>konfirmasi_item = belum_dicek</code>.
-8. Commit; controller mengirim notifikasi <code>penarikan_ruangan.diajukan</code>. <code>asset_data</code> <strong>tidak diubah</strong>.</p>
+<p><strong>Diproses API</strong> (<code>AssetAdminPenarikanRuangan_c::storePenarikanRuangan</code> → <code>AssetPenarikanRuangan_m::store</code>, satu <code>DB::transaction</code>)</p>
+<ol>
+<li>Validasi: ruangan wajib; <code>sebagian</code> mewajibkan <code>id_asset_data</code> min 1 dan distinct; jadwal wajib karena <code>is_draft = false</code>.</li>
+<li><code>assertItemSchema</code> lolos (kolom item dua tahap ada); <code>lockCompany</code>; <code>requireAdmin</code> → <code>user_input = "ADM-001 - Siti Admin"</code>.</li>
+<li><code>findRuangan("CMP001202601010")</code> → aktif, tipe ruangan; <code>firstPic</code> → PIC aktif pertama urut <code>id_asset_lokasi_pic_m</code> = <strong>Dewi</strong> (<code>CMP001202602001</code>).</li>
+<li><code>resolveWithdrawalAssets</code>: jenis <code>sebagian</code>, tidak kosong/duplikat; <code>assertNoActivePenarikan</code> (tidak ada penarikan <code>semua</code> aktif; A31 dan A32 belum di penarikan aktif); <code>roomAssets</code> (A31, A32, A33, <code>FOR UPDATE</code>) difilter ke A31 dan A32.</li>
+<li><code>assertNoCrossFlow</code>: A31 dan A32 tidak ada di retur, penambahan, upgrade, kerusakan, atau pemeliharaan ruangan aktif.</li>
+<li><code>assertSchedule</code>: lolos. ID header urutan 1 → <code>CMP001202611001</code>, <code>no_trx = RGN02-202611001</code>.</li>
+<li>INSERT header (<code>pengajuan</code>) dan <code>insertItems</code>: <code>kondisi_item</code> dan <code>konfirmasi_item</code> = <code>belum_dicek</code>, kedua keterangan <code>''</code>.</li>
+<li>Commit; controller mengirim notifikasi <code>penarikan_ruangan.diajukan</code>. <code>asset_data</code> <strong>tidak diubah</strong>.</li>
+</ol>
 <p><strong>Hasil database</strong></p>
 <p><code>asset_trx_penarikan_ruangan</code></p>
 <div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Kolom</th>
-<th>Nilai</th>
-</tr>
-</thead>
+<thead><tr><th>Kolom</th><th>Nilai</th></tr></thead>
 <tbody>
-<tr>
-<td>id_asset_trx_penarikan_ruangan</td>
-<td>CMP001202611001</td>
-</tr>
-<tr>
-<td>no_trx</td>
-<td>RGN02-202611001</td>
-</tr>
-<tr>
-<td>id_asset_lokasi_m / nama_asset_ruangan</td>
-<td>CMP001202601010 / Ruang Finance</td>
-</tr>
-<tr>
-<td>nama_cabang / nama_departemen</td>
-<td>Kantor Pusat / Finance</td>
-</tr>
-<tr>
-<td>id_asset_pic_m / id_karyawan_pic / nama_pic / nik_pic</td>
-<td>CMP001202602001 / KRY0021 / Dewi Contoh / EMP-021</td>
-</tr>
-<tr>
-<td>tgl_pengajuan</td>
-<td>2026-11-19 09:00:00</td>
-</tr>
-<tr>
-<td>tgl_penarikan / jam_penarikan</td>
-<td>2026-11-20 / 09:30:00</td>
-</tr>
-<tr>
-<td>keterangan</td>
-<td>Kurangi unit lama, ganti dengan perangkat baru</td>
-</tr>
-<tr>
-<td>jenis_penarikan</td>
-<td><strong>sebagian</strong></td>
-</tr>
-<tr>
-<td>id_karyawan / nik_karyawan / nama_karyawan</td>
-<td>KRY0099 / ADM-001 / Siti Admin</td>
-</tr>
-<tr>
-<td>status_approval</td>
-<td><strong>pengajuan</strong></td>
-</tr>
-<tr>
-<td>user_approval / tgl_approval</td>
-<td><code>''</code> / NULL</td>
-</tr>
-<tr>
-<td>ket_batal</td>
-<td><code>''</code></td>
-</tr>
-<tr>
-<td>tgl_input / user_input</td>
-<td>2026-11-19 09:00:00 / ADM-001 - Siti Admin</td>
-</tr>
-<tr>
-<td>tgl_update / user_update</td>
-<td>NULL / <code>''</code></td>
-</tr>
+<tr><td>id_asset_trx_penarikan_ruangan</td><td>CMP001202611001</td></tr>
+<tr><td>no_trx</td><td>RGN02-202611001</td></tr>
+<tr><td>id_asset_lokasi_m / nama_asset_ruangan</td><td>CMP001202601010 / Ruang Finance</td></tr>
+<tr><td>nama_cabang / nama_departemen</td><td>Kantor Pusat / Finance</td></tr>
+<tr><td>id_asset_pic_m / id_karyawan_pic / nama_pic / nik_pic</td><td>CMP001202602001 / KRY0021 / Dewi Contoh / EMP-021</td></tr>
+<tr><td>tgl_pengajuan</td><td>2026-11-19 09:00:00</td></tr>
+<tr><td>tgl_penarikan / jam_penarikan</td><td>2026-11-20 / 09:30:00</td></tr>
+<tr><td>keterangan</td><td>Kurangi unit lama, ganti dengan perangkat baru</td></tr>
+<tr><td>jenis_penarikan</td><td><strong>sebagian</strong></td></tr>
+<tr><td>id_karyawan / nik_karyawan / nama_karyawan</td><td>KRY0099 / ADM-001 / Siti Admin</td></tr>
+<tr><td>status_approval</td><td><strong>pengajuan</strong></td></tr>
+<tr><td>user_approval / tgl_approval</td><td><code>''</code> / NULL</td></tr>
+<tr><td>ket_batal</td><td><code>''</code></td></tr>
+<tr><td>tgl_input / user_input</td><td>2026-11-19 09:00:00 / ADM-001 - Siti Admin</td></tr>
+<tr><td>tgl_update / user_update</td><td>NULL / <code>''</code></td></tr>
 </tbody>
 </table></div>
 <p><code>asset_trx_penarikan_ruangan_item</code></p>
 <div class="table-wrap"><table>
-<thead>
-<tr>
-<th>id_asset_trx_penarikan_item</th>
-<th>id_asset_trx_penarikan_ruangan</th>
-<th>id_asset_data</th>
-<th>nama_asset</th>
-<th>kondisi_item</th>
-<th>konfirmasi_item</th>
-<th>ket_konfirmasi_item</th>
-<th>id_asset_lokasi_m_tujuan</th>
-</tr>
-</thead>
+<thead><tr><th>id_asset_trx_penarikan_item</th><th>id_asset_trx_penarikan_ruangan</th><th>id_asset_data</th><th>nama_asset</th><th>kondisi_item</th><th>konfirmasi_item</th><th>keterangan</th><th>id_asset_lokasi_m_tujuan</th></tr></thead>
 <tbody>
-<tr>
-<td>CMP001202611001</td>
-<td>CMP001202611001</td>
-<td>A31</td>
-<td>Monitor 24 inch</td>
-<td>normal</td>
-<td>belum_dicek</td>
-<td><code>''</code></td>
-<td>NULL</td>
-</tr>
-<tr>
-<td>CMP001202611002</td>
-<td>CMP001202611001</td>
-<td>A32</td>
-<td>Printer Laser</td>
-<td>normal</td>
-<td>belum_dicek</td>
-<td><code>''</code></td>
-<td>NULL</td>
-</tr>
+<tr><td>CMP001202611001</td><td>CMP001202611001</td><td>A31</td><td>Monitor 24 inch</td><td>belum_dicek</td><td>belum_dicek</td><td><code>''</code></td><td>NULL</td></tr>
+<tr><td>CMP001202611002</td><td>CMP001202611001</td><td>A32</td><td>Printer Laser</td><td>belum_dicek</td><td>belum_dicek</td><td><code>''</code></td><td>NULL</td></tr>
 </tbody>
 </table></div>
 <p><code>asset_data</code>: tidak berubah (A31, A32, A33 <code>terpakai</code> @ruangan). Meski begitu, A31 dan A32 <strong>sudah terkunci</strong> untuk retur, kerusakan, upgrade, dan pemeliharaan.</p>
@@ -4664,7 +4396,7 @@ Authorization: Bearer &lt;access_token_admin&gt;
 </code></pre></div>
 <p><strong>Diproses API:</strong> <code>penarikanRuanganAccessError</code> (Andi aktif) → <code>getDetail(..., 'KRY0022')</code>: header harus milik ruangan yang PIC-nya Andi (<code>wherePicRuangan</code>) dan bukan draft.</p>
 <p><strong>Database:</strong> hanya <code>SELECT</code>.</p>
-<p><strong>Diterima mobile:</strong> detail dengan <code>status = pengajuan</code>; <code>items[]</code> memuat <code>kondisi_item = normal</code> dan <code>konfirmasi_item = belum_dicek</code>. UI menampilkan <strong>Kondisi Tercatat: Normal</strong> sebagai info; pilihan <strong>Normal/Rusak</strong> masih <strong>kosong</strong>. Notifikasi dari Langkah 1 (rute <code>asset_pic_ruangan_penarikan</code> dengan id) juga langsung membuka detail ini.</p>
+<p><strong>Diterima mobile:</strong> detail dengan <code>status = pengajuan</code>; <code>items[]</code> memuat <code>kondisi_item = belum_dicek</code> dan <code>konfirmasi_item = belum_dicek</code>. Pilihan <strong>Normal / Rusak / Hilang</strong> masih <strong>kosong</strong>. Notifikasi dari Langkah 1 (rute <code>asset_pic_ruangan_penarikan</code> dengan id) juga langsung membuka detail ini.</p>
 <h4>Langkah 3 — PIC mengonfirmasi kondisi</h4>
 <p><strong>Mobile:</strong> Andi memilih Monitor <strong>Normal</strong>, Printer <strong>Rusak</strong> dan mengetik keterangan, lalu <strong>Konfirmasi Kondisi Aset</strong> → dialog → <code>ConfirmAssetPenarikanRuangan</code>.</p>
 <p><strong>Dikirim</strong></p>
@@ -4672,443 +4404,195 @@ Authorization: Bearer &lt;access_token_admin&gt;
 </code></pre></div>
 <div class="code"><span class="code-lang">JSON</span><pre><code class="language-json">{
   &quot;items&quot;: [
-    { &quot;id_asset_trx_penarikan_item&quot;: &quot;CMP001202611001&quot;, &quot;konfirmasi_item&quot;: &quot;normal&quot;, &quot;ket_konfirmasi_item&quot;: &quot;&quot; },
-    { &quot;id_asset_trx_penarikan_item&quot;: &quot;CMP001202611002&quot;, &quot;konfirmasi_item&quot;: &quot;rusak&quot;, &quot;ket_konfirmasi_item&quot;: &quot;Roller penarik kertas aus, sering macet&quot; }
+    { &quot;id_asset_trx_penarikan_item&quot;: &quot;CMP001202611001&quot;, &quot;kondisi_item&quot;: &quot;normal&quot;, &quot;ket_kondisi_item&quot;: &quot;&quot; },
+    { &quot;id_asset_trx_penarikan_item&quot;: &quot;CMP001202611002&quot;, &quot;kondisi_item&quot;: &quot;rusak&quot;, &quot;ket_kondisi_item&quot;: &quot;Roller penarik kertas aus, sering macet&quot; }
   ]
 }
 </code></pre></div>
-<p><strong>Diproses API</strong> (<code>konfirmasiPenarikanRuanganPic</code> → <code>confirm</code>)
-1. Validasi: <code>konfirmasi_item</code> <code>in:normal,rusak</code>; keterangan wajib bila rusak (<code>required_if</code>), maks 255.
-2. <code>assertItemSchema</code>; <code>lockCompany</code>; <code>findActiveKaryawan("KRY0022")</code>.
-3. Header dikunci dengan filter <code>wherePicRuangan</code> dan harus <code>pengajuan</code>.
-4. <code>assertCurrentHoldings</code> (jenis <code>sebagian</code>: A31 dan A32 masih subset aset ruangan; aset baru di ruangan tidak masalah) lalu <code>assertNoCrossFlow</code> (tidak ada flow lain pada A31/A32).
-5. Item dikunci; jumlah dan id <code>items[]</code> harus sama dengan item (2 = 2).
-6. Per item: UPDATE <code>konfirmasi_item</code> dan <code>ket_konfirmasi_item</code> (normal → <code>''</code>).
-7. <code>id_asset_pic_m</code> dicari dari <code>asset_lokasi_pic_m</code> (Andi → <code>CMP001202602002</code>); UPDATE header → <code>dikonfirmasi</code>, snapshot PIC <strong>diganti Andi</strong>, <code>user_approval</code>/<code>tgl_approval</code>.
-8. Commit; notifikasi <code>penarikan_ruangan.dikonfirmasi</code> ke semua admin.</p>
+<p><strong>Diproses API</strong> (<code>konfirmasiPenarikanRuanganPic</code> → <code>confirm</code>)</p>
+<ol>
+<li>Validasi: <code>kondisi_item</code> <code>in:normal,rusak,hilang</code>; keterangan wajib bila rusak, maks 255, diabaikan bila hilang.</li>
+<li><code>assertItemSchema</code>; <code>lockCompany</code>; PIC aktif.</li>
+<li>Header dikunci dengan filter <code>wherePicRuangan</code> dan harus <code>pengajuan</code>.</li>
+<li><code>assertCurrentHoldings</code> (A31 dan A32 masih dipegang ruangan) lalu <code>assertNoCrossFlow</code>.</li>
+<li>Item dikunci; jumlah dan id <code>items[]</code> harus sama dengan item.</li>
+<li>Per item: UPDATE <code>kondisi_item</code> dan <code>ket_kondisi_item</code> (selain rusak → <code>''</code>).</li>
+<li>UPDATE header → <code>dikonfirmasi</code>, snapshot PIC <strong>diganti Andi</strong>, <code>user_approval</code>/<code>tgl_approval</code>.</li>
+<li>Commit; notifikasi <code>penarikan_ruangan.dikonfirmasi</code> ke semua admin.</li>
+</ol>
 <p><strong>Hasil database</strong></p>
 <div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Tabel</th>
-<th>Perubahan</th>
-</tr>
-</thead>
+<thead><tr><th>Tabel</th><th>Perubahan</th></tr></thead>
 <tbody>
-<tr>
-<td>item <code>…001</code> (Monitor)</td>
-<td>konfirmasi_item <code>belum_dicek → normal</code>; ket_konfirmasi_item <code>''</code></td>
-</tr>
-<tr>
-<td>item <code>…002</code> (Printer)</td>
-<td>konfirmasi_item <code>belum_dicek → rusak</code>; ket_konfirmasi_item = Roller penarik kertas aus, sering macet</td>
-</tr>
-<tr>
-<td>header</td>
-<td>status_approval <code>pengajuan → dikonfirmasi</code>; id_asset_pic_m <code>CMP001202602001 → CMP001202602002</code>; id_karyawan_pic <code>KRY0021 → KRY0022</code>; nama_pic <code>Dewi Contoh → Andi Contoh</code>; nik_pic <code>EMP-021 → EMP-022</code>; user_approval = EMP-022 - Andi Contoh; tgl_approval = 2026-11-19 14:10:00; tgl_update = 2026-11-19 14:10:00; user_update = EMP-022 - Andi Contoh</td>
-</tr>
-<tr>
-<td><code>asset_data</code></td>
-<td>tidak berubah</td>
-</tr>
+<tr><td>item <code>…001</code> (Monitor)</td><td>kondisi_item <code>belum_dicek → normal</code>; ket_kondisi_item <code>''</code></td></tr>
+<tr><td>item <code>…002</code> (Printer)</td><td>kondisi_item <code>belum_dicek → rusak</code>; ket_kondisi_item = Roller penarik kertas aus, sering macet</td></tr>
+<tr><td>header</td><td>status_approval <code>pengajuan → dikonfirmasi</code>; id_asset_pic_m <code>CMP001202602001 → CMP001202602002</code>; id_karyawan_pic <code>KRY0021 → KRY0022</code>; nama_pic <code>Dewi Contoh → Andi Contoh</code>; nik_pic <code>EMP-021 → EMP-022</code>; user_approval = EMP-022 - Andi Contoh; tgl_approval = 2026-11-19 14:10:00</td></tr>
+<tr><td><code>asset_data</code></td><td>tidak berubah</td></tr>
 </tbody>
 </table></div>
-<p><code>notif_data</code>: <code>CMP00120261100003</code> ke KRY0099 dan <code>CMP00120261100004</code> ke KRY0100; rute <code>asset_admin_detail_penarikan_ruangan</code>; "Andi Contoh telah mengonfirmasi penarikan aset RGN02-202611001 dari Ruang Finance."</p>
-<p><strong>Diterima mobile</strong> (HTTP 200): detail <code>status = dikonfirmasi</code>; layar menutup dengan pesan "Penarikan aset berhasil dikonfirmasi." sehingga beranda PIC dimuat ulang (kartu hilang karena bukan lagi <code>pengajuan</code>). Admin kini melihat penarikan di panel <strong>Penarikan Ruangan Perlu Diproses</strong> (tombol <strong>Terima Aset</strong>).</p>
-<h4>Langkah 4 — Admin menerima penyerahan</h4>
-<p><strong>Mobile:</strong> pada 20 November 2026 pukul 09:45 Siti membuka detail → <strong>Terima Penyerahan Aset</strong> → bloc detail memuat opsi dulu bila belum (<code>LoadAssetPenarikanRuanganOptions</code> → <code>GET …/options</code>, mengambil <code>lokasi_gudang</code>) → dialog <strong>Lokasi Gudang Tujuan</strong> → tab <strong>Gudang Berbeda</strong>: Monitor → Gudang Pusat, Printer → Gudang Servis → <strong>Terima Penyerahan Aset</strong>.</p>
-<p><strong>Dikirim</strong> (setelah <code>GET /asset/penarikan-ruangan/options</code> bila opsi belum termuat)</p>
+<p><code>notif_data</code>: <code>CMP00120261100003</code> ke KRY0099 dan <code>CMP00120261100004</code> ke KRY0100; rute <code>asset_admin_detail_penarikan_ruangan</code>.</p>
+<p><strong>Diterima mobile</strong> (HTTP 200): detail <code>status = dikonfirmasi</code>; layar menutup dengan pesan "Penarikan aset berhasil dikonfirmasi." Kartu PIC hilang karena bukan lagi <code>pengajuan</code>.</p>
+<h4>Langkah 4 — Admin memeriksa ulang dan menerima</h4>
+<p><strong>Mobile:</strong> pada 20 November 2026 pukul 09:45 Siti membuka detail. Hasil PIC tampil baca-saja di atas checklist admin. Siti menandai Monitor <strong>Normal</strong>, Printer <strong>Rusak</strong> dengan keterangan sendiri, lalu <strong>Terima Penyerahan Aset</strong> → dialog <strong>Lokasi Gudang Tujuan</strong>: Monitor → Gudang Pusat, Printer → Gudang Servis.</p>
+<p><strong>Dikirim</strong></p>
 <div class="code"><span class="code-lang">HTTP</span><pre><code class="language-http">POST /asset/penarikan-ruangan/CMP001202611001/terima
 </code></pre></div>
 <div class="code"><span class="code-lang">JSON</span><pre><code class="language-json">{
   &quot;items&quot;: [
-    { &quot;id_asset_trx_penarikan_item&quot;: &quot;CMP001202611001&quot;, &quot;id_asset_lokasi_m&quot;: &quot;CMP001202601001&quot; },
-    { &quot;id_asset_trx_penarikan_item&quot;: &quot;CMP001202611002&quot;, &quot;id_asset_lokasi_m&quot;: &quot;CMP001202601002&quot; }
+    { &quot;id_asset_trx_penarikan_item&quot;: &quot;CMP001202611001&quot;, &quot;konfirmasi_item&quot;: &quot;normal&quot;, &quot;id_asset_lokasi_m&quot;: &quot;CMP001202601001&quot; },
+    { &quot;id_asset_trx_penarikan_item&quot;: &quot;CMP001202611002&quot;, &quot;konfirmasi_item&quot;: &quot;rusak&quot;, &quot;ket_konfirmasi_item&quot;: &quot;Roller aus, perlu diganti&quot;, &quot;id_asset_lokasi_m&quot;: &quot;CMP001202601002&quot; }
   ]
 }
 </code></pre></div>
-<p><strong>Setiap</strong> item muncul tepat satu kali.</p>
-<p><strong>Diproses API</strong> (<code>terimaPenarikanRuangan</code> → <code>receive</code>)
-1. <code>assertItemSchema</code>; <code>lockCompany</code>; <code>requireAdmin</code>; header harus <code>dikonfirmasi</code> ("Penarikan belum dikonfirmasi PIC ruangan.").
-2. <code>assertCurrentHoldings</code> lagi (+ <code>assertNoCrossFlow</code>); setiap item <code>konfirmasi_item</code> ∈ {normal, rusak}.
-3. <code>resolveItemLocations</code>: tiap item tepat sekali, lokasi bertipe <code>gudang</code> pada company yang sama.
-4. Aset dikunci; tiap aset harus masih <code>pemegang_asset = ruangan</code> di ruangan transaksi.
-5. UPDATE <code>asset_data</code> (A31 → tersedia, A32 → rusak + <code>ket_rusak</code>), semuanya <code>pemegang_asset = gudang</code>, <code>tgl_dialokasikan = '0000-00-00'</code>, lokasi gudang pilihan.
-6. UPDATE item <code>id_asset_lokasi_m_tujuan</code>; INSERT <code>asset_trx_log</code> (2 baris); header → <code>selesai</code>.
-7. Notifikasi <code>penarikan_ruangan.diterima</code> ke semua PIC aktif.</p>
+<p><strong>Diproses API</strong> (<code>terimaPenarikanRuangan</code> → <code>receive</code>)</p>
+<ol>
+<li><code>assertItemSchema</code>; <code>lockCompany</code>; <code>requireAdmin</code>; header harus <code>dikonfirmasi</code>.</li>
+<li><code>assertCurrentHoldings</code> lagi (+ <code>assertNoCrossFlow</code>); setiap item sudah dinilai PIC.</li>
+<li><code>resolveLocationsExceptLost</code>: gudang untuk setiap item yang tidak hilang.</li>
+<li>Validasi <code>konfirmasi_item</code> dan keterangan admin per item.</li>
+<li>Aset dikunci; tiap aset harus masih dipegang ruangan transaksi.</li>
+<li>UPDATE <code>asset_data</code> menurut cek admin; INSERT <code>asset_trx_log</code>.</li>
+<li>UPDATE item (<code>konfirmasi_item</code>, <code>ket_konfirmasi_item</code>, <code>id_asset_lokasi_m_tujuan</code>); header → <code>selesai</code>.</li>
+<li>Notifikasi <code>penarikan_ruangan.diterima</code> ke semua PIC aktif.</li>
+</ol>
 <p><strong>Hasil database</strong></p>
 <div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Tabel</th>
-<th>Perubahan</th>
-</tr>
-</thead>
+<thead><tr><th>Tabel</th><th>Perubahan</th></tr></thead>
 <tbody>
-<tr>
-<td>asset_data A31 (Monitor)</td>
-<td>status_asset <code>terpakai → tersedia</code>; pemegang_asset <code>ruangan → gudang</code>; id_pemegang_asset → <code>''</code>; tgl_dialokasikan → <code>0000-00-00</code>; id_asset_lokasi_m <code>CMP001202601010 → CMP001202601001</code>; ket_rusak <code>''</code>; tgl_update 2026-11-20 09:45:00; user_update ADM-001 - Siti Admin</td>
-</tr>
-<tr>
-<td>asset_data A32 (Printer)</td>
-<td>status_asset <code>terpakai → rusak</code>; pemegang_asset <code>ruangan → gudang</code>; id_pemegang_asset → <code>''</code>; tgl_dialokasikan → <code>0000-00-00</code>; id_asset_lokasi_m <code>CMP001202601010 → CMP001202601002</code>; ket_rusak = Roller penarik kertas aus, sering macet</td>
-</tr>
-<tr>
-<td>asset_data A33 (Kipas)</td>
-<td><strong>tidak berubah</strong> (tetap <code>terpakai</code> @ruangan)</td>
-</tr>
-<tr>
-<td>item <code>…001</code> / <code>…002</code></td>
-<td>id_asset_lokasi_m_tujuan = CMP001202601001 / CMP001202601002</td>
-</tr>
-<tr>
-<td>header</td>
-<td>status_approval <code>dikonfirmasi → selesai</code>; tgl_update 2026-11-20 09:45:00; user_update = ADM-001 - Siti Admin (<code>user_approval</code> tetap Andi)</td>
-</tr>
+<tr><td>asset_data A31 (Monitor)</td><td>status_asset <code>terpakai → tersedia</code>; pemegang_asset <code>ruangan → gudang</code>; id_pemegang_asset → <code>''</code>; tgl_dialokasikan → <code>0000-00-00</code>; id_asset_lokasi_m <code>CMP001202601010 → CMP001202601001</code>; ket_rusak <code>''</code></td></tr>
+<tr><td>asset_data A32 (Printer)</td><td>status_asset <code>terpakai → rusak</code>; pemegang_asset <code>ruangan → gudang</code>; id_pemegang_asset → <code>''</code>; tgl_dialokasikan → <code>0000-00-00</code>; id_asset_lokasi_m <code>CMP001202601010 → CMP001202601002</code>; ket_rusak = Roller aus, perlu diganti</td></tr>
+<tr><td>asset_data A33 (Kipas)</td><td><strong>tidak berubah</strong> (tetap <code>terpakai</code> @ruangan)</td></tr>
+<tr><td>item <code>…001</code></td><td>konfirmasi_item = normal; id_asset_lokasi_m_tujuan = CMP001202601001</td></tr>
+<tr><td>item <code>…002</code></td><td>konfirmasi_item = rusak; ket_konfirmasi_item = Roller aus, perlu diganti; id_asset_lokasi_m_tujuan = CMP001202601002</td></tr>
+<tr><td>header</td><td>status_approval <code>dikonfirmasi → selesai</code>; user_update = ADM-001 - Siti Admin (<code>user_approval</code> tetap Andi)</td></tr>
 </tbody>
 </table></div>
 <p><code>asset_trx_log</code> (2 baris)</p>
 <div class="table-wrap"><table>
-<thead>
-<tr>
-<th>id_asset_trx_log</th>
-<th>id_asset_data</th>
-<th>jenis_log</th>
-<th>id_transaksi</th>
-<th>nama_tabel_transaksi</th>
-<th>kondisi_awal</th>
-<th>kondisi_akhir</th>
-<th>posisi awal → akhir</th>
-</tr>
-</thead>
+<thead><tr><th>id_asset_trx_log</th><th>id_asset_data</th><th>jenis_log</th><th>kondisi_awal</th><th>kondisi_akhir</th><th>posisi awal → akhir</th></tr></thead>
 <tbody>
-<tr>
-<td>CMP00120261100001</td>
-<td>A31</td>
-<td>penarikan_ruangan</td>
-<td>CMP001202611001</td>
-<td>asset_trx_penarikan_ruangan</td>
-<td>normal</td>
-<td>normal</td>
-<td>ruangan → gudang</td>
-</tr>
-<tr>
-<td>CMP00120261100002</td>
-<td>A32</td>
-<td>penarikan_ruangan</td>
-<td>CMP001202611001</td>
-<td>asset_trx_penarikan_ruangan</td>
-<td>normal</td>
-<td><strong>rusak</strong></td>
-<td>ruangan → gudang</td>
-</tr>
+<tr><td>CMP00120261100001</td><td>A31</td><td>penarikan_ruangan</td><td>normal</td><td>normal</td><td>ruangan → gudang</td></tr>
+<tr><td>CMP00120261100002</td><td>A32</td><td>penarikan_ruangan</td><td>rusak</td><td>rusak</td><td>ruangan → gudang</td></tr>
 </tbody>
 </table></div>
-<p><code>pemegang_asset = gudang</code>, <code>id_pemegang = ''</code>, <code>nama_pemegang = ''</code>, <code>user_input = ADM-001 - Siti Admin</code>.</p>
-<p><code>notif_data</code>: <code>CMP00120261100005</code> ke KRY0021 dan <code>CMP00120261100006</code> ke KRY0022, rute <code>asset_pic_ruangan_penarikan</code>, "Aset penarikan RGN02-202611001 dari Ruang Finance telah diterima admin."</p>
-<p><strong>Diterima mobile</strong> (HTTP 200): detail <code>status = selesai</code>, <code>status_label = "Selesai"</code>, <code>tab = "selesai"</code>, <code>items[].id_asset_lokasi_m_tujuan</code> dan <code>nama_lokasi_tujuan</code> terisi, message "Aset penarikan berhasil diterima."</p>
-<hr>
-<h4>Kondisi akhir data</h4>
-<p><code>asset_trx_penarikan_ruangan</code>: <code>CMP001202611001</code> / <code>RGN02-202611001</code>, <code>jenis_penarikan = sebagian</code>, status <code>selesai</code>, <code>user_approval = EMP-022 - Andi Contoh</code>, snapshot PIC = Andi.</p>
-<p><code>asset_trx_penarikan_ruangan_item</code></p>
+<p><code>notif_data</code>: <code>CMP00120261100005</code> ke KRY0021 dan <code>CMP00120261100006</code> ke KRY0022.</p>
+<p><strong>Diterima mobile</strong> (HTTP 200): detail <code>status = selesai</code>, <code>tab = "selesai"</code>, hasil PIC dan admin serta gudang tujuan terisi; pesan "Aset penarikan berhasil diterima."</p>
+<h4>Variasi: printer ternyata hilang</h4>
+<p>Bila di Langkah 4 Siti tidak menemukan printer, ia menandai <strong>Hilang</strong>. Dialog gudang hanya memuat monitor dan menyebut printer akan dicatat hilang.</p>
+<div class="code"><span class="code-lang">JSON</span><pre><code class="language-json">{
+  &quot;items&quot;: [
+    { &quot;id_asset_trx_penarikan_item&quot;: &quot;CMP001202611001&quot;, &quot;konfirmasi_item&quot;: &quot;normal&quot;, &quot;id_asset_lokasi_m&quot;: &quot;CMP001202601001&quot; },
+    { &quot;id_asset_trx_penarikan_item&quot;: &quot;CMP001202611002&quot;, &quot;konfirmasi_item&quot;: &quot;hilang&quot; }
+  ]
+}
+</code></pre></div>
 <div class="table-wrap"><table>
-<thead>
-<tr>
-<th>id</th>
-<th>aset</th>
-<th>kondisi_item</th>
-<th>konfirmasi_item</th>
-<th>ket_konfirmasi_item</th>
-<th>id_asset_lokasi_m_tujuan</th>
-</tr>
-</thead>
+<thead><tr><th>Tabel</th><th>Hasil untuk A32</th></tr></thead>
 <tbody>
-<tr>
-<td>CMP001202611001</td>
-<td>A31 monitor</td>
-<td>normal</td>
-<td>normal</td>
-<td><code>''</code></td>
-<td>CMP001202601001</td>
-</tr>
-<tr>
-<td>CMP001202611002</td>
-<td>A32 printer</td>
-<td>normal</td>
-<td>rusak</td>
-<td>Roller penarik kertas aus, sering macet</td>
-<td>CMP001202601002</td>
-</tr>
+<tr><td>asset_data</td><td>status_asset <code>hilang</code>; pemegang_asset <code>gudang</code>; id_pemegang_asset <code>''</code>; id_asset_lokasi_m NULL; tgl_dialokasikan <code>0000-00-00</code>; ket_hilang = Hilang pada transaksi penarikan ruangan no RGN02-202611001</td></tr>
+<tr><td>item <code>…002</code></td><td>konfirmasi_item = hilang; tanpa gudang tujuan</td></tr>
+<tr><td>asset_trx_log</td><td>kondisi_awal rusak → kondisi_akhir hilang</td></tr>
 </tbody>
 </table></div>
-<p><code>asset_data</code>: A31 → <code>tersedia</code> @Gudang Pusat; A32 → <code>rusak</code> @Gudang Servis (<code>ket_rusak</code> terisi); A33 tetap di Ruang Finance. <code>asset_trx_log</code>: 2 baris. <code>notif_data</code>: 6 baris. Kunci A31 dan A32 sudah lepas; Ruang Finance masih muncul di opsi penarikan karena masih memegang A33.</p>
-<hr>
+<hr />
+<h4>Kondisi akhir data (skenario utama)</h4>
+<div class="table-wrap"><table>
+<thead><tr><th>id</th><th>aset</th><th>kondisi_item</th><th>konfirmasi_item</th><th>ket_konfirmasi_item</th><th>id_asset_lokasi_m_tujuan</th></tr></thead>
+<tbody>
+<tr><td>CMP001202611001</td><td>A31 monitor</td><td>normal</td><td>normal</td><td><code>''</code></td><td>CMP001202601001</td></tr>
+<tr><td>CMP001202611002</td><td>A32 printer</td><td>rusak</td><td>rusak</td><td>Roller aus, perlu diganti</td><td>CMP001202601002</td></tr>
+</tbody>
+</table></div>
+<p>Header <code>selesai</code>; A31 <code>tersedia</code> @Gudang Pusat; A32 <code>rusak</code> @Gudang Servis; A33 tetap di Ruang Finance. Kunci A31 dan A32 sudah lepas.</p>
+<hr />
 <h3>45.5 Walkthrough Variasi (draft, ubah jadwal, batal, jenis semua)</h3>
 <p><strong>Skenario B (Ruang Marketing, jenis <code>semua</code>, 3 aset, PIC Bayu <code>KRY0031</code>):</strong> Siti menyimpan <strong>draft</strong> tanpa jadwal, lalu mengirimnya; Bayu mengonfirmasi semua Normal; Siti <strong>mengubah jadwal</strong> (status kembali pengajuan); Bayu mengonfirmasi ulang; Siti lalu <strong>membatalkan</strong> karena ruangan batal dikosongkan.</p>
 <div class="table-wrap"><table>
-<thead>
-<tr>
-<th style="text-align: center;">Langkah</th>
-<th>Aksi</th>
-<th>Endpoint</th>
-<th>Status header</th>
-<th>Hal penting di database</th>
-</tr>
-</thead>
+<thead><tr><th>Langkah</th><th>Aksi</th><th>Endpoint</th><th>Status header</th><th>Hal penting di database</th></tr></thead>
 <tbody>
-<tr>
-<td style="text-align: center;">B1</td>
-<td>Simpan draft (<code>is_draft = true</code>, jadwal null)</td>
-<td><code>POST /asset/penarikan-ruangan</code>, <code>jenis_penarikan = semua</code></td>
-<td><code class="chip chip-draft">draft</code></td>
-<td>Header + 3 item (seluruh aset ruangan); <code>tgl_penarikan</code>/<code>jam_penarikan</code> NULL; <strong>tanpa notifikasi</strong>; aset terkunci; tersembunyi dari PIC (list/detail PIC kosong/404)</td>
-</tr>
-<tr>
-<td style="text-align: center;">B2</td>
-<td>Buka draft, isi jadwal 21 Nov 10:00, <strong>Kirim ke PIC</strong></td>
-<td><code>PUT /asset/penarikan-ruangan/{id}</code> (<code>is_draft = false</code>)</td>
-<td><code class="chip chip-wait">pengajuan</code></td>
-<td><strong>Item dihapus dan dibuat ulang</strong> (snapshot kondisi diambil ulang), snapshot PIC diperbarui, <code>tgl_update</code> terisi; notifikasi <code>diajukan</code></td>
-</tr>
-<tr>
-<td style="text-align: center;">B3</td>
-<td>Bayu mengonfirmasi 3 aset Normal</td>
-<td>API-013</td>
-<td><code class="chip chip-done">dikonfirmasi</code></td>
-<td><code>konfirmasi_item = normal</code> ×3; <code>user_approval = EMP-031 - Bayu Contoh</code>; notif ke admin</td>
-</tr>
-<tr>
-<td style="text-align: center;">B4</td>
-<td>Siti <strong>Ubah Jadwal</strong> ke 24 Nov 13:00 (dialog peringatan muncul karena sudah dikonfirmasi)</td>
-<td>API-008</td>
-<td><code class="chip chip-wait">pengajuan</code></td>
-<td><code>user_approval = ''</code>, <code>tgl_approval = NULL</code>; <strong>item tetap <code class="chip chip-done">normal</code></strong> (tidak direset); notifikasi <code>dijadwalkan</code> ke Bayu</td>
-</tr>
-<tr>
-<td style="text-align: center;">B5</td>
-<td>Bayu membuka detail (pilihan <strong>kosong</strong> lagi) dan mengonfirmasi ulang</td>
-<td>API-013</td>
-<td><code class="chip chip-done">dikonfirmasi</code></td>
-<td>Nilai item ditimpa; <code>tgl_approval</code> baru</td>
-</tr>
-<tr>
-<td style="text-align: center;">B6</td>
-<td>Siti <strong>Batalkan Penarikan</strong>, alasan "Ruangan batal dikosongkan, unit masih dipakai tim Marketing"</td>
-<td>API-010</td>
-<td><code class="chip chip-bad">dibatalkan</code></td>
-<td>Hanya <code>status_approval</code>, <code>ket_batal</code>, <code>tgl_update</code>, <code>user_update</code> berubah; <code>tgl_approval</code>/<code>user_approval</code>/item/<code>asset_data</code>/log <strong>tidak berubah</strong>; tab <code class="chip chip-done">selesai</code>; notifikasi ke Bayu: "…dibatalkan admin. Alasan: Ruangan batal dikosongkan, unit masih dipakai tim Marketing"</td>
-</tr>
+<tr><td>B1</td><td>Simpan draft (<code>is_draft = true</code>, jadwal null)</td><td><code>POST /asset/penarikan-ruangan</code>, <code>jenis_penarikan = semua</code></td><td><code>draft</code></td><td>Header + 3 item (seluruh aset ruangan); <code>tgl_penarikan</code>/<code>jam_penarikan</code> NULL; <strong>tanpa notifikasi</strong>; aset terkunci; tersembunyi dari PIC (list/detail PIC kosong/404)</td></tr>
+<tr><td>B2</td><td>Buka draft, isi jadwal 21 Nov 10:00, <strong>Kirim ke PIC</strong></td><td><code>PUT /asset/penarikan-ruangan/{id}</code> (<code>is_draft = false</code>)</td><td><code>pengajuan</code></td><td><strong>Item dihapus dan dibuat ulang</strong> (checklist <code>belum_dicek</code>), snapshot PIC diperbarui, <code>tgl_update</code> terisi; notifikasi <code>diajukan</code></td></tr>
+<tr><td>B3</td><td>Bayu mengonfirmasi 3 aset Normal</td><td>API-013</td><td><code>dikonfirmasi</code></td><td><code>kondisi_item = normal</code> ×3; <code>user_approval = EMP-031 - Bayu Contoh</code>; notif ke admin</td></tr>
+<tr><td>B4</td><td>Siti <strong>Ubah Jadwal</strong> ke 24 Nov 13:00 (dialog peringatan muncul karena sudah dikonfirmasi)</td><td>API-008</td><td><code>pengajuan</code></td><td><code>user_approval = ''</code>, <code>tgl_approval = NULL</code>; <strong>item tetap <code>normal</code></strong> (tidak direset); notifikasi <code>dijadwalkan</code> ke Bayu</td></tr>
+<tr><td>B5</td><td>Bayu membuka detail (pilihan <strong>kosong</strong> lagi) dan mengonfirmasi ulang</td><td>API-013</td><td><code>dikonfirmasi</code></td><td>Nilai item ditimpa; <code>tgl_approval</code> baru</td></tr>
+<tr><td>B6</td><td>Siti <strong>Batalkan Penarikan</strong>, alasan "Ruangan batal dikosongkan, unit masih dipakai tim Marketing"</td><td>API-010</td><td><code>dibatalkan</code></td><td>Hanya <code>status_approval</code>, <code>ket_batal</code>, <code>tgl_update</code>, <code>user_update</code> berubah; <code>tgl_approval</code>/<code>user_approval</code>/item/<code>asset_data</code>/log <strong>tidak berubah</strong>; tab <code>selesai</code>; notifikasi ke Bayu: "…dibatalkan admin. Alasan: Ruangan batal dikosongkan, unit masih dipakai tim Marketing"</td></tr>
 </tbody>
 </table></div>
-<p>Setelah B6: tiga aset Marketing <strong>tidak terkunci lagi</strong> (retur/kerusakan/upgrade/pemeliharaan lolos) dan penarikan baru untuk Ruang Marketing dapat dibuat. Bayu melihat penarikan itu di tab <strong>Selesai</strong> dengan chip <strong>Dibatalkan</strong> dan alasan (read-only). Timeline per aset tidak ditampilkan untuk penarikan dibatalkan; kartu aset di bawah tetap menampilkan hasil konfirmasi terakhir.</p>
+<p>Setelah B6: tiga aset Marketing <strong>tidak terkunci lagi</strong> (retur/kerusakan/upgrade/pemeliharaan lolos) dan penarikan baru untuk Ruang Marketing dapat dibuat. Bayu melihat penarikan itu di tab <strong>Selesai</strong> dengan chip <strong>Dibatalkan</strong> dan alasan (read-only). Timeline per aset tidak ditampilkan untuk penarikan dibatalkan; kartu aset di bawah tetap menampilkan hasil PIC terakhir.</p>
 <p><strong>Hapus draft (API-007).</strong> <code>DELETE /asset/penarikan-ruangan/{id}</code> saat <code>draft</code>: item dan header dihapus (hard delete), <code>asset_data</code> tidak pernah berubah, tanpa notifikasi; aset terbuka lagi untuk flow lain.</p>
-<hr>
+<hr />
 <h4>Kasus gagal yang umum</h4>
 <div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Situasi</th>
-<th>Langkah</th>
-<th style="text-align: center;">HTTP</th>
-<th>Pesan</th>
-<th>Perubahan database</th>
-</tr>
-</thead>
+<thead><tr><th>Situasi</th><th>Langkah</th><th>HTTP</th><th>Pesan</th><th>Perubahan database</th></tr></thead>
 <tbody>
-<tr>
-<td>Pengguna bukan admin asset</td>
-<td>0, 1, 4, B6</td>
-<td style="text-align: center;">403 / 422</td>
-<td>Pengguna tidak memiliki akses admin aset. / Pengguna tidak terdaftar sebagai admin aset.</td>
-<td>Tidak ada</td>
-</tr>
-<tr>
-<td>Ruangan tidak aktif / tidak ada</td>
-<td>1</td>
-<td style="text-align: center;">422</td>
-<td>Ruangan tidak ditemukan atau tidak aktif.</td>
-<td>Tidak ada</td>
-</tr>
-<tr>
-<td>Ruangan tanpa PIC aktif</td>
-<td>1</td>
-<td style="text-align: center;">422</td>
-<td>Ruangan belum memiliki PIC aktif.</td>
-<td>Tidak ada</td>
-</tr>
-<tr>
-<td>Ruangan sudah punya penarikan aktif / aset sudah ditarik</td>
-<td>1, B1</td>
-<td style="text-align: center;">422</td>
-<td>Ruangan masih memiliki penarikan aktif. / …untuk semua aset. / Satu atau beberapa aset terpilih sudah ada pada penarikan aktif lain.</td>
-<td>Tidak ada</td>
-</tr>
-<tr>
-<td>Aset bukan milik ruangan</td>
-<td>1</td>
-<td style="text-align: center;">422</td>
-<td>Aset {id} tidak sedang dipegang ruangan ini.</td>
-<td>Tidak ada</td>
-</tr>
-<tr>
-<td>Aset di flow ruangan lain</td>
-<td>1, 3, 4</td>
-<td style="text-align: center;">422</td>
-<td>Satu atau beberapa aset sedang diproses pada retur ruangan. / …penambahan aset ruangan. / …upgrade ruangan. / …laporan kerusakan ruangan. / …pemeliharaan ruangan.</td>
-<td>Tidak ada</td>
-</tr>
-<tr>
-<td>Kirim tanpa jadwal</td>
-<td>1, B2</td>
-<td style="text-align: center;">422</td>
-<td>Jadwal penarikan wajib diisi saat pengajuan.</td>
-<td>Tidak ada</td>
-</tr>
-<tr>
-<td>Ubah atau hapus yang bukan draft</td>
-<td>B2</td>
-<td style="text-align: center;">422</td>
-<td>Hanya penarikan berstatus draft yang dapat diubah. / …dihapus.</td>
-<td>Tidak ada</td>
-</tr>
-<tr>
-<td>PIC membuka draft atau ruangan lain</td>
-<td>2</td>
-<td style="text-align: center;">404</td>
-<td>Penarikan aset tidak ditemukan.</td>
-<td>Tidak ada</td>
-</tr>
-<tr>
-<td>Karyawan tidak aktif</td>
-<td>2, 3</td>
-<td style="text-align: center;">403</td>
-<td>Karyawan tidak aktif atau tidak ditemukan.</td>
-<td>Tidak ada</td>
-</tr>
-<tr>
-<td>Konfirmasi bukan oleh PIC ruangan itu / bukan <code class="chip chip-wait">pengajuan</code></td>
-<td>3</td>
-<td style="text-align: center;">422</td>
-<td>Penarikan tidak menunggu konfirmasi.</td>
-<td>Tidak ada</td>
-</tr>
-<tr>
-<td>Aset ruangan berubah sejak dibuat</td>
-<td>3, 4</td>
-<td style="text-align: center;">422</td>
-<td>Daftar aset yang dipegang ruangan sudah berubah.</td>
-<td>Tidak ada</td>
-</tr>
-<tr>
-<td>Ada item belum dinilai</td>
-<td>3</td>
-<td style="text-align: center;">422</td>
-<td>Seluruh kondisi aset penarikan wajib diisi.</td>
-<td>Tidak ada</td>
-</tr>
-<tr>
-<td>Rusak tanpa keterangan / nilai <code class="chip chip-wait">belum_dicek</code></td>
-<td>3</td>
-<td style="text-align: center;">422</td>
-<td>Keterangan kerusakan aset wajib diisi. / Kondisi aset harus normal atau rusak.</td>
-<td>Tidak ada</td>
-</tr>
-<tr>
-<td>Terima sebelum dikonfirmasi PIC</td>
-<td>4</td>
-<td style="text-align: center;">422</td>
-<td>Penarikan belum dikonfirmasi PIC ruangan. / Kondisi aset belum dikonfirmasi PIC ruangan.</td>
-<td>Tidak ada</td>
-</tr>
-<tr>
-<td>Gudang tidak lengkap atau bukan gudang</td>
-<td>4</td>
-<td style="text-align: center;">422</td>
-<td>Lokasi gudang tujuan setiap aset wajib dipilih. / …tidak valid. / …aset tidak sesuai.</td>
-<td>Tidak ada</td>
-</tr>
-<tr>
-<td>Batal tanpa alasan / terlalu panjang</td>
-<td>B6</td>
-<td style="text-align: center;">422</td>
-<td>Alasan pembatalan wajib diisi. / …maksimal 255 karakter.</td>
-<td>Tidak ada</td>
-</tr>
-<tr>
-<td>Batal pada status lain (draft, selesai, dibatalkan)</td>
-<td>B6</td>
-<td style="text-align: center;">422</td>
-<td>Penarikan tidak dapat dibatalkan.</td>
-<td>Tidak ada</td>
-</tr>
-<tr>
-<td>Skema DB belum diperbarui</td>
-<td>1, 3, 4, B6</td>
-<td style="text-align: center;">422</td>
-<td>Skema item penarikan ruangan belum diperbarui (…). / Fitur pembatalan belum aktif: skema database belum diperbarui (…).</td>
-<td>Tidak ada</td>
-</tr>
-<tr>
-<td>Token kedaluwarsa</td>
-<td>semua</td>
-<td style="text-align: center;">401</td>
-<td>Token telah expired. Mobile me-refresh token sekali lalu mengulang request.</td>
-<td>Tidak ada</td>
-</tr>
+<tr><td>Pengguna bukan admin asset</td><td>0, 1, 4, B6</td><td>403 / 422</td><td>Pengguna tidak memiliki akses admin aset. / Pengguna tidak terdaftar sebagai admin aset.</td><td>Tidak ada</td></tr>
+<tr><td>Ruangan tidak aktif / tidak ada</td><td>1</td><td>422</td><td>Ruangan tidak ditemukan atau tidak aktif.</td><td>Tidak ada</td></tr>
+<tr><td>Ruangan tanpa PIC aktif</td><td>1</td><td>422</td><td>Ruangan belum memiliki PIC aktif.</td><td>Tidak ada</td></tr>
+<tr><td>Ruangan sudah punya penarikan aktif / aset sudah ditarik</td><td>1, B1</td><td>422</td><td>Ruangan masih memiliki penarikan aktif. / …untuk semua aset. / Satu atau beberapa aset terpilih sudah ada pada penarikan aktif lain.</td><td>Tidak ada</td></tr>
+<tr><td>Aset bukan milik ruangan</td><td>1</td><td>422</td><td>Aset {id} tidak sedang dipegang ruangan ini.</td><td>Tidak ada</td></tr>
+<tr><td>Aset di flow ruangan lain</td><td>1, 3, 4</td><td>422</td><td>Satu atau beberapa aset sedang diproses pada retur ruangan. / …penambahan aset ruangan. / …upgrade ruangan. / …laporan kerusakan ruangan. / …pemeliharaan ruangan.</td><td>Tidak ada</td></tr>
+<tr><td>Kirim tanpa jadwal</td><td>1, B2</td><td>422</td><td>Jadwal penarikan wajib diisi saat pengajuan.</td><td>Tidak ada</td></tr>
+<tr><td>Ubah atau hapus yang bukan draft</td><td>B2</td><td>422</td><td>Hanya penarikan berstatus draft yang dapat diubah. / …dihapus.</td><td>Tidak ada</td></tr>
+<tr><td>PIC membuka draft atau ruangan lain</td><td>2</td><td>404</td><td>Penarikan aset tidak ditemukan.</td><td>Tidak ada</td></tr>
+<tr><td>Karyawan tidak aktif</td><td>2, 3</td><td>403</td><td>Karyawan tidak aktif atau tidak ditemukan.</td><td>Tidak ada</td></tr>
+<tr><td>Konfirmasi bukan oleh PIC ruangan itu / bukan <code>pengajuan</code></td><td>3</td><td>422</td><td>Penarikan tidak menunggu konfirmasi.</td><td>Tidak ada</td></tr>
+<tr><td>Aset ruangan berubah sejak dibuat</td><td>3, 4</td><td>422</td><td>Daftar aset yang dipegang ruangan sudah berubah.</td><td>Tidak ada</td></tr>
+<tr><td>Ada item belum dinilai</td><td>3</td><td>422</td><td>Seluruh kondisi aset penarikan wajib diisi.</td><td>Tidak ada</td></tr>
+<tr><td>Rusak tanpa keterangan / nilai <code>belum_dicek</code></td><td>3</td><td>422</td><td>Keterangan kerusakan aset wajib diisi. / Kondisi aset harus normal, rusak, atau hilang.</td><td>Tidak ada</td></tr>
+<tr><td>Terima sebelum dikonfirmasi PIC</td><td>4</td><td>422</td><td>Penarikan belum dikonfirmasi PIC ruangan. / Kondisi aset belum dikonfirmasi PIC ruangan.</td><td>Tidak ada</td></tr>
+<tr><td>Gudang tidak lengkap, bukan gudang, atau dipilih untuk aset hilang</td><td>4</td><td>422</td><td>Lokasi gudang tujuan wajib dipilih. / …tidak valid. / Aset hilang tidak memilih lokasi gudang.</td><td>Tidak ada</td></tr>
+<tr><td>Batal tanpa alasan / terlalu panjang</td><td>B6</td><td>422</td><td>Alasan pembatalan wajib diisi. / …maksimal 255 karakter.</td><td>Tidak ada</td></tr>
+<tr><td>Batal pada status lain (draft, selesai, dibatalkan)</td><td>B6</td><td>422</td><td>Penarikan tidak dapat dibatalkan.</td><td>Tidak ada</td></tr>
+<tr><td>Skema DB belum diperbarui</td><td>1, 3, 4, B6</td><td>422</td><td>Skema item penarikan ruangan belum diperbarui (…). / Fitur pembatalan belum aktif: skema database belum diperbarui (…).</td><td>Tidak ada</td></tr>
+<tr><td>Token kedaluwarsa</td><td>semua</td><td>401</td><td>Token telah expired. Mobile me-refresh token sekali lalu mengulang request.</td><td>Tidak ada</td></tr>
 </tbody>
 </table></div>
 <p>Semua pelanggaran aturan dilempar sebagai <code>InvalidArgumentException</code> di dalam <code>DB::transaction</code> sehingga seluruh perubahan request itu dibatalkan (pengecualian: <code>cancel()</code> memvalidasi alasan dan guard <strong>sebelum</strong> membuka transaksi). Pesan exception tidak dikirim mentah ke klien pada kegagalan sistem (500), <strong>kecuali</strong> pada <code>POST</code> simpan (INC-03).</p>
 <h4>Ringkasan siapa mengerjakan apa</h4>
 <div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Tahap</th>
-<th>Mobile</th>
-<th>API</th>
-<th>Database</th>
-</tr>
-</thead>
+<thead><tr><th>Tahap</th><th>Mobile</th><th>API</th><th>Database</th></tr></thead>
 <tbody>
-<tr>
-<td>Draft / Kirim</td>
-<td>Pilih ruangan, jenis (+ aset), jadwal, catatan</td>
-<td>Cek admin, ruangan, PIC; tumpang tindih; 5 flow lain; snapshot item dan kondisi</td>
-<td>header, item, <code>notif_data</code> (kirim)</td>
-</tr>
-<tr>
-<td>Ubah jadwal</td>
-<td>Sheet jadwal (dialog peringatan bila dikonfirmasi)</td>
-<td>Status ke pengajuan, kosongkan approval</td>
-<td>header, <code>notif_data</code></td>
-</tr>
-<tr>
-<td>Konfirmasi PIC</td>
-<td>Normal/Rusak per aset (+ keterangan)</td>
-<td>Validasi PIC, daftar aset, flow lain; simpan konfirmasi; ganti snapshot PIC</td>
-<td>item, header, <code>notif_data</code></td>
-</tr>
-<tr>
-<td>Terima admin</td>
-<td>Dialog gudang per aset</td>
-<td>Validasi gudang; pindahkan aset; log</td>
-<td><code>asset_data</code>, item, <code>asset_trx_log</code>, header, <code>notif_data</code></td>
-</tr>
-<tr>
-<td>Batal admin</td>
-<td>Dialog alasan</td>
-<td>Status <code class="chip chip-bad">dibatalkan</code> + alasan; kunci dilepas</td>
-<td>header, <code>notif_data</code></td>
-</tr>
-<tr>
-<td>Tampilan</td>
-<td>JSON → model → widget; stepper; kartu batal</td>
-<td><code>PenarikanStatus</code> label dan tab; <code>jejak</code></td>
-<td><code>SELECT</code> saja</td>
-</tr>
+<tr><td>Draft / Kirim</td><td>Pilih ruangan, jenis (+ aset), jadwal, catatan</td><td>Cek admin, ruangan, PIC; tumpang tindih; 5 flow lain; snapshot item</td><td>header, item, <code>notif_data</code> (kirim)</td></tr>
+<tr><td>Ubah jadwal</td><td>Sheet jadwal (dialog peringatan bila dikonfirmasi)</td><td>Status ke pengajuan, kosongkan approval</td><td>header, <code>notif_data</code></td></tr>
+<tr><td>Konfirmasi PIC</td><td>Normal/Rusak/Hilang per aset (+ keterangan bila rusak)</td><td>Validasi PIC, daftar aset, flow lain; simpan konfirmasi; ganti snapshot PIC</td><td>item, header, <code>notif_data</code></td></tr>
+<tr><td>Terima admin</td><td>Cek ulang per aset; dialog gudang</td><td>Validasi cek dan gudang; pindahkan aset atau catat hilang; log</td><td><code>asset_data</code>, item, <code>asset_trx_log</code>, header, <code>notif_data</code></td></tr>
+<tr><td>Batal admin</td><td>Dialog alasan</td><td>Status <code>dibatalkan</code> + alasan; kunci dilepas</td><td>header, <code>notif_data</code></td></tr>
+<tr><td>Tampilan</td><td>JSON → model → widget; stepper; kartu batal</td><td><code>PenarikanStatus</code> label dan tab; <code>jejak</code></td><td><code>SELECT</code> saja</td></tr>
 </tbody>
 </table></div>
+<h3>45.6 Checklist Admin dan Aset Hilang (v1.1)</h3>
+<p>Diverifikasi ke kode per 30 November 2026. Sejak v1.1 ada <strong>dua checklist</strong>: PIC mengisi <code>kondisi_item</code> + <code>ket_kondisi_item</code> saat konfirmasi, lalu admin mengisi <code>konfirmasi_item</code> + <code>ket_konfirmasi_item</code> saat Terima. <code>kondisi_item</code> bukan lagi salinan <code>asset_data.kondisi_awal</code>.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Penilaian PIC</th><th>Hasil cek admin</th><th><code>status_asset</code></th><th>Gudang</th></tr></thead>
+<tbody>
+<tr><td>apa pun</td><td>normal</td><td><code>tersedia</code></td><td>wajib dipilih</td></tr>
+<tr><td>apa pun</td><td>rusak</td><td><code>rusak</code></td><td>wajib dipilih</td></tr>
+<tr><td>apa pun</td><td>hilang</td><td><code>hilang</code></td><td>tidak boleh dipilih</td></tr>
+</tbody>
+</table></div>
+<p><strong>Aset hilang:</strong> <code>pemegang_asset = gudang</code>, <code>id_pemegang_asset = ''</code>, <code>id_asset_lokasi_m = NULL</code>, <code>tgl_dialokasikan = '0000-00-00'</code>, <code>ket_hilang</code> = "Hilang pada transaksi penarikan ruangan no {no_trx}". Log <code>kondisi_akhir = hilang</code>. Karena aset hilang bercatatan pemegang gudang, perhitungan stok harus menyaring <code>status_asset</code>.</p>
+<p><strong>Body Terima</strong> (<code>items[]</code>): <code>id_asset_trx_penarikan_item</code>, <code>konfirmasi_item</code> (wajib, <code>normal</code>/<code>rusak</code>/<code>hilang</code>), <code>ket_konfirmasi_item</code> (wajib bila rusak, maks 255, diabaikan bila hilang), <code>id_asset_lokasi_m</code> (wajib kecuali hilang).</p>
+<p><strong>Prasyarat database (belum dijalankan).</strong> Kolom <code>kondisi_item</code>, <code>ket_kondisi_item</code>, <code>konfirmasi_item</code>, <code>ket_konfirmasi_item</code> harus ada (API menolak aksi tulis bila belum), dan <code>asset_data.status_asset</code> harus memuat <code>hilang</code>. Lalu jalankan berurutan:</p>
+<ol>
+<li><code>sql-alk-rgn03-relokasi-item-hilang.sql</code> (menambah <code>asset_data.ket_hilang</code>).</li>
+<li><code>sql-alk-penarikan-item-hilang.sql</code> (menambah <code>hilang</code> pada enum <code>kondisi_item</code> dan <code>konfirmasi_item</code>).</li>
+</ol>
+<p>Rilis API dan mobile bersamaan.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>ID</th><th>Skenario uji</th><th>Hasil yang diharapkan</th></tr></thead>
+<tbody>
+<tr><td>TC-71</td><td>Hasil admin menentukan aset hilang dan kebutuhan gudang</td><td>Aset hilang menurut admin tanpa gudang; lainnya wajib gudang</td></tr>
+<tr><td>TC-72</td><td>Semua aset hilang lewat controller</td><td>Konfirmasi dan terima berhasil</td></tr>
+</tbody>
+</table></div>
+<p><strong>Sisa risiko:</strong></p>
+<ul>
+<li>Notifikasi <code>penarikan_ruangan.diterima</code> tidak menyebut aset hilang, termasuk saat semuanya hilang.</li>
+<li>Belum ada alur untuk aset yang ditemukan kembali.</li>
+<li>Relokasi ruangan yang masih aktif juga memblokir penarikan aset yang sama; daftar flow pada BR-006 belum menyebutnya.</li>
+<li>Diuji dengan SQLite saja; MariaDB, server, dan perangkat belum diuji.</li>
+</ul>
 
-<hr />
 
 <h2 id="s46"><span class="sec-no">46</span>Ringkasan Database Impact</h2>
 
@@ -5283,6 +4767,8 @@ Authorization: Bearer &lt;access_token_admin&gt;
 <td>–</td>
 <td><strong>Guard</strong>: <code>assertItemSchema</code> (422 jelas bila kolom item belum ada), guard <code>cancel()</code> (kolom + enum), status tak dikenal dibaca <code class="chip chip-bad">dibatalkan</code>, cek lintas flow juga saat konfirmasi dan terima</td>
 </tr>
+
+<tr><td>1.1</td><td>2026-11-30</td><td>Checklist admin saat Terima (<code>konfirmasi_item</code>) terpisah dari checklist PIC (<code>kondisi_item</code>), dan kondisi <strong>Hilang</strong> untuk keduanya: tanpa keterangan dan gudang, <code>asset_data</code> menjadi hilang dengan <code>ket_hilang</code>; TC-71..72, §45.6; walkthrough, TC-35..39/48/58/59/61, diagram, dan API-009 ditulis ulang. SQL belum dijalankan.</td></tr>
 </tbody>
 </table></div>
 </article>
