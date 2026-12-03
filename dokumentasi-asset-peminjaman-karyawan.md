@@ -1,6 +1,6 @@
 # Dokumentasi Teknis & Manual Book — Peminjaman Asset Karyawan
 
-> Dokumen ini disusun **murni dari source code lokal** (`API/` Lumen dan `MOBILE/` Flutter) per 26 September 2026 dan disinkronkan ulang pada 27 Oktober 2026 (v1.6).
+> Dokumen ini disusun **murni dari source code lokal** (`API/` Lumen dan `MOBILE/` Flutter) per 26 September 2026 dan disinkronkan ulang pada 27 Oktober 2026 (v1.6) dan 3 Desember 2026 (v1.8, kondisi hilang).
 > Business requirement dan kode fitur **diturunkan dari kode**. Bagian yang tidak ditemukan ditandai **⚠️ Belum ditemukan**, asumsi ditandai **⚠️ Asumsi**.
 > Contoh ID/nama pada payload adalah **data sintetis**.
 
@@ -17,8 +17,8 @@
 | Database | Struktur mengacu `API/diagram-asset.dbml` + migrations. ⚠️ Asumsi: MySQL/MariaDB |
 | Mobile | Flutter (package `professional_flutter_3_35`), `flutter_bloc`, `dio` |
 | Web | ⚠️ Belum ditemukan: tidak ada source web di workspace |
-| Versi Dokumen | 1.7 |
-| Tanggal Dokumentasi | 2026-11-05 |
+| Versi Dokumen | 1.8 |
+| Tanggal Dokumentasi | 2026-12-03 |
 | Dokumen terkait | Onboarding, Request/Penambahan (helper & pola bersama), Offboarding (mengembalikan pinjaman saat karyawan keluar) |
 
 ---
@@ -46,6 +46,7 @@
 | API | 6 endpoint admin + 9 endpoint karyawan = 15 rute (jumlah rute tidak berubah di v1.6; parameter list bertambah: `tab=dibatalkan`, `tab=riwayat`, `kondisi`) |
 | Mobile Screen | Karyawan: Peminjaman Asset (4 tab: Permintaan Peminjaman, Sedang Dipinjam, Pengembalian, Riwayat Peminjaman), Tambah Peminjaman Asset, Detail Peminjaman / Pengembalian. Admin: Peminjaman Asset (4 tab yang sama), Detail + sheet Konfirmasi Peminjaman Asset. Banner & kartu di Asset Saya |
 | Prasyarat deploy (v1.6) | SQL manual `Claude outputs/sql-peminjaman-status-dibatalkan.sql` menambah nilai `dibatalkan` pada enum `status_peminjaman`. **Jalankan sebelum API v1.6 dipakai** (lihat RISK-010). DBML bertanda `[NEW KRY05]`; status eksekusi SQL di server tidak diverifikasi dari kode |
+| Prasyarat deploy (v1.8) | SQL manual `Claude outputs/sql-alk-kry05-pengembalian-item-hilang.sql` menambah `hilang` pada `status_item` item dan mengisi ulang data lama (lihat RISK-016) |
 | Hasil tes (eksekusi sesi 2026-10-27) | API `tests/Asset`: 386 tes lulus (4850 assertion, sqlite). Mobile `test/asset`: 466 lulus, 5 gagal lama yang tidak terkait fitur (Receive action…, pemeliharaan gudang progress summary, dashboard 320px & 800px, Damaged asset replacement picker) |
 
 ```text
@@ -63,7 +64,7 @@ Pengingat H-1 / terlambat (banner di aplikasi)
       ▼
 Karyawan: Kembalikan Asset ─► header baru jenis pengembalian               status: pengajuan
       ▼
-Admin: kondisi + lokasi gudang tiap asset ─► asset → tersedia / rusak @gudang pilihan admin + asset_trx_log
+Admin: kondisi + lokasi gudang tiap asset ─► asset → tersedia / rusak @gudang pilihan admin, atau hilang (tanpa gudang) + asset_trx_log
                                             pengembalian: selesai · peminjaman asal: selesai
       ▼
 Tab Riwayat Peminjaman: peminjaman selesai + pengembaliannya tampil sebagai 1 entri
@@ -80,8 +81,8 @@ Alur utama:
 - **Konfirmasi admin per asset**: setiap asset disetujui atau ditolak (dengan alasan). Jika ada yang disetujui, admin menentukan **jadwal serah terima** yang harus berada dalam periode pinjam.
 - **Serah terima**: karyawan menekan **Terima Asset** setelah menerima fisik asset → status **Aktif**, asset tercatat dipinjam karyawan. Karyawan juga bisa **Batalkan** selama peminjaman masih `pengajuan` atau `dikonfirmasi` (sebelum menerima); hasilnya status **Dibatalkan** dan asset yang dikunci kembali tersedia.
 - **Jatuh tempo**: mulai H-1 tanggal kembali, peminjaman tampil sebagai pengingat; lewat tanggal ditandai **Terlambat**.
-- **Pengembalian**: karyawan mengajukan pengembalian **seluruh** asset pinjaman; admin memeriksa kondisi tiap asset (Normal → kembali tersedia, Rusak → status rusak di gudang). Peminjaman asal otomatis **Selesai**.
-- **Riwayat** (v1.6): tab Riwayat Peminjaman menampilkan peminjaman `selesai` beserta pengembaliannya sebagai satu entri (jumlah normal/rusak dan tanggal dikembalikan).
+- **Pengembalian**: karyawan mengajukan pengembalian **seluruh** asset pinjaman; admin memeriksa kondisi tiap asset (Normal → kembali tersedia, Rusak → status rusak di gudang, Hilang → status hilang tanpa gudang, v1.8). Peminjaman asal otomatis **Selesai**.
+- **Riwayat** (v1.6): tab Riwayat Peminjaman menampilkan peminjaman `selesai` beserta pengembaliannya sebagai satu entri (jumlah normal/rusak/hilang dan tanggal dikembalikan).
 - **Halaman 4 tab** (v1.6): Permintaan Peminjaman, Sedang Dipinjam (chip Semua / Jatuh Tempo / Terlambat), Pengembalian, Riwayat Peminjaman.
 
 ---
@@ -202,6 +203,8 @@ Semua asset disetujui harus masih `dipinjam` oleh karyawan; tidak boleh ada peng
 ### BR-015 — Dampak pengembalian
 Normal → `tersedia` @gudang; Rusak → `rusak` @gudang + `ket_rusak`; keduanya di gudang pilihan admin (`asset_data.id_asset_lokasi_m`, item `id_asset_lokasi_m_tujuan`). Pengembalian `selesai`; peminjaman asal `selesai` bila tidak ada asset pinjaman yang masih dipegang.
 
+**v1.8 — Hilang:** hanya admin yang menandai, saat konfirmasi pengembalian; pengajuan karyawan tidak berubah. Item `hilang` tanpa keterangan dan tanpa lokasi gudang (mengirim lokasi → "Aset hilang tidak memilih lokasi gudang."). Asset menjadi `status_asset = hilang`, `pemegang_asset = gudang`, `id_asset_lokasi_m = NULL`, `ket_hilang` = "Hilang pada transaksi pengembalian pinjaman no <no_trx>". Item disimpan `status_item = hilang`, `ket_tolak = Aset hilang`. Peminjaman asal tetap `selesai` bila tidak ada lagi asset dipinjam, termasuk bila semua hilang.
+
 ### BR-015a — Lokasi dikosongkan saat asset keluar gudang (v1.1)
 Saat karyawan menerima asset pinjaman (Terima Asset), `asset_data.id_asset_lokasi_m` di-set `NULL` (kolom FK ke asset_lokasi_m; nilai '' ditolak database) karena asset tidak lagi berada di gudang.
 
@@ -209,6 +212,8 @@ Saat karyawan menerima asset pinjaman (Terima Asset), `asset_data.id_asset_lokas
 Peminjaman `aktif` dengan `tgl_dikembalikan ≤ besok`, asset masih dipegang, dan belum ada pengembalian `pengajuan`/`dikonfirmasi` → tampil di Asset Saya (karyawan) dan ringkasan admin. ⚠️ Belum ditemukan: scheduler/push otomatis.
 
 ### BR-017 — Pengembalian lewat offboarding dipisahkan
+**v1.8:** pengembalian yang dibuat proses penarikan ditolak lewat endpoint konfirmasi pengembalian (422 "Pengembalian ini diproses melalui penarikan.").
+
 Pengembalian yang dibuat oleh proses offboarding (tercatat di `asset_trx_offboarding_relasi`) disembunyikan dari tab, list, dan detail **Pengembalian** serta tidak dapat dikonfirmasi lewat menu peminjaman. **Keputusan produk (v1.6):** pengembalian dari offboarding sengaja tetap tampil di tab **Riwayat** dan pada bagian `pengembalian` di detail peminjaman, sehingga satu peminjaman selesai selalu menampilkan seluruh pengembaliannya.
 
 ### BR-019 — Filter kondisi tab Sedang Dipinjam (v1.6)
@@ -259,7 +264,7 @@ ID header/item `id_company + YYYYMM + 3 digit`; `no_trx = KRY05-YYYYMMNNN` (sequ
 ### 11.2 Admin Asset
 1. **Asset Karyawan** → aksi **Peminjaman** (juga panel ringkasan "perlu diproses" dan "jatuh tempo").
 2. Tab **Permintaan Peminjaman** → chip **Pengajuan** → detail → **Setujui**/**Tolak** per asset → **Konfirmasi** → isi jadwal → **Submit**.
-3. Tab **Pengembalian** → chip Pengajuan → detail → **Normal**/**Rusak** per asset → **Konfirmasi**.
+3. Tab **Pengembalian** → chip Pengajuan → detail → **Normal**/**Rusak**/**Hilang** per asset → **Konfirmasi**.
 4. Tab **Sedang Dipinjam** (chip Jatuh Tempo / Terlambat) memantau peminjaman aktif; tab **Riwayat Peminjaman** (read-only) menelusuri peminjaman yang sudah selesai.
 
 ### 11.3 Approver
@@ -351,10 +356,10 @@ sequenceDiagram
     P->>DB: cek aktif, asset masih dipinjam, tidak ada pengembalian/offboarding
     P->>DB: INSERT header pengembalian (id_peminjaman_asal) + item
     CK->>N: pengembalian.diajukan (admin)
-    A->>M: Isi Normal/Rusak per asset, Konfirmasi
+    A->>M: Isi Normal/Rusak/Hilang per asset, Konfirmasi
     M->>CA: POST /asset/pengembalian-karyawan/{id}/konfirmasi
     CA->>P: konfirmasiPengembalianAdmin()
-    P->>DB: UPDATE item, UPDATE asset_data tersedia atau rusak @gudang, id_asset_lokasi_m
+    P->>DB: UPDATE item, UPDATE asset_data tersedia/rusak @gudang atau hilang
     P->>DB: INSERT asset_trx_log pengembalian_karyawan
     P->>DB: UPDATE pengembalian selesai, peminjaman asal selesai
     CA->>N: pengembalian.dikonfirmasi (karyawan)
@@ -405,13 +410,14 @@ Kolom `status` (enum `status_peminjaman`: `pengajuan`, `dikonfirmasi`, `ditolak`
 | `ditolak` | Ditolak | selesai | ⚠️ Tidak pernah di-set |
 | `selesai` | Selesai | selesai | Kondisi dicatat, asset kembali ke gudang |
 
-### 14.3 Status item (`status_item`, enum `approval_item`)
+### 14.3 Status item (`status_item`, enum `status_item_peminjaman`)
 | Konteks | Nilai DB | Nilai API | Arti |
 |---|---|---|---|
 | Peminjaman | NULL | `''` | Belum diputuskan |
 | Peminjaman | `disetujui` / `ditolak` | sama | Keputusan admin (+`ket_tolak`) |
 | Pengembalian | `disetujui` | `normal` | Kondisi normal |
 | Pengembalian | `ditolak` | `rusak` | Kondisi rusak (`ket_tolak` = keterangan kerusakan) |
+| Pengembalian | `hilang` | `hilang` | Asset hilang (`ket_tolak` = "Aset hilang", bukan keterangan kerusakan; v1.8) |
 
 Migrasi `2026_09_17_000009`: nilai lama 1=pengajuan, 2=dikonfirmasi, 3=ditolak, 4=aktif (peminjaman) / selesai (pengembalian).
 
@@ -557,19 +563,19 @@ Semua JOIN mencocokkan `id_company`. `id_peminjaman_asal` memiliki `ref` di DBML
 | id_asset_trx_peminjaman | varchar(50) | – | – | FK, IDX | → header |
 | id_asset_data | varchar(50) | – | – | FK, IDX | → asset_data |
 | nama_asset, deskripsi_asset, kategori_asset | varchar(255) | – | '' | – | Snapshot |
-| status_item | enum(disetujui, ditolak) | Yes | NULL | IDX | Keputusan (peminjaman) / kondisi (pengembalian) |
+| status_item | enum(disetujui, ditolak, hilang) | Yes | NULL | IDX | Keputusan (peminjaman) / kondisi (pengembalian) |
 | ket_tolak | varchar(255) | No | '' | – | Alasan tolak / keterangan kerusakan |
 | id_asset_lokasi_m_tujuan | varchar(50) | No | '' | – | Lokasi gudang tujuan asset (pengembalian), dipilih admin (v1.1; migration `2026_10_05_000003`, SQL `sql-lokasi-retur-pengembalian.sql`) |
 | id_company, tgl_input, user_input | – | – | – | IDX | – |
 
 ### 18.3 asset_data (field yang dipakai)
-`status_asset` (tersedia → proses → dipinjam → tersedia/rusak), `pemegang_asset` (gudang ↔ karyawan), `id_pemegang_asset`, `tgl_dialokasikan` (tanggal Terima Asset; `'0000-00-00'` saat kembali ke gudang), `id_asset_lokasi_m` (lokasi gudang; dikosongkan saat dipinjam, diisi saat kembali), `ket_rusak` (diisi saat kembali rusak), `kondisi_awal` (disalin ke log), `nama_asset`, `kode_asset`, `merek`, `deskripsi`, `tgl_update`, `user_update`.
+`status_asset` (tersedia → proses → dipinjam → tersedia/rusak/hilang), `pemegang_asset` (gudang ↔ karyawan), `id_pemegang_asset`, `tgl_dialokasikan` (tanggal Terima Asset; `'0000-00-00'` saat kembali ke gudang), `id_asset_lokasi_m` (lokasi gudang; dikosongkan saat dipinjam, diisi saat kembali), `ket_rusak` (diisi saat kembali rusak), `kondisi_awal` (disalin ke log), `nama_asset`, `kode_asset`, `merek`, `deskripsi`, `tgl_update`, `user_update`.
 
 ### 18.4 asset_trx_log
 | Event | jenis_log | kondisi_awal → kondisi_akhir | posisi_awal → akhir | pemegang |
 |---|---|---|---|---|
 | Terima Asset | `peminjaman_karyawan` | kondisi_awal → kondisi_awal | gudang → karyawan | karyawan (id, nama) |
-| Pengembalian | `pengembalian_karyawan` | kondisi_awal → normal/rusak | karyawan → gudang | gudang (kosong) |
+| Pengembalian | `pengembalian_karyawan` | kondisi_awal → normal/rusak/hilang | karyawan → gudang | gudang (kosong) |
 
 ---
 
@@ -628,6 +634,8 @@ Lock company → header milik karyawan FOR UPDATE (`lockedEmployeeHeader`, hanya
 Lock → peminjaman milik karyawan `aktif` → item disetujui → semua asset masih `dipinjam` oleh karyawan → tidak ada pengembalian `pengajuan`/`dikonfirmasi` → tidak di offboarding → INSERT header `jenis_status = pengembalian`, `id_peminjaman_asal`, salinan periode/keperluan, `pengajuan` → INSERT item (salinan item disetujui, `status_item` NULL) → notif `pengembalian.diajukan`. Response 201.
 
 ### 21.6 Konfirmasi pengembalian — `konfirmasiPengembalianAdmin`
+**v1.8:** item `hilang` tidak memakai lokasi/keterangan, asset diisi `lostAssetFields`; pengembalian turunan penarikan ditolak setelah header dikunci. Respons menambah `jumlah_hilang`. Riwayat menghitung normal, rusak, dan hilang terpisah dari `status_item`; item `hilang` tidak mengunci asset.
+
 Lock → admin → header pengembalian `pengajuan` → peminjaman asal ada & `aktif` → semua item diisi kondisi + lokasi gudang (`resolveItemLocations`) → asset masih `dipinjam` oleh karyawan → per item: UPDATE item (`disetujui` = normal / `ditolak` = rusak + keterangan, `id_asset_lokasi_m_tujuan`), UPDATE asset (`tersedia`/`rusak` @gudang, `id_asset_lokasi_m` pilihan admin, `ket_rusak`, `tgl_dialokasikan = '0000-00-00'`), siapkan `asset_trx_log pengembalian_karyawan` → INSERT log → header pengembalian `selesai` (+`user_approval`, `tgl_approval`) → bila tidak ada asset pinjaman yang masih dipegang: peminjaman asal `selesai` → notif `pengembalian.dikonfirmasi`. Response 200 (+`jumlah_normal`, `jumlah_rusak`).
 
 ### 21.7 Query baca
@@ -653,6 +661,7 @@ Lock → admin → header pengembalian `pengajuan` → peminjaman asal ada & `ak
 | id_asset_lokasi_m | lokasi gudang | NULL (v1.1) | Terima Asset |
 | status_asset | dipinjam | tersedia | Pengembalian normal |
 | status_asset | dipinjam | rusak | Pengembalian rusak |
+| status_asset | dipinjam | hilang (pemegang gudang, lokasi NULL, `ket_hilang` terisi) | Pengembalian hilang (v1.8) |
 | pemegang_asset / id_pemegang_asset | karyawan / id | gudang / '' | Pengembalian |
 | id_asset_lokasi_m | NULL | lokasi gudang pilihan admin (v1.1) | Pengembalian |
 | ket_rusak | – | keterangan (rusak) / '' (normal) | Pengembalian |
@@ -764,11 +773,11 @@ Tanpa `tab`, `limit`, dan `offset` respons berupa array (non-paginasi) dan `kond
   "tgl_diterima": "",
   "terlambat": false,
   "pengembalian": [
-    {"id": "CMP001202610002", "no_trx": "KRY05-202610002", "tgl_selesai": "2026-10-28", "jumlah_normal": 0, "jumlah_rusak": 1}
+    {"id": "CMP001202610002", "no_trx": "KRY05-202610002", "tgl_selesai": "2026-10-28", "jumlah_normal": 0, "jumlah_rusak": 1, "jumlah_hilang": 0}
   ]
 }
 ```
-(field header lain sama dengan contoh di atas). `tgl_selesai` = tanggal `tgl_approval` pengembalian (`""` bila kosong); `jumlah_normal` = item `disetujui`, `jumlah_rusak` = item `ditolak`.
+(field header lain sama dengan contoh di atas). `tgl_selesai` = tanggal `tgl_approval` pengembalian (`""` bila kosong); `jumlah_normal` = item `disetujui`, `jumlah_rusak` = item `ditolak`, `jumlah_hilang` = item `hilang` (v1.8).
 
 ### API-002 / API-010 — Detail Peminjaman
 ```http
@@ -874,6 +883,7 @@ GET /asset/pengembalian-karyawan/{id}
 GET /asset/karyawan/pengembalian/{id}
 ```
 Struktur seperti API-002; `assets[].status_item` bernilai `normal`/`rusak` (dipetakan dari `disetujui`/`ditolak`), `ket_tolak` = keterangan kerusakan. 404: "Pengembalian asset tidak ditemukan."
+Mulai v1.8 `status_item` juga dapat bernilai `hilang`; pada `pengembalian[].assets[]` item hilang `kondisi = hilang` dan `keterangan_kerusakan = ""`.
 
 ### API-006 — Konfirmasi Pengembalian (Admin)
 ```http
@@ -890,9 +900,9 @@ POST /asset/pengembalian-karyawan/{id}/konfirmasi
 |---|---|---|
 | items | required\|array\|min:1 | Kondisi asset wajib diisi. |
 | items.*.id_item | required\|distinct | Asset yang sama tidak boleh dikirim lebih dari sekali. |
-| items.*.kondisi | required\|in:normal,rusak | Kondisi setiap asset wajib dipilih. / Kondisi asset harus normal atau rusak. |
+| items.*.kondisi | required\|in:normal,rusak,hilang | Kondisi setiap asset wajib dipilih. / Kondisi asset harus normal, rusak, atau hilang. |
 | items.*.keterangan_kerusakan | nullable\|max:255\|required_if rusak | Keterangan kerusakan asset wajib diisi. |
-| items.*.id_asset_lokasi_m | required\|string\|max:50 | Lokasi gudang tujuan wajib dipilih. (v1.1) |
+| items.*.id_asset_lokasi_m | wajib untuk normal/rusak; kosong untuk hilang; max:50 | Lokasi gudang tujuan wajib dipilih. (v1.1) / Aset hilang tidak memilih lokasi gudang. (v1.8) |
 
 Database impact:
 ```text
@@ -906,7 +916,7 @@ INSERT notif_data
 { "code": "UPDATED", "message": "Pengembalian asset berhasil dikonfirmasi.",
   "data": { "id": "CMP001202610001", "no_trx": "KRY05-202610001", "jenis_status": "pengembalian",
             "id_peminjaman_asal": "CMP001202609007", "status_approval": "selesai", "status_label": "Selesai",
-            "tab": "selesai", "jumlah_normal": 0, "jumlah_rusak": 1 } }
+            "tab": "selesai", "jumlah_normal": 0, "jumlah_rusak": 1, "jumlah_hilang": 0 } }
 ```
 422: "Pengembalian asset tidak ditemukan.", "Pengembalian asset sudah tidak menunggu konfirmasi.", "Peminjaman asal pengembalian tidak ditemukan.", "Peminjaman asal pengembalian tidak ditemukan atau sudah tidak aktif.", "Seluruh kondisi asset pengembalian wajib diisi.", "Satu atau beberapa asset tidak sedang dipinjam oleh karyawan.", "Lokasi gudang tujuan setiap asset wajib dipilih.", "Lokasi gudang tujuan tidak valid.", "Lokasi gudang tujuan asset tidak sesuai." 500: "Terjadi kesalahan saat mengonfirmasi pengembalian asset."
 
@@ -1084,7 +1094,9 @@ Data karyawan (Jabatan, Cabang, Departemen), detail peminjaman, daftar asset. St
 Stepper dan kartu timeline sama seperti §26.3; kartu timeline disembunyikan saat form keputusan admin terbuka.
 
 ### 26.6 Detail Pengembalian (Admin)
-Status `pengajuan`: tiap asset **Normal**/**Rusak** (+Keterangan Kerusakan) dropdown **Lokasi Tujuan Asset** per asset (v1.1; default gudang di cabang karyawan) dan tombol **Konfirmasi** (langsung dikirim, tanpa sheet). Bila belum ada pilihan lokasi: "Pilih lokasi gudang tujuan untuk seluruh asset.". Setelah selesai: kondisi dan lokasi tujuan read-only.
+**v1.8:** pilihan ketiga **Hilang** (hanya di pengembalian). Item hilang tanpa keterangan dan tanpa Lokasi Tujuan; sebelum dikirim muncul dialog daftar aset yang akan dicatat hilang.
+
+Status `pengajuan`: tiap asset **Normal**/**Rusak** (+Keterangan Kerusakan) dropdown **Lokasi Tujuan Asset** per asset (v1.1; default hanya bila gudang tepat satu) dan tombol **Konfirmasi** (langsung dikirim, tanpa sheet). Bila belum ada pilihan lokasi: "Pilih lokasi gudang tujuan untuk seluruh asset.". Setelah selesai: kondisi dan lokasi tujuan read-only.
 
 Stepper dan kartu timeline transaksi pengembalian sama seperti §26.3; kartu timeline disembunyikan saat form kondisi dan lokasi admin terbuka.
 
@@ -1134,7 +1146,7 @@ Banner per peminjaman `dikonfirmasi` (aksi terima), banner jatuh tempo (label da
 | `karyawan.*` (termasuk `karyawan.jabatan` ← `master_jabatan.nama`) | karyawan (`jabatan` default `''`) | Data Karyawan: Jabatan, Cabang (`cabang`), Departemen (`divisi`) |
 | `assets[]` | assets (`AssetPeminjamanAsset`) | Daftar asset, keputusan/kondisi |
 | `lokasi_gudang[]`, `karyawan.id_cabang`, `assets[].nama_lokasi_tujuan` | AssetPeminjamanRecord.lokasiGudang, AssetPeminjamanKaryawan.idCabang, AssetPeminjamanAsset | Dropdown Lokasi Tujuan Asset; lokasi tujuan di kartu |
-| `pengembalian[]` (list riwayat: `id,no_trx,tgl_selesai,jumlah_normal,jumlah_rusak`; detail: + `status_approval,status_label,tgl_pengajuan,assets[]`) | AssetPeminjamanRecord.pengembalian (`AssetPeminjamanPengembalian`, `AssetPeminjamanPengembalianAsset`) | Kartu Riwayat (ringkasan), bagian Pengembalian di detail |
+| `pengembalian[]` (list riwayat: `id,no_trx,tgl_selesai,jumlah_normal,jumlah_rusak,jumlah_hilang`; detail: + `status_approval,status_label,tgl_pengajuan,assets[]`) | AssetPeminjamanRecord.pengembalian (`AssetPeminjamanPengembalian`, `AssetPeminjamanPengembalianAsset`) | Kartu Riwayat (ringkasan), bagian Pengembalian di detail |
 | `status_approval = dibatalkan` | `AssetPeminjamanApproval.dibatalkan` | Badge Dibatalkan, chip Dibatalkan |
 | `filters`, `records`, `pagination` | AssetPeminjamanPage | Chip, list, infinite scroll |
 
@@ -1218,7 +1230,7 @@ ENUM `jenis_status`, `status` (membutuhkan nilai `dibatalkan` dari SQL v1.6; pad
 | asset_ids | Min 1, tanpa duplikat | tersedia @gudang, tidak aktif | item |
 | status_item (admin) | Semua dipilih | in disetujui/ditolak, lengkap | enum |
 | jadwal serah terima | Dalam periode | wajib bila ada disetujui, dalam periode | date/time |
-| kondisi (pengembalian) | Semua dipilih | in normal/rusak, lengkap | enum (disetujui/ditolak) |
+| kondisi (pengembalian) | Semua dipilih | in normal/rusak/hilang, lengkap | enum (disetujui/ditolak/hilang) |
 
 ---
 
@@ -1313,8 +1325,8 @@ Pengingat jatuh tempo **bukan** notifikasi push: hanya daftar/banner (`getJatuhT
 
 ### E. Admin — Menerima Pengembalian
 1. **Peminjaman** → tab **Pengembalian** → chip **Pengajuan** → pilih transaksi.
-2. Periksa setiap asset: **Normal** atau **Rusak** (isi **Keterangan Kerusakan**).
-3. Pilih **Lokasi Tujuan Asset** (gudang) untuk setiap asset; default-nya gudang di cabang karyawan.
+2. Periksa setiap asset: **Normal**, **Rusak** (isi **Keterangan Kerusakan**), atau **Hilang** (v1.8).
+3. Pilih **Lokasi Tujuan Asset** (gudang) untuk setiap asset yang tidak hilang; default hanya terisi bila gudang tepat satu.
 4. Tekan **Konfirmasi**. Asset normal kembali tersedia, asset rusak berstatus rusak, keduanya di gudang yang dipilih; peminjaman otomatis selesai.
 
 ### F. Melihat Riwayat Peminjaman (Karyawan & Admin)
@@ -1427,7 +1439,7 @@ Pengingat jatuh tempo **bukan** notifikasi push: hanya daftar/banner (`getJatuhT
 | TC-50 | `kondisi=xyz` | 422; `errors.kondisi` "Filter kondisi peminjaman asset tidak valid." (EN "Invalid asset loan condition filter.") |
 | TC-51 | `kondisi` tanpa `tab`/`limit`/`offset` | Respons array lama (non-paginasi); `kondisi` diabaikan |
 | TC-52 | `kondisi` dengan `limit` kecil | Filter diterapkan sebelum paginasi: `has_more` dan `next_offset` konsisten dengan hasil tersaring |
-| TC-53 | `tab=riwayat` | Hanya `selesai`, urut `tgl_update` desc lalu id desc; tiap item punya `pengembalian[]` (hanya `selesai`, `id,no_trx,tgl_selesai,jumlah_normal,jumlah_rusak`) |
+| TC-53 | `tab=riwayat` | Hanya `selesai`, urut `tgl_update` desc lalu id desc; tiap item punya `pengembalian[]` (hanya `selesai`, `id,no_trx,tgl_selesai,jumlah_normal,jumlah_rusak,jumlah_hilang`) |
 | TC-54 | `tab=riwayat` dengan `limit` kecil | `limit+1`: `has_more` benar, `next_offset` = offset + jumlah record |
 | TC-55 | Pengembalian dari offboarding pada peminjaman selesai | Tampil di tab Riwayat dan detail peminjaman; tidak tampil di tab/list/detail Pengembalian |
 | TC-56 | Riwayat karyawan vs admin | Karyawan hanya miliknya; admin seluruh company; tidak lintas company |
@@ -1444,6 +1456,15 @@ Pengingat jatuh tempo **bukan** notifikasi push: hanya daftar/banner (`getJatuhT
 | TC-63 | Detail admin peminjaman `selesai` | Read-only (tanpa Setujui/Tolak/Konfirmasi), label dan warna Selesai, bagian Pengembalian tampil |
 
 ---
+
+### Kondisi Hilang (v1.8)
+
+| ID | Skenario | Hasil diharapkan |
+|---|---|---|
+| TC-64 | Admin menandai satu asset Hilang | Asset `hilang` tanpa lokasi, item `hilang`, respons `jumlah_hilang` |
+| TC-65 | Semua asset Hilang | Pengembalian dan peminjaman asal `selesai` |
+| TC-66 | Item hilang mengirim lokasi gudang | 422, tidak ada data berubah |
+| TC-67 | Konfirmasi pengembalian turunan penarikan lewat endpoint ini | 422, tidak ada data berubah |
 
 ## 39. Temuan Ketidaksesuaian
 
@@ -1537,6 +1558,9 @@ Lihat INC-10: chip tidak mengecualikan peminjaman yang pengembaliannya sedang di
 
 ### RISK-015 — Pengisian `tgl_dialokasikan = '0000-00-00'` ditolak bila `NO_ZERO_DATE` (SEDANG)
 Nilai `'0000-00-00'` pada `asset_data.tgl_dialokasikan` (aset kembali ke gudang) ditolak MySQL/MariaDB bila `sql_mode` memuat `NO_ZERO_DATE` atau strict mode, sehingga transaksi terkait gagal. Server dev sudah dicek dan aman; periksa `SELECT @@sql_mode` di tiap environment sebelum deploy API. Status: Terbuka.
+
+### RISK-016 — Urutan deploy SQL status item hilang (TINGGI)
+Jalankan `sql-alk-kry05-pengembalian-item-hilang.sql` (setelah SQL penarikan dan relokasi item hilang) sebelum API v1.8; tanpa enum, `hilang` gagal atau tersimpan kosong. Setelah deploy wajib ulangi bagian 2 sampai 4 (backfill). `asset_data.status_asset` harus memuat `hilang` dan kolom `ket_hilang` harus ada. SQL belum diuji di MariaDB. Status: Terbuka.
 
 ---
 
@@ -1972,7 +1996,7 @@ POST /asset/pengembalian-karyawan/CMP001202610002/konfirmasi
 { "code": "UPDATED", "message": "Pengembalian asset berhasil dikonfirmasi.",
   "data": { "id": "CMP001202610002", "no_trx": "KRY05-202610002", "jenis_status": "pengembalian",
             "id_peminjaman_asal": "CMP001202610001", "status_approval": "selesai", "status_label": "Selesai",
-            "tab": "selesai", "jumlah_normal": 0, "jumlah_rusak": 1 } }
+            "tab": "selesai", "jumlah_normal": 0, "jumlah_rusak": 1, "jumlah_hilang": 0 } }
 ```
 Peminjaman asal berstatus `selesai` sehingga tidak tampil lagi di tab Permintaan Peminjaman maupun Sedang Dipinjam; peminjaman itu kini dapat ditelusuri di tab Riwayat Peminjaman (lihat variasi di bawah).
 
@@ -2041,7 +2065,7 @@ GET /asset/karyawan/peminjaman?tab=riwayat&limit=20&offset=0
         "jumlah_asset": 2, "tgl_diterima": "", "terlambat": false,
         "pengembalian": [
           { "id": "CMP001202610002", "no_trx": "KRY05-202610002", "tgl_selesai": "2026-10-28",
-            "jumlah_normal": 0, "jumlah_rusak": 1 }
+            "jumlah_normal": 0, "jumlah_rusak": 1, "jumlah_hilang": 0 }
         ] }
     ],
     "pagination": { "limit": 20, "offset": 0, "next_offset": 1, "has_more": false } } }
@@ -2106,7 +2130,7 @@ Semua pelanggaran aturan dilempar sebagai `InvalidArgumentException` di dalam `D
 | Terima Asset | asset_trx_log, notif | asset_data → dipinjam @karyawan, header → aktif | – |
 | Batalkan (pengajuan atau dikonfirmasi) | notif | asset_data → tersedia (pengajuan: semua item; dikonfirmasi: item disetujui; hanya `proses` + gudang), header → dibatalkan | – |
 | Ajukan pengembalian | header pengembalian, item, notif | – | – |
-| Konfirmasi pengembalian | asset_trx_log, notif | item (kondisi, lokasi tujuan), asset_data → tersedia/rusak @gudang + lokasi, header pengembalian → selesai, peminjaman asal → selesai | – |
+| Konfirmasi pengembalian | asset_trx_log, notif | item (kondisi, lokasi tujuan), asset_data → tersedia/rusak @gudang + lokasi, atau hilang tanpa lokasi, header pengembalian → selesai, peminjaman asal → selesai | – |
 
 ---
 
@@ -2159,6 +2183,7 @@ Semua pelanggaran aturan dilempar sebagai `InvalidArgumentException` di dalam `D
 
 | Version | Date | Changes |
 |---|---|---|
+| 1.8 | 2026-12-03 | Kondisi **Hilang** pada konfirmasi pengembalian (admin saja). Enum item `status_item_peminjaman` memuat `hilang` (SQL `sql-alk-kry05-pengembalian-item-hilang.sql` + backfill); `items[].kondisi` menerima `hilang`; respons `jumlah_hilang`; pengembalian turunan penarikan ditolak 422; sumber aset hilang gudang `pengembalian_pinjaman`. Catatan: bagian lain dokumen masih memakai istilah offboarding (kini penarikan) dan walkthrough §45.4 belum memuat contoh hilang. |
 | 1.7 | 2026-11-05 | Kolom baru `asset_data.tgl_dialokasikan` (date, NULL): Terima Asset (konfirmasi pinjam, `terimaKaryawan`) mengisinya dengan tanggal terima; konfirmasi pengembalian normal maupun rusak (`konfirmasiPengembalianAdmin`) mereset ke `'0000-00-00'`. Batalkan peminjaman tidak mengubahnya (aset tetap di gudang). Menambah penyebutan di §18.3, §21.3, §21.6, §22, walkthrough §45.4, dan RISK-015. Tidak ada perubahan endpoint, payload, response, atau mobile. |
 | 1.6 | 2026-10-27 | (A) Status baru **`dibatalkan`** (enum `status_peminjaman`; SQL manual `sql-peminjaman-status-dibatalkan.sql`, prasyarat deploy): karyawan dapat membatalkan saat `pengajuan` dan `dikonfirmasi`, hasil `dibatalkan` (bukan `ditolak`), semua/asset disetujui dilepas, tanpa `asset_trx_log`; BR-012, §14, §15, §21.4, API-012, notifikasi; RISK-002 ditutup, INC-03 diperbaiki. (B) Halaman **4 tab** (Permintaan Peminjaman, Sedang Dipinjam, Pengembalian, Riwayat Peminjaman) untuk karyawan dan admin; `AssetPeminjamanPageMode` = {peminjaman, sedangDipinjam, pengembalian, riwayat}; pemetaan pemanggil lama; §25–§30, §37. (C) API list: parameter `kondisi` (`semua|jatuh_tempo|terlambat`, hanya `tab=aktif`, difilter sebelum paginasi), BR-019, INC-10. (D) Tab **Riwayat** = peminjaman `selesai` + `pengembalian[]` (list) dan `pengembalian[]` pada detail; pengembalian offboarding sengaja ikut tampil; kartu Riwayat, bagian Pengembalian, admin read-only pada selesai (BR-017, BR-020, INC-04 diperbaiki). (E) §39/§41: RISK-010–014, INC-10/11. (F) Tes: API `tests/Asset` 386 lulus (4850 assertion, sqlite); mobile `test/asset` 466 lulus + 5 gagal lama tidak terkait (hasil eksekusi sesi 2026-10-27, tidak dijalankan ulang saat dokumen ini disusun); TC-41–TC-63; §45.4 menambah skenario batal saat pengajuan dan tab Riwayat. Jumlah rute tetap 15. |
 | 1.5 | 2026-10-22 | Menambah §45.4 *Walkthrough Lengkap dengan Contoh Data* (ajukan, konfirmasi admin per asset, terima, ajukan pengembalian, konfirmasi pengembalian dengan lokasi gudang; variasi tolak semua, batalkan, pengembalian normal, terlambat; kasus gagal). Sinkronisasi kode: nama tabel log yang benar adalah `asset_trx_log` (`id_asset_trx_log`). |

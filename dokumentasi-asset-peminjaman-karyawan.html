@@ -197,7 +197,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
         <dl>
           <dt>Kode</dt><dd>KRY05</dd>
           <dt>Modul</dt><dd>Asset Management</dd>
-          <dt>Versi</dt><dd>1.7 · 5 Nov 2026</dd>
+          <dt>Versi</dt><dd>1.8 · 3 Des 2026</dd>
           <dt>Stack</dt><dd>Lumen 10 · Flutter</dd>
           <dt>API</dt><dd>15 endpoint</dd>
         </dl>
@@ -229,7 +229,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
           <div class="step"><span class="badge b-wait">Menunggu Konfirmasi</span><span class="who">Karyawan: Ajukan Peminjaman</span><p>Asset, keperluan, tujuan, tanggal pinjam–kembali.</p><span class="db">asset → proses</span></div>
           <div class="step"><span class="badge b-draft">Dikonfirmasi</span><span class="who">Admin: setujui/tolak per asset</span><p>Jadwal serah terima ditetapkan. Asset ditolak kembali ke gudang.</p><span class="db">ditolak → tersedia</span></div>
           <div class="step"><span class="badge b-done">Aktif</span><span class="who">Karyawan: Terima Asset</span><p>Asset dipegang karyawan. H-1 muncul pengingat, lewat tanggal = Terlambat.</p><span class="db">dipinjam @karyawan · asset_trx_log</span></div>
-          <div class="step"><span class="badge b-done">Selesai</span><span class="who">Admin: cek kondisi</span><p>Karyawan menekan Kembalikan Asset; admin menilai Normal / Rusak. Tampil di tab Riwayat.</p><span class="db">tersedia / rusak @gudang · asset_trx_log</span></div>
+          <div class="step"><span class="badge b-done">Selesai</span><span class="who">Admin: cek kondisi</span><p>Karyawan menekan Kembalikan Asset; admin menilai Normal / Rusak / Hilang. Tampil di tab Riwayat.</p><span class="db">tersedia / rusak @gudang · asset_trx_log</span></div>
         </div>
         <div class="loop"><span class="badge b-bad">Ditolak</span><span>Terjadi bila admin menolak <strong>semua</strong> asset.</span><span class="badge b-draft">Dibatalkan</span><span>Terjadi bila karyawan menekan <strong>Batalkan</strong> saat <em>Menunggu Konfirmasi</em> atau <em>Dikonfirmasi</em> (sebelum menerima asset). Prasyarat deploy: SQL enum <code>dibatalkan</code>.</span></div>
       </div>
@@ -241,7 +241,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
           <div class="role"><h4>Business Analyst / PM</h4><p>Aturan bisnis, siklus, dan status.</p><div class="links"><a href="#s3">§3</a><a href="#s9">§9 Rules</a><a href="#s10">§10 Flow</a><a href="#s14">§14 Status</a></div></div>
           <div class="role"><h4>Backend Developer</h4><p>Logika transaksi, dampak asset, dan kontrak API.</p><div class="links"><a href="#s21">§21 Logic</a><a href="#s22">§22 asset_data</a><a href="#s24">§24 API</a></div></div>
           <div class="role"><h4>Mobile Developer</h4><p>Bloc, route, screen, dan mapping field.</p><div class="links"><a href="#s25">§25</a><a href="#s26">§26 Screen</a><a href="#s29">§29 Mapping</a></div></div>
-          <div class="role"><h4>QA / Tester</h4><p>63 skenario uji (TC-01–TC-63), edge case, dan risiko.</p><div class="links"><a href="#s38">§38 Test</a><a href="#s40">§40 Edge</a><a href="#s41">§41 Risk</a></div></div>
+          <div class="role"><h4>QA / Tester</h4><p>67 skenario uji (TC-01–TC-67), edge case, dan risiko.</p><div class="links"><a href="#s38">§38 Test</a><a href="#s40">§40 Edge</a><a href="#s41">§41 Risk</a></div></div>
           <div class="role"><h4>Technical Support</h4><p>Pesan error, audit trail, dan notifikasi.</p><div class="links"><a href="#s32">§32 Error</a><a href="#s33">§33 Audit</a><a href="#s34">§34 Notif</a></div></div>
           <div class="role"><h4>User / Admin Asset</h4><p>Langkah meminjam, menerima, dan mengembalikan.</p><div class="links"><a href="#s36">§36 Manual Book</a><a href="#s37">§37 Tombol</a></div></div>
         </div>
@@ -300,11 +300,11 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>Versi Dokumen</td>
-<td>1.7</td>
+<td>1.8</td>
 </tr>
 <tr>
 <td>Tanggal Dokumentasi</td>
-<td>2026-11-05</td>
+<td>2026-12-03</td>
 </tr>
 <tr>
 <td>Dokumen terkait</td>
@@ -375,6 +375,10 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <td>SQL manual <code>Claude outputs/sql-peminjaman-status-dibatalkan.sql</code> menambah nilai <code class="chip chip-neutral">dibatalkan</code> pada enum <code>status_peminjaman</code>. <strong>Jalankan sebelum API v1.6 dipakai</strong> (lihat RISK-010). DBML bertanda <code>[NEW KRY05]</code>; status eksekusi SQL di server tidak diverifikasi dari kode</td>
 </tr>
 <tr>
+<td>Prasyarat deploy (v1.8)</td>
+<td>SQL manual <code>Claude outputs/sql-alk-kry05-pengembalian-item-hilang.sql</code> menambah <code>hilang</code> pada <code>status_item</code> item dan mengisi ulang data lama (lihat RISK-016)</td>
+</tr>
+<tr>
 <td>Hasil tes (eksekusi sesi 2026-10-27)</td>
 <td>API <code>tests/Asset</code>: 386 tes lulus (4850 assertion, sqlite). Mobile <code>test/asset</code>: 466 lulus, 5 gagal lama yang tidak terkait fitur (Receive action…, pemeliharaan gudang progress summary, dashboard 320px &amp; 800px, Damaged asset replacement picker)</td>
 </tr>
@@ -394,7 +398,7 @@ Pengingat H-1 / terlambat (banner di aplikasi)
       ▼
 Karyawan: Kembalikan Asset ─► header baru jenis pengembalian               status: pengajuan
       ▼
-Admin: kondisi + lokasi gudang tiap asset ─► asset → tersedia / rusak @gudang pilihan admin + asset_trx_log
+Admin: kondisi + lokasi gudang tiap asset ─► asset → tersedia / rusak @gudang pilihan admin, atau hilang (tanpa gudang) + asset_trx_log
                                             pengembalian: selesai · peminjaman asal: selesai
       ▼
 Tab Riwayat Peminjaman: peminjaman selesai + pengembaliannya tampil sebagai 1 entri
@@ -407,8 +411,8 @@ Tab Riwayat Peminjaman: peminjaman selesai + pengembaliannya tampil sebagai 1 en
 - <strong>Konfirmasi admin per asset</strong>: setiap asset disetujui atau ditolak (dengan alasan). Jika ada yang disetujui, admin menentukan <strong>jadwal serah terima</strong> yang harus berada dalam periode pinjam.
 - <strong>Serah terima</strong>: karyawan menekan <strong>Terima Asset</strong> setelah menerima fisik asset → status <strong>Aktif</strong>, asset tercatat dipinjam karyawan. Karyawan juga bisa <strong>Batalkan</strong> selama peminjaman masih <code>pengajuan</code> atau <code class="chip chip-done">dikonfirmasi</code> (sebelum menerima); hasilnya status <strong>Dibatalkan</strong> dan asset yang dikunci kembali tersedia.
 - <strong>Jatuh tempo</strong>: mulai H-1 tanggal kembali, peminjaman tampil sebagai pengingat; lewat tanggal ditandai <strong>Terlambat</strong>.
-- <strong>Pengembalian</strong>: karyawan mengajukan pengembalian <strong>seluruh</strong> asset pinjaman; admin memeriksa kondisi tiap asset (Normal → kembali tersedia, Rusak → status rusak di gudang). Peminjaman asal otomatis <strong>Selesai</strong>.
-- <strong>Riwayat</strong> (v1.6): tab Riwayat Peminjaman menampilkan peminjaman <code>selesai</code> beserta pengembaliannya sebagai satu entri (jumlah normal/rusak dan tanggal dikembalikan).
+- <strong>Pengembalian</strong>: karyawan mengajukan pengembalian <strong>seluruh</strong> asset pinjaman; admin memeriksa kondisi tiap asset (Normal → kembali tersedia, Rusak → status rusak di gudang, Hilang → status hilang tanpa gudang, v1.8). Peminjaman asal otomatis <strong>Selesai</strong>.
+- <strong>Riwayat</strong> (v1.6): tab Riwayat Peminjaman menampilkan peminjaman <code>selesai</code> beserta pengembaliannya sebagai satu entri (jumlah normal/rusak/hilang dan tanggal dikembalikan).
 - <strong>Halaman 4 tab</strong> (v1.6): Permintaan Peminjaman, Sedang Dipinjam (chip Semua / Jatuh Tempo / Terlambat), Pengembalian, Riwayat Peminjaman.</p>
 <hr />
 <h2 id="s5"><span class="sec-no">05</span>Tujuan Fitur</h2>
@@ -639,12 +643,14 @@ Tab Riwayat Peminjaman: peminjaman selesai + pengembaliannya tampil sebagai 1 en
 <p><code class="chip chip-done">normal</code>/<code class="chip chip-bad">rusak</code>; rusak wajib keterangan → "Seluruh kondisi asset pengembalian wajib diisi." / "Keterangan kerusakan asset wajib diisi." (v1.1) Setiap item juga wajib punya <code>id_asset_lokasi_m</code> bertipe <code>gudang</code> pada company yang sama, tepat satu kali per item → "Lokasi gudang tujuan setiap asset wajib dipilih." / "Lokasi gudang tujuan tidak valid." / "Lokasi gudang tujuan asset tidak sesuai."</p>
 <h3>BR-015 — Dampak pengembalian</h3>
 <p>Normal → <code class="chip chip-neutral">tersedia</code> @gudang; Rusak → <code class="chip chip-bad">rusak</code> @gudang + <code>ket_rusak</code>; keduanya di gudang pilihan admin (<code>asset_data.id_asset_lokasi_m</code>, item <code>id_asset_lokasi_m_tujuan</code>). Pengembalian <code>selesai</code>; peminjaman asal <code>selesai</code> bila tidak ada asset pinjaman yang masih dipegang.</p>
+<p><strong>v1.8 — Hilang:</strong> hanya admin yang menandai, saat konfirmasi pengembalian; pengajuan karyawan tidak berubah. Item <code>hilang</code> tanpa keterangan dan tanpa lokasi gudang (mengirim lokasi → "Aset hilang tidak memilih lokasi gudang."). Asset menjadi <code>status_asset = hilang</code>, <code>pemegang_asset = gudang</code>, <code>id_asset_lokasi_m = NULL</code>, <code>ket_hilang</code> = "Hilang pada transaksi pengembalian pinjaman no &lt;no_trx&gt;". Item disimpan <code>status_item = hilang</code>, <code>ket_tolak = Aset hilang</code>. Peminjaman asal tetap <code>selesai</code> bila tidak ada lagi asset dipinjam, termasuk bila semua hilang.</p>
 <h3>BR-015a — Lokasi dikosongkan saat asset keluar gudang (v1.1)</h3>
 <p>Saat karyawan menerima asset pinjaman (Terima Asset), <code>asset_data.id_asset_lokasi_m</code> di-set <code>NULL</code> (kolom FK ke asset_lokasi_m; nilai '' ditolak database) karena asset tidak lagi berada di gudang.</p>
 <h3>BR-016 — Pengingat jatuh tempo</h3>
 <p>Peminjaman <code>aktif</code> dengan <code>tgl_dikembalikan ≤ besok</code>, asset masih dipegang, dan belum ada pengembalian <code>pengajuan</code>/<code class="chip chip-done">dikonfirmasi</code> → tampil di Asset Saya (karyawan) dan ringkasan admin. ⚠️ Belum ditemukan: scheduler/push otomatis.</p>
 <h3>BR-017 — Pengembalian lewat offboarding dipisahkan</h3>
 <p>Pengembalian yang dibuat oleh proses offboarding (tercatat di <code>asset_trx_offboarding_relasi</code>) disembunyikan dari tab, list, dan detail <strong>Pengembalian</strong> serta tidak dapat dikonfirmasi lewat menu peminjaman. <strong>Keputusan produk (v1.6):</strong> pengembalian dari offboarding sengaja tetap tampil di tab <strong>Riwayat</strong> dan pada bagian <code>pengembalian</code> di detail peminjaman, sehingga satu peminjaman selesai selalu menampilkan seluruh pengembaliannya.</p>
+<p><strong>v1.8:</strong> pengembalian yang dibuat proses penarikan ditolak lewat endpoint konfirmasi pengembalian (422 "Pengembalian ini diproses melalui penarikan.").</p>
 <h3>BR-019 — Filter kondisi tab Sedang Dipinjam (v1.6)</h3>
 <p>Parameter opsional <code>kondisi</code> (<code>semua</code> | <code>jatuh_tempo</code> | <code>terlambat</code>) pada list peminjaman karyawan dan admin hanya efektif bila <code>tab=aktif</code>; di tab lain diabaikan. <code>terlambat</code>: <code>tgl_dikembalikan</code> &lt; hari ini. <code>jatuh_tempo</code>: <code>tgl_dikembalikan</code> hari ini sampai besok (yang sudah terlambat tidak masuk). <code>semua</code>/kosong = semua peminjaman aktif. Filter diterapkan di SQL <strong>sebelum</strong> paginasi. Nilai lain → 422 "Filter kondisi peminjaman asset tidak valid." Tanpa <code>tab</code>/<code>limit</code>/<code>offset</code> list kembali ke respons lama non-paginasi dan <code>kondisi</code> diabaikan.</p>
 <h3>BR-020 — Tab Riwayat menggabungkan peminjaman dan pengembalian (v1.6)</h3>
@@ -686,7 +692,7 @@ Tab Riwayat Peminjaman: peminjaman selesai + pengembaliannya tampil sebagai 1 en
 <ol>
 <li><strong>Asset Karyawan</strong> → aksi <strong>Peminjaman</strong> (juga panel ringkasan "perlu diproses" dan "jatuh tempo").</li>
 <li>Tab <strong>Permintaan Peminjaman</strong> → chip <strong>Pengajuan</strong> → detail → <strong>Setujui</strong>/<strong>Tolak</strong> per asset → <strong>Konfirmasi</strong> → isi jadwal → <strong>Submit</strong>.</li>
-<li>Tab <strong>Pengembalian</strong> → chip Pengajuan → detail → <strong>Normal</strong>/<strong>Rusak</strong> per asset → <strong>Konfirmasi</strong>.</li>
+<li>Tab <strong>Pengembalian</strong> → chip Pengajuan → detail → <strong>Normal</strong>/<strong>Rusak</strong>/<strong>Hilang</strong> per asset → <strong>Konfirmasi</strong>.</li>
 <li>Tab <strong>Sedang Dipinjam</strong> (chip Jatuh Tempo / Terlambat) memantau peminjaman aktif; tab <strong>Riwayat Peminjaman</strong> (read-only) menelusuri peminjaman yang sudah selesai.</li>
 </ol>
 <h3>11.3 Approver</h3>
@@ -765,10 +771,10 @@ Tab Riwayat Peminjaman: peminjaman selesai + pengembaliannya tampil sebagai 1 en
     P-&gt;&gt;DB: cek aktif, asset masih dipinjam, tidak ada pengembalian/offboarding
     P-&gt;&gt;DB: INSERT header pengembalian (id_peminjaman_asal) + item
     CK-&gt;&gt;N: pengembalian.diajukan (admin)
-    A-&gt;&gt;M: Isi Normal/Rusak per asset, Konfirmasi
+    A-&gt;&gt;M: Isi Normal/Rusak/Hilang per asset, Konfirmasi
     M-&gt;&gt;CA: POST /asset/pengembalian-karyawan/{id}/konfirmasi
     CA-&gt;&gt;P: konfirmasiPengembalianAdmin()
-    P-&gt;&gt;DB: UPDATE item, UPDATE asset_data tersedia atau rusak @gudang, id_asset_lokasi_m
+    P-&gt;&gt;DB: UPDATE item, UPDATE asset_data tersedia/rusak @gudang atau hilang
     P-&gt;&gt;DB: INSERT asset_trx_log pengembalian_karyawan
     P-&gt;&gt;DB: UPDATE pengembalian selesai, peminjaman asal selesai
     CA-&gt;&gt;N: pengembalian.dikonfirmasi (karyawan)
@@ -887,7 +893,7 @@ Tab Riwayat Peminjaman: peminjaman selesai + pengembaliannya tampil sebagai 1 en
 </tr>
 </tbody>
 </table></div>
-<h3>14.3 Status item (<code>status_item</code>, enum <code>approval_item</code>)</h3>
+<h3>14.3 Status item (<code>status_item</code>, enum <code>status_item_peminjaman</code>)</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -921,6 +927,12 @@ Tab Riwayat Peminjaman: peminjaman selesai + pengembaliannya tampil sebagai 1 en
 <td><code class="chip chip-bad">ditolak</code></td>
 <td><code class="chip chip-bad">rusak</code></td>
 <td>Kondisi rusak (<code>ket_tolak</code> = keterangan kerusakan)</td>
+</tr>
+<tr>
+<td>Pengembalian</td>
+<td><code>hilang</code></td>
+<td><code>hilang</code></td>
+<td>Asset hilang (<code>ket_tolak</code> = "Aset hilang", bukan keterangan kerusakan; v1.8)</td>
 </tr>
 </tbody>
 </table></div>
@@ -1332,7 +1344,7 @@ Tab Riwayat Peminjaman: peminjaman selesai + pengembaliannya tampil sebagai 1 en
 </tr>
 <tr>
 <td>status_item</td>
-<td>enum(disetujui, ditolak)</td>
+<td>enum(disetujui, ditolak, hilang)</td>
 <td style="text-align: center;">Yes</td>
 <td>NULL</td>
 <td>IDX</td>
@@ -1365,7 +1377,7 @@ Tab Riwayat Peminjaman: peminjaman selesai + pengembaliannya tampil sebagai 1 en
 </tbody>
 </table></div>
 <h3>18.3 asset_data (field yang dipakai)</h3>
-<p><code>status_asset</code> (tersedia → proses → dipinjam → tersedia/rusak), <code>pemegang_asset</code> (gudang ↔ karyawan), <code>id_pemegang_asset</code>, <code>tgl_dialokasikan</code> (tanggal Terima Asset; <code>'0000-00-00'</code> saat kembali ke gudang), <code>id_asset_lokasi_m</code> (lokasi gudang; dikosongkan saat dipinjam, diisi saat kembali), <code>ket_rusak</code> (diisi saat kembali rusak), <code>kondisi_awal</code> (disalin ke log), <code>nama_asset</code>, <code>kode_asset</code>, <code>merek</code>, <code>deskripsi</code>, <code>tgl_update</code>, <code>user_update</code>.</p>
+<p><code>status_asset</code> (tersedia → proses → dipinjam → tersedia/rusak/hilang), <code>pemegang_asset</code> (gudang ↔ karyawan), <code>id_pemegang_asset</code>, <code>tgl_dialokasikan</code> (tanggal Terima Asset; <code>'0000-00-00'</code> saat kembali ke gudang), <code>id_asset_lokasi_m</code> (lokasi gudang; dikosongkan saat dipinjam, diisi saat kembali), <code>ket_rusak</code> (diisi saat kembali rusak), <code>kondisi_awal</code> (disalin ke log), <code>nama_asset</code>, <code>kode_asset</code>, <code>merek</code>, <code>deskripsi</code>, <code>tgl_update</code>, <code>user_update</code>.</p>
 <h3>18.4 asset_trx_log</h3>
 <div class="table-wrap"><table>
 <thead>
@@ -1388,7 +1400,7 @@ Tab Riwayat Peminjaman: peminjaman selesai + pengembaliannya tampil sebagai 1 en
 <tr>
 <td>Pengembalian</td>
 <td><code>pengembalian_karyawan</code></td>
-<td>kondisi_awal → normal/rusak</td>
+<td>kondisi_awal → normal/rusak/hilang</td>
 <td>karyawan → gudang</td>
 <td>gudang (kosong)</td>
 </tr>
@@ -1493,6 +1505,7 @@ ApiResponse + AssetNotification (setelah commit)
 <h3>21.5 Ajukan pengembalian — <code>ajukanPengembalianKaryawan</code></h3>
 <p>Lock → peminjaman milik karyawan <code>aktif</code> → item disetujui → semua asset masih <code>dipinjam</code> oleh karyawan → tidak ada pengembalian <code>pengajuan</code>/<code class="chip chip-done">dikonfirmasi</code> → tidak di offboarding → INSERT header <code>jenis_status = pengembalian</code>, <code>id_peminjaman_asal</code>, salinan periode/keperluan, <code>pengajuan</code> → INSERT item (salinan item disetujui, <code>status_item</code> NULL) → notif <code>pengembalian.diajukan</code>. Response 201.</p>
 <h3>21.6 Konfirmasi pengembalian — <code>konfirmasiPengembalianAdmin</code></h3>
+<p><strong>v1.8:</strong> item <code>hilang</code> tidak memakai lokasi/keterangan, asset diisi <code>lostAssetFields</code>; pengembalian turunan penarikan ditolak setelah header dikunci. Respons menambah <code>jumlah_hilang</code>. Riwayat menghitung normal, rusak, dan hilang terpisah dari <code>status_item</code>; item <code>hilang</code> tidak mengunci asset.</p>
 <p>Lock → admin → header pengembalian <code>pengajuan</code> → peminjaman asal ada &amp; <code>aktif</code> → semua item diisi kondisi + lokasi gudang (<code>resolveItemLocations</code>) → asset masih <code>dipinjam</code> oleh karyawan → per item: UPDATE item (<code>disetujui</code> = normal / <code class="chip chip-bad">ditolak</code> = rusak + keterangan, <code>id_asset_lokasi_m_tujuan</code>), UPDATE asset (<code class="chip chip-neutral">tersedia</code>/<code class="chip chip-bad">rusak</code> @gudang, <code>id_asset_lokasi_m</code> pilihan admin, <code>ket_rusak</code>, <code>tgl_dialokasikan = '0000-00-00'</code>), siapkan <code>asset_trx_log pengembalian_karyawan</code> → INSERT log → header pengembalian <code>selesai</code> (+<code>user_approval</code>, <code>tgl_approval</code>) → bila tidak ada asset pinjaman yang masih dipegang: peminjaman asal <code>selesai</code> → notif <code>pengembalian.dikonfirmasi</code>. Response 200 (+<code>jumlah_normal</code>, <code>jumlah_rusak</code>).</p>
 <h3>21.7 Query baca</h3>
 <ul>
@@ -1558,6 +1571,12 @@ ApiResponse + AssetNotification (setelah commit)
 <td>dipinjam</td>
 <td>rusak</td>
 <td>Pengembalian rusak</td>
+</tr>
+<tr>
+<td>status_asset</td>
+<td>dipinjam</td>
+<td>hilang (pemegang gudang, lokasi NULL, <code>ket_hilang</code> terisi)</td>
+<td>Pengembalian hilang (v1.8)</td>
 </tr>
 <tr>
 <td>pemegang_asset / id_pemegang_asset</td>
@@ -1815,11 +1834,11 @@ GET /asset/karyawan/peminjaman?tab=riwayat&amp;limit=20&amp;offset=0            
   &quot;tgl_diterima&quot;: &quot;&quot;,
   &quot;terlambat&quot;: false,
   &quot;pengembalian&quot;: [
-    {&quot;id&quot;: &quot;CMP001202610002&quot;, &quot;no_trx&quot;: &quot;KRY05-202610002&quot;, &quot;tgl_selesai&quot;: &quot;2026-10-28&quot;, &quot;jumlah_normal&quot;: 0, &quot;jumlah_rusak&quot;: 1}
+    {&quot;id&quot;: &quot;CMP001202610002&quot;, &quot;no_trx&quot;: &quot;KRY05-202610002&quot;, &quot;tgl_selesai&quot;: &quot;2026-10-28&quot;, &quot;jumlah_normal&quot;: 0, &quot;jumlah_rusak&quot;: 1, &quot;jumlah_hilang&quot;: 0}
   ]
 }
 </code></pre></div>
-<p>(field header lain sama dengan contoh di atas). <code>tgl_selesai</code> = tanggal <code>tgl_approval</code> pengembalian (<code>""</code> bila kosong); <code>jumlah_normal</code> = item <code>disetujui</code>, <code>jumlah_rusak</code> = item <code class="chip chip-bad">ditolak</code>.</p>
+<p>(field header lain sama dengan contoh di atas). <code>tgl_selesai</code> = tanggal <code>tgl_approval</code> pengembalian (<code>""</code> bila kosong); <code>jumlah_normal</code> = item <code>disetujui</code>, <code>jumlah_rusak</code> = item <code class="chip chip-bad">ditolak</code>, <code>jumlah_hilang</code> = item <code>hilang</code> (v1.8).</p>
 <h3>API-002 / API-010 — Detail Peminjaman</h3>
 <div class="code"><span class="code-lang">HTTP</span><pre><code class="language-http">GET /asset/peminjaman-karyawan/{id}        (admin)
 GET /asset/karyawan/peminjaman/{id}        (karyawan, hanya miliknya)
@@ -1948,6 +1967,7 @@ GET /asset/karyawan/pengembalian?tab=selesai       (karyawan)
 GET /asset/karyawan/pengembalian/{id}
 </code></pre></div>
 <p>Struktur seperti API-002; <code>assets[].status_item</code> bernilai <code class="chip chip-done">normal</code>/<code class="chip chip-bad">rusak</code> (dipetakan dari <code>disetujui</code>/<code class="chip chip-bad">ditolak</code>), <code>ket_tolak</code> = keterangan kerusakan. 404: "Pengembalian asset tidak ditemukan."</p>
+<p>Mulai v1.8 <code>status_item</code> juga dapat bernilai <code>hilang</code>; pada <code>pengembalian[].assets[]</code> item hilang <code>kondisi = hilang</code> dan <code>keterangan_kerusakan = ""</code>.</p>
 <h3>API-006 — Konfirmasi Pengembalian (Admin)</h3>
 <div class="code"><span class="code-lang">HTTP</span><pre><code class="language-http">POST /asset/pengembalian-karyawan/{id}/konfirmasi
 </code></pre></div>
@@ -1978,8 +1998,8 @@ GET /asset/karyawan/pengembalian/{id}
 </tr>
 <tr>
 <td>items.*.kondisi</td>
-<td>required|in:normal,rusak</td>
-<td>Kondisi setiap asset wajib dipilih. / Kondisi asset harus normal atau rusak.</td>
+<td>required|in:normal,rusak,hilang</td>
+<td>Kondisi setiap asset wajib dipilih. / Kondisi asset harus normal, rusak, atau hilang.</td>
 </tr>
 <tr>
 <td>items.*.keterangan_kerusakan</td>
@@ -1988,8 +2008,8 @@ GET /asset/karyawan/pengembalian/{id}
 </tr>
 <tr>
 <td>items.*.id_asset_lokasi_m</td>
-<td>required|string|max:50</td>
-<td>Lokasi gudang tujuan wajib dipilih. (v1.1)</td>
+<td>wajib untuk normal/rusak; kosong untuk hilang; max:50</td>
+<td>Lokasi gudang tujuan wajib dipilih. (v1.1) / Aset hilang tidak memilih lokasi gudang. (v1.8)</td>
 </tr>
 </tbody>
 </table></div>
@@ -2003,7 +2023,7 @@ INSERT notif_data
 <div class="code"><span class="code-lang">JSON</span><pre><code class="language-json">{ &quot;code&quot;: &quot;UPDATED&quot;, &quot;message&quot;: &quot;Pengembalian asset berhasil dikonfirmasi.&quot;,
   &quot;data&quot;: { &quot;id&quot;: &quot;CMP001202610001&quot;, &quot;no_trx&quot;: &quot;KRY05-202610001&quot;, &quot;jenis_status&quot;: &quot;pengembalian&quot;,
             &quot;id_peminjaman_asal&quot;: &quot;CMP001202609007&quot;, &quot;status_approval&quot;: &quot;selesai&quot;, &quot;status_label&quot;: &quot;Selesai&quot;,
-            &quot;tab&quot;: &quot;selesai&quot;, &quot;jumlah_normal&quot;: 0, &quot;jumlah_rusak&quot;: 1 } }
+            &quot;tab&quot;: &quot;selesai&quot;, &quot;jumlah_normal&quot;: 0, &quot;jumlah_rusak&quot;: 1, &quot;jumlah_hilang&quot;: 0 } }
 </code></pre></div>
 <p>422: "Pengembalian asset tidak ditemukan.", "Pengembalian asset sudah tidak menunggu konfirmasi.", "Peminjaman asal pengembalian tidak ditemukan.", "Peminjaman asal pengembalian tidak ditemukan atau sudah tidak aktif.", "Seluruh kondisi asset pengembalian wajib diisi.", "Satu atau beberapa asset tidak sedang dipinjam oleh karyawan.", "Lokasi gudang tujuan setiap asset wajib dipilih.", "Lokasi gudang tujuan tidak valid.", "Lokasi gudang tujuan asset tidak sesuai." 500: "Terjadi kesalahan saat mengonfirmasi pengembalian asset."</p>
 <p>Detail pengembalian admin (API-005) mulai v1.1 memuat <code>lokasi_gudang[]</code> (gudang milik company), <code>karyawan.id_cabang</code>, dan <code>assets[].id_asset_lokasi_m_tujuan</code> serta <code>nama_lokasi_tujuan</code> (kosong sampai dikonfirmasi). Pesan umum validasi: "Data konfirmasi pengembalian belum lengkap."</p>
@@ -2318,7 +2338,8 @@ INSERT notif_data
 <p>Data karyawan (Jabatan, Cabang, Departemen), detail peminjaman, daftar asset. Status <code>pengajuan</code>: tiap asset tombol <strong>Setujui</strong>/<strong>Tolak</strong> (+Alasan Penolakan) dan tombol bawah <strong>Konfirmasi</strong> → sheet <strong>Konfirmasi Peminjaman Asset</strong> (ringkasan, Jadwal Serah Terima dibatasi periode pinjam, Jam Serah Terima, Catatan Tambahan, <strong>Submit</strong>). Jadwal hanya diminta bila ada asset disetujui. Admin <strong>read-only</strong> pada peminjaman <code>selesai</code> (v1.6: kondisi <code>editable</code> kini memeriksa <code>!isSelesai</code>, sehingga form keputusan tidak muncul), label dan warna status <strong>Selesai</strong> benar di detail admin dan karyawan, serta bagian <strong>Pengembalian</strong> ikut tampil.</p>
 <p>Stepper dan kartu timeline sama seperti §26.3; kartu timeline disembunyikan saat form keputusan admin terbuka.</p>
 <h3>26.6 Detail Pengembalian (Admin)</h3>
-<p>Status <code>pengajuan</code>: tiap asset <strong>Normal</strong>/<strong>Rusak</strong> (+Keterangan Kerusakan) dropdown <strong>Lokasi Tujuan Asset</strong> per asset (v1.1; default gudang di cabang karyawan) dan tombol <strong>Konfirmasi</strong> (langsung dikirim, tanpa sheet). Bila belum ada pilihan lokasi: "Pilih lokasi gudang tujuan untuk seluruh asset.". Setelah selesai: kondisi dan lokasi tujuan read-only.</p>
+
+<p><strong>v1.8:</strong> pilihan ketiga <strong>Hilang</strong> (hanya di pengembalian). Item hilang tanpa keterangan dan tanpa Lokasi Tujuan; sebelum dikirim muncul dialog daftar aset yang akan dicatat hilang.</p><p>Status <code>pengajuan</code>: tiap asset <strong>Normal</strong>/<strong>Rusak</strong> (+Keterangan Kerusakan) dropdown <strong>Lokasi Tujuan Asset</strong> per asset (v1.1; default hanya bila gudang tepat satu) dan tombol <strong>Konfirmasi</strong> (langsung dikirim, tanpa sheet). Bila belum ada pilihan lokasi: "Pilih lokasi gudang tujuan untuk seluruh asset.". Setelah selesai: kondisi dan lokasi tujuan read-only.</p>
 <p>Stepper dan kartu timeline transaksi pengembalian sama seperti §26.3; kartu timeline disembunyikan saat form kondisi dan lokasi admin terbuka.</p>
 <h3>26.7 Asset Saya</h3>
 <p>Banner per peminjaman <code class="chip chip-done">dikonfirmasi</code> (aksi terima), banner jatuh tempo (label dari <code>sisa_hari</code>), bagian <strong>Peminjaman Asset</strong> berisi kartu peminjaman aktif.</p>
@@ -2531,7 +2552,7 @@ INSERT notif_data
 <td>Dropdown Lokasi Tujuan Asset; lokasi tujuan di kartu</td>
 </tr>
 <tr>
-<td><code>pengembalian[]</code> (list riwayat: <code>id,no_trx,tgl_selesai,jumlah_normal,jumlah_rusak</code>; detail: + <code>status_approval,status_label,tgl_pengajuan,assets[]</code>)</td>
+<td><code>pengembalian[]</code> (list riwayat: <code>id,no_trx,tgl_selesai,jumlah_normal,jumlah_rusak,jumlah_hilang</code>; detail: + <code>status_approval,status_label,tgl_pengajuan,assets[]</code>)</td>
 <td>AssetPeminjamanRecord.pengembalian (<code>AssetPeminjamanPengembalian</code>, <code>AssetPeminjamanPengembalianAsset</code>)</td>
 <td>Kartu Riwayat (ringkasan), bagian Pengembalian di detail</td>
 </tr>
@@ -2963,8 +2984,8 @@ INSERT notif_data
 <tr>
 <td>kondisi (pengembalian)</td>
 <td>Semua dipilih</td>
-<td>in normal/rusak, lengkap</td>
-<td>enum (disetujui/ditolak)</td>
+<td>in normal/rusak/hilang, lengkap</td>
+<td>enum (disetujui/ditolak/hilang)</td>
 </tr>
 </tbody>
 </table></div>
@@ -3243,8 +3264,8 @@ INSERT notif_data
 <h3>E. Admin — Menerima Pengembalian</h3>
 <ol>
 <li><strong>Peminjaman</strong> → tab <strong>Pengembalian</strong> → chip <strong>Pengajuan</strong> → pilih transaksi.</li>
-<li>Periksa setiap asset: <strong>Normal</strong> atau <strong>Rusak</strong> (isi <strong>Keterangan Kerusakan</strong>).</li>
-<li>Pilih <strong>Lokasi Tujuan Asset</strong> (gudang) untuk setiap asset; default-nya gudang di cabang karyawan.</li>
+<li>Periksa setiap asset: <strong>Normal</strong>, <strong>Rusak</strong> (isi <strong>Keterangan Kerusakan</strong>), atau <strong>Hilang</strong> (v1.8).</li>
+<li>Pilih <strong>Lokasi Tujuan Asset</strong> (gudang) untuk setiap asset yang tidak hilang; default hanya terisi bila gudang tepat satu.</li>
 <li>Tekan <strong>Konfirmasi</strong>. Asset normal kembali tersedia, asset rusak berstatus rusak, keduanya di gudang yang dipilih; peminjaman otomatis selesai.</li>
 </ol>
 <h3>F. Melihat Riwayat Peminjaman (Karyawan &amp; Admin)</h3>
@@ -3730,7 +3751,7 @@ INSERT notif_data
 <tr>
 <td>TC-53</td>
 <td><code>tab=riwayat</code></td>
-<td>Hanya <code>selesai</code>, urut <code>tgl_update</code> desc lalu id desc; tiap item punya <code>pengembalian[]</code> (hanya <code>selesai</code>, <code>id,no_trx,tgl_selesai,jumlah_normal,jumlah_rusak</code>)</td>
+<td>Hanya <code>selesai</code>, urut <code>tgl_update</code> desc lalu id desc; tiap item punya <code>pengembalian[]</code> (hanya <code>selesai</code>, <code>id,no_trx,tgl_selesai,jumlah_normal,jumlah_rusak,jumlah_hilang</code>)</td>
 </tr>
 <tr>
 <td>TC-54</td>
@@ -3793,6 +3814,38 @@ INSERT notif_data
 <td>TC-63</td>
 <td>Detail admin peminjaman <code>selesai</code></td>
 <td>Read-only (tanpa Setujui/Tolak/Konfirmasi), label dan warna Selesai, bagian Pengembalian tampil</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Kondisi Hilang (v1.8)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Skenario</th>
+<th>Hasil diharapkan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TC-64</td>
+<td>Admin menandai satu asset Hilang</td>
+<td>Asset <code>hilang</code> tanpa lokasi, item <code>hilang</code>, respons <code>jumlah_hilang</code></td>
+</tr>
+<tr>
+<td>TC-65</td>
+<td>Semua asset Hilang</td>
+<td>Pengembalian dan peminjaman asal <code>selesai</code></td>
+</tr>
+<tr>
+<td>TC-66</td>
+<td>Item hilang mengirim lokasi gudang</td>
+<td>422, tidak ada data berubah</td>
+</tr>
+<tr>
+<td>TC-67</td>
+<td>Konfirmasi pengembalian turunan penarikan lewat endpoint ini</td>
+<td>422, tidak ada data berubah</td>
 </tr>
 </tbody>
 </table></div>
@@ -4030,6 +4083,8 @@ INSERT notif_data
 <p>Lihat INC-10: chip tidak mengecualikan peminjaman yang pengembaliannya sedang diajukan dan tidak memasukkan yang sudah lewat; dashboard sebaliknya.</p>
 <h3>RISK-015 — Pengisian <code>tgl_dialokasikan = '0000-00-00'</code> ditolak bila <code>NO_ZERO_DATE</code> (SEDANG)</h3>
 <p>Nilai <code>'0000-00-00'</code> pada <code>asset_data.tgl_dialokasikan</code> (aset kembali ke gudang) ditolak MySQL/MariaDB bila <code>sql_mode</code> memuat <code>NO_ZERO_DATE</code> atau strict mode, sehingga transaksi terkait gagal. Server dev sudah dicek dan aman; periksa <code>SELECT @@sql_mode</code> di tiap environment sebelum deploy API. Status: Terbuka.</p>
+<h3>RISK-016 — Urutan deploy SQL status item hilang (TINGGI)</h3>
+<p>Jalankan <code>sql-alk-kry05-pengembalian-item-hilang.sql</code> (setelah SQL penarikan dan relokasi item hilang) sebelum API v1.8; tanpa enum, <code>hilang</code> gagal atau tersimpan kosong. Setelah deploy wajib ulangi bagian 2 sampai 4 (backfill). <code>asset_data.status_asset</code> harus memuat <code>hilang</code> dan kolom <code>ket_hilang</code> harus ada. SQL belum diuji di MariaDB. Status: Terbuka.</p>
 <hr />
 <div class="group-divider" id="g42"><span>Referensi Developer</span></div><h2 id="s42"><span class="sec-no">42</span>Dependency</h2>
 <div class="code"><span class="code-lang">Alur</span><pre><code class="language-text">Master Company / Data Karyawan / Asset Admin
@@ -4809,7 +4864,7 @@ Authorization: Bearer &lt;access_token_andi&gt;
 <div class="code"><span class="code-lang">JSON</span><pre><code class="language-json">{ &quot;code&quot;: &quot;UPDATED&quot;, &quot;message&quot;: &quot;Pengembalian asset berhasil dikonfirmasi.&quot;,
   &quot;data&quot;: { &quot;id&quot;: &quot;CMP001202610002&quot;, &quot;no_trx&quot;: &quot;KRY05-202610002&quot;, &quot;jenis_status&quot;: &quot;pengembalian&quot;,
             &quot;id_peminjaman_asal&quot;: &quot;CMP001202610001&quot;, &quot;status_approval&quot;: &quot;selesai&quot;, &quot;status_label&quot;: &quot;Selesai&quot;,
-            &quot;tab&quot;: &quot;selesai&quot;, &quot;jumlah_normal&quot;: 0, &quot;jumlah_rusak&quot;: 1 } }
+            &quot;tab&quot;: &quot;selesai&quot;, &quot;jumlah_normal&quot;: 0, &quot;jumlah_rusak&quot;: 1, &quot;jumlah_hilang&quot;: 0 } }
 </code></pre></div>
 <p>Peminjaman asal berstatus <code>selesai</code> sehingga tidak tampil lagi di tab Permintaan Peminjaman maupun Sedang Dipinjam; peminjaman itu kini dapat ditelusuri di tab Riwayat Peminjaman (lihat variasi di bawah).</p>
 <hr />
@@ -4919,7 +4974,7 @@ Authorization: Bearer &lt;access_token_andi&gt;
         &quot;jumlah_asset&quot;: 2, &quot;tgl_diterima&quot;: &quot;&quot;, &quot;terlambat&quot;: false,
         &quot;pengembalian&quot;: [
           { &quot;id&quot;: &quot;CMP001202610002&quot;, &quot;no_trx&quot;: &quot;KRY05-202610002&quot;, &quot;tgl_selesai&quot;: &quot;2026-10-28&quot;,
-            &quot;jumlah_normal&quot;: 0, &quot;jumlah_rusak&quot;: 1 }
+            &quot;jumlah_normal&quot;: 0, &quot;jumlah_rusak&quot;: 1, &quot;jumlah_hilang&quot;: 0 }
         ] }
     ],
     &quot;pagination&quot;: { &quot;limit&quot;: 20, &quot;offset&quot;: 0, &quot;next_offset&quot;: 1, &quot;has_more&quot;: false } } }
@@ -5197,7 +5252,7 @@ Authorization: Bearer &lt;access_token_andi&gt;
 <tr>
 <td>Konfirmasi pengembalian</td>
 <td>asset_trx_log, notif</td>
-<td>item (kondisi, lokasi tujuan), asset_data → tersedia/rusak @gudang + lokasi, header pengembalian → selesai, peminjaman asal → selesai</td>
+<td>item (kondisi, lokasi tujuan), asset_data → tersedia/rusak @gudang + lokasi, atau hilang tanpa lokasi, header pengembalian → selesai, peminjaman asal → selesai</td>
 <td>–</td>
 </tr>
 </tbody>
@@ -5261,6 +5316,11 @@ Authorization: Bearer &lt;access_token_andi&gt;
 </thead>
 <tbody>
 <tr>
+<td>1.8</td>
+<td>2026-12-03</td>
+<td>Kondisi <strong>Hilang</strong> pada konfirmasi pengembalian (admin saja). Enum item <code>status_item_peminjaman</code> memuat <code>hilang</code> (SQL <code>sql-alk-kry05-pengembalian-item-hilang.sql</code> + backfill); <code>items[].kondisi</code> menerima <code>hilang</code>; respons <code>jumlah_hilang</code>; pengembalian turunan penarikan ditolak 422; sumber aset hilang gudang <code>pengembalian_pinjaman</code>. Catatan: bagian lain dokumen masih memakai istilah offboarding (kini penarikan) dan walkthrough §45.4 belum memuat contoh hilang.</td>
+</tr>
+<tr>
 <td>1.7</td>
 <td>2026-11-05</td>
 <td>Kolom baru <code>asset_data.tgl_dialokasikan</code> (date, NULL): Terima Asset (konfirmasi pinjam, <code>terimaKaryawan</code>) mengisinya dengan tanggal terima; konfirmasi pengembalian normal maupun rusak (<code>konfirmasiPengembalianAdmin</code>) mereset ke <code>'0000-00-00'</code>. Batalkan peminjaman tidak mengubahnya (aset tetap di gudang). Menambah penyebutan di §18.3, §21.3, §21.6, §22, walkthrough §45.4, dan RISK-015. Tidak ada perubahan endpoint, payload, response, atau mobile.</td>
@@ -5304,7 +5364,7 @@ Authorization: Bearer &lt;access_token_andi&gt;
 </table></div>
     </article>
 
-    <footer>Dokumentasi Peminjaman Asset v1.7 · 5 November 2026 · Disusun dari source lokal API (Lumen) &amp; MOBILE (Flutter). Contoh ID dan nama pada payload adalah data sintetis.</footer>
+    <footer>Dokumentasi Peminjaman Asset v1.8 · 3 Desember 2026 · Disusun dari source lokal API (Lumen) &amp; MOBILE (Flutter). Contoh ID dan nama pada payload adalah data sintetis.</footer>
   </main>
 </div>
 <button class="to-top" id="to-top" type="button" aria-label="Kembali ke atas">↑</button>
