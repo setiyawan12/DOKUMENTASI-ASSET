@@ -1,6 +1,6 @@
 # Dokumentasi Teknis & Manual Book — Disposal Asset (PML04)
 
-> Dokumen ini disusun **dari source code lokal** (`API/` Lumen dan `MOBILE/` Flutter) per 11 November 2026, dibandingkan dengan dokumen bisnis **"4.4 Pemeliharaan - Disposal Aset (PML04)"** (v1.0, 2026-08-07).
+> Dokumen ini disusun **dari source code lokal** (`API/` Lumen dan `MOBILE/` Flutter) per 3 Desember 2026, dibandingkan dengan dokumen bisnis **"4.4 Pemeliharaan - Disposal Aset (PML04)"** (v1.0, 2026-08-07).
 > Cakupan implementasi: **aset gudang berstatus `rusak`**, ditangani **Admin/HR saja** tanpa approval. Satu transaksi = satu aset, dan **sekali input**: satu form lengkap, satu `POST`, langsung selesai. Bagian yang tidak ditemukan ditandai **⚠️ Belum ditemukan**, asumsi ditandai **⚠️ Asumsi**.
 > Contoh ID/nama pada payload adalah **data sintetis**.
 
@@ -17,8 +17,8 @@
 | Database | `API/diagram-asset.dbml` (tanda `[REVISI PML04]` / `[NEW PML04]`) + SQL manual `Claude outputs/sql-pml04-disposal.sql`. Alur sekali input **tidak mengubah skema**: kolom fase, enum `status` (`proses`), dan nilai `menunggu_disposal` tetap ada tetapi tidak lagi dipakai alur baru. ⚠️ SQL harus dijalankan manual (belum dijalankan saat dokumen ditulis) |
 | Mobile | Flutter (`professional_flutter_3_35`), `flutter_bloc`, `dio`, `image_picker` |
 | Web | ⚠️ Belum ditemukan: tidak ada source web di workspace |
-| Test otomatis | API `tests/Asset/AssetDisposalTest.php` (7 test) · Mobile `test/asset/asset_disposal_test.dart` (11 test) |
-| Versi dokumen | 1.3 — 11 November 2026 |
+| Test otomatis | API `tests/Asset/AssetDisposalTest.php` (26 test) · Mobile `test/asset/asset_disposal_test.dart` (12 test) |
+| Versi dokumen | 1.4 — 3 Desember 2026 |
 | Dokumen terkait | Perbaikan (PML02), Klaim Garansi (PML03), Pemeliharaan (PML01) |
 
 ## 2. Daftar Isi
@@ -27,7 +27,7 @@ Lihat panel navigasi di samping.
 
 ## 3. Quick Overview
 
-Aset gudang yang rusak dan tidak layak dipertahankan dihapus dari daftar aset aktif lewat **satu kali input**. Admin meninjau riwayat aset (usia, harga perolehan, jumlah perbaikan dan klaim garansi), lalu mengisi **satu form lengkap**: alasan, **metode** (lelang/jual, donasi, pemusnahan), nilai sisa, catatan, data pelaksanaan sesuai metode (pembeli dan harga, penerima donasi, atau cara pemusnahan), tanggal pelaksanaan, dan **bukti wajib**. Setelah dialog konfirmasi "tidak dapat dibatalkan", satu `POST /asset/disposal` langsung menyelesaikan disposal: transaksi berstatus `selesai`, aset `rusak` menjadi `disposed` dan tidak muncul lagi di daftar aktif, sementara datanya tetap tersimpan sebagai arsip audit.
+Aset gudang yang rusak dan tidak layak dipertahankan dihapus dari daftar aset aktif lewat **satu kali input**. Admin meninjau riwayat aset (usia, harga perolehan, jumlah perbaikan dan klaim garansi), lalu mengisi **satu form lengkap**: alasan, **metode** (lelang/jual, donasi, pemusnahan), catatan, data pelaksanaan sesuai metode (pembeli dan harga, penerima donasi, atau cara pemusnahan), tanggal pelaksanaan, dan **bukti wajib**. Setelah dialog konfirmasi "tidak dapat dibatalkan", satu `POST /asset/disposal` langsung menyelesaikan disposal: transaksi berstatus `selesai`, aset `rusak` menjadi `disposed` dan tidak muncul lagi di daftar aktif, sementara datanya tetap tersimpan sebagai arsip audit.
 
 | Aspek | Ringkasan |
 |---|---|
@@ -80,7 +80,7 @@ Seluruh endpoint hanya untuk admin asset (`Asset_m::isAdmin`). Non-admin menerim
 | Sekali input | Keputusan, pelaksanaan, dan penyelesaian dicatat dalam satu `POST` |
 | DIHAPUS (DISPOSED) | Disposal selesai (`status = selesai`, aset `disposed`); satu-satunya status yang dibuat alur baru |
 | Data lama | Transaksi `status = proses` dan aset `menunggu_disposal` buatan alur tiga fase sebelum v1.3; tidak dibuat lagi (lihat RISK-006) |
-| Nilai sisa | Book value aset (opsional) |
+| Nilai sisa | Nilai buku aset pada tanggal pelaksanaan, dihitung otomatis oleh server (§21.4) |
 | Bukti | Satu foto/scan kwitansi, berita acara, atau foto pemusnahan |
 
 ## 9. Business Rules
@@ -89,7 +89,7 @@ Seluruh endpoint hanya untuk admin asset (`Asset_m::isAdmin`). Non-admin menerim
 Hanya `pemegang_asset = gudang` dan `status_asset = rusak`. Karena proses lain mengubah status (`dalam_perbaikan`, `dalam_proses_klaim`, menunggu serah terima), syarat "tidak ada proses aktif" terpenuhi otomatis. Tidak boleh masih dalam onboarding aktif. Pesan: *"Hanya asset rusak di gudang yang dapat di-disposal."*
 
 ### BR-002 — Sekali input
-Keputusan, pelaksanaan, dan penyelesaian adalah **satu langkah**: satu `POST /asset/disposal` membuat transaksi langsung `selesai` dan mengubah aset menjadi `disposed`. Tidak ada status perantara dan tidak ada endpoint pelaksanaan atau penyelesaian terpisah. `alasan_disposal` wajib (maks 255); `metode_disposal` ∈ tiga nilai; `nilai_sisa` opsional dan tidak negatif; `catatan` opsional (maks 1000).
+Keputusan, pelaksanaan, dan penyelesaian adalah **satu langkah**: satu `POST /asset/disposal` membuat transaksi langsung `selesai` dan mengubah aset menjadi `disposed`. Tidak ada status perantara dan tidak ada endpoint pelaksanaan atau penyelesaian terpisah. `alasan_disposal` wajib (maks 255); `metode_disposal` ∈ tiga nilai; `nilai_sisa` tidak diinput, dihitung server (§21.4); `catatan` opsional (maks 1000).
 
 ### BR-003 — Field wajib menurut metode
 
@@ -121,7 +121,7 @@ Endpoint gagal bila `sql-pml04-disposal.sql` belum dijalankan (lihat RISK-001).
 ## 10. Business Flow
 
 1. Admin membuka Disposal → **+** → memilih satu aset gudang rusak dan meninjau riwayatnya.
-2. Admin mengisi form lengkap: alasan, metode, nilai sisa, catatan, field pelaksanaan sesuai metode, tanggal pelaksanaan, dan foto bukti.
+2. Admin mengisi form lengkap: alasan, metode, catatan, field pelaksanaan sesuai metode, tanggal pelaksanaan, dan foto bukti.
 3. Admin menekan **Submit Disposal** dan mengonfirmasi dialog "tidak dapat dibatalkan".
 4. API memvalidasi, mengunggah bukti, lalu dalam satu transaksi membuat disposal `selesai`, mengubah aset menjadi `disposed`, dan menulis `asset_trx_log`.
 5. Notifikasi ringkasan dikirim ke admin; mobile kembali ke daftar dengan pesan sukses.
@@ -139,7 +139,7 @@ Validasi, cek kelayakan aset, unggah bukti, transaksi atomik, log, notifikasi, p
 ```mermaid
 flowchart TD
     A[Aset gudang rusak] --> B[Admin tinjau riwayat]
-    B --> C[Isi alasan, metode, nilai sisa, catatan]
+    B --> C[Isi alasan, metode, catatan]
     C --> D{Metode}
     D -- lelang_jual --> E[Pembeli dan harga jual]
     D -- donasi --> F[Penerima donasi]
@@ -222,7 +222,7 @@ Kolom bertanda fase tetap ada seperti sebelumnya, tetapi pada alur sekali input 
 | `id_asset_lokasi_m_asal` | varchar(50) FK null | Gudang asal |
 | `alasan_disposal` | varchar(255) | Wajib |
 | `metode_disposal` | enum | `lelang_jual`, `donasi`, `pemusnahan` |
-| `nilai_sisa` | decimal(18,2) null | Book value, opsional |
+| `nilai_sisa` | decimal(18,2) null | Nilai buku, dihitung server; null bila tidak dapat dihitung |
 | `catatan` | text null | Opsional |
 | `tgl_pelaksanaan` | date | Wajib, tidak setelah hari ini |
 | `pembeli`, `harga_jual` | varchar, decimal(18,2) | Metode lelang/jual |
@@ -265,7 +265,7 @@ Controller (`storeDisposal`) menjalankan urutan berikut:
 1. Validasi request (aturan per metode, §31.2), lalu cek akses admin.
 2. `AssetDisposal_m::assertDisposable`: admin valid dan aset layak (cek **tanpa lock**) agar bukti tidak diunggah untuk aset yang tidak layak.
 3. `buktiPath`: bukti diunggah ke object storage; file tidak valid → "File bukti tidak valid.".
-4. `AssetDisposal_m::store` dalam satu `DB::transaction` (3 percobaan): kunci perusahaan; validasi ulang alasan, metode, nilai sisa; `pelaksanaanFields` (tanggal, bukti, field per metode, field metode lain dikosongkan); kunci aset (`lockForUpdate`) dan cek ulang BR-001; nomor urut; insert transaksi **langsung `selesai`** (`tgl_selesai`, `user_selesai` terisi, snapshot aset dan gudang asal); aset → `disposed`; insert `asset_trx_log`.
+4. `AssetDisposal_m::store` dalam satu `DB::transaction` (3 percobaan): kunci perusahaan; validasi ulang alasan dan metode; `pelaksanaanFields` (tanggal, bukti, field per metode, field metode lain dikosongkan); kunci aset (`lockForUpdate`) dan cek ulang BR-001; hitung nilai sisa dari baris terkunci (`nilaiBuku`, §21.4); nomor urut; insert transaksi **langsung `selesai`** (`tgl_selesai`, `user_selesai` terisi, snapshot aset dan gudang asal); aset → `disposed`; insert `asset_trx_log`.
 5. Setelah commit: `releaseTrackedObjects()` lalu `AssetNotification::send('disposal.selesai')`. Bila gagal: `cleanupAssetObjects()` membersihkan bukti yang sempat terunggah, `InvalidArgumentException` menjadi 422 `BUSINESS_RULE_VIOLATION`, kegagalan lain 500 `SYSTEM_ERROR` (dicatat di log).
 
 ### 21.2 Query baca
@@ -273,6 +273,17 @@ Controller (`storeDisposal`) menjalankan urutan berikut:
 
 ### 21.3 Riwayat aset
 `riwayat()` menghitung usia (bulan) dari `tgl_perolehan`, `harga_perolehan`, serta jumlah baris di `asset_trx_perbaikan_item` dan `asset_trx_garansi_item` untuk aset tersebut (0 bila tabel belum ada). Biaya perbaikan tidak dicatat sistem.
+
+### 21.4 Perhitungan nilai sisa
+`AssetDisposal_m::nilaiBuku` memakai metode garis lurus saat submit:
+
+```
+nilai_sisa = max(residu, harga - (harga - residu) × bulan / (masa × 12))
+```
+
+`harga` = `harga_perolehan`, `residu` = `nilai_residu`, `masa` = `masa_penyusutan` (tahun), `bulan` = bulan penuh dari `tgl_perolehan` sampai `tgl_pelaksanaan` (0 bila tanggal perolehan lebih lambat). Hanya hasil akhir yang dibulatkan (2 desimal). Kolom `penyusutan_tahunan` tidak dipakai.
+
+Hasil **null** bila `harga_perolehan` ≤ 0, `masa_penyusutan` ≤ 0, `tgl_perolehan` kosong, `nilai_residu` < 0, atau `nilai_residu` > `harga_perolehan`. Nilai `nilai_sisa` yang masih dikirim aplikasi lama diabaikan. Data disposal sebelum v1.4 tidak dihitung ulang.
 
 ## 22. Dampak terhadap asset_data
 
@@ -311,11 +322,11 @@ Query `tab` (hanya `selesai`, atau kosong; nilai lain termasuk `proses` ditolak 
 Admin saja. Multipart atau JSON; `file_bukti` berupa file multipart atau string base64 (satu gambar). Contoh (metode donasi):
 ```json
 {"id_asset_data": "LP-1", "alasan_disposal": "Motherboard rusak total",
- "metode_disposal": "donasi", "nilai_sisa": 250000, "catatan": "Data sudah dihapus",
+ "metode_disposal": "donasi", "catatan": "Data sudah dihapus",
  "tgl_pelaksanaan": "2026-11-10", "penerima_donasi": "Yayasan Pendidikan",
  "file_bukti": "<base64 atau file multipart>"}
 ```
-Field wajib: `id_asset_data`, `alasan_disposal`, `metode_disposal`, `tgl_pelaksanaan` (`Y-m-d`, `before_or_equal:today`), `file_bukti`, ditambah satu field menurut metode (`pembeli` dan `harga_jual` / `penerima_donasi` / `metode_pemusnahan`). `nilai_sisa` dan `catatan` opsional. Hanya field milik metode terpilih yang disimpan. Bukti disimpan di object storage dengan key `<company>/asset/disposal/<id_karyawan>/<hex>.<ext>`; kolom `file_bukti` menyimpan key tersebut.
+Field wajib: `id_asset_data`, `alasan_disposal`, `metode_disposal`, `tgl_pelaksanaan` (`Y-m-d`, `before_or_equal:today`), `file_bukti`, ditambah satu field menurut metode (`pembeli` dan `harga_jual` / `penerima_donasi` / `metode_pemusnahan`). `catatan` opsional. `nilai_sisa` tidak dikirim; server menghitungnya (§21.4). Hanya field milik metode terpilih yang disimpan. Bukti disimpan di object storage dengan key `<company>/asset/disposal/<id_karyawan>/<hex>.<ext>`; kolom `file_bukti` menyimpan key tersebut.
 
 Respons 201 `CREATED`, pesan "Disposal berhasil diselesaikan.":
 ```json
@@ -344,7 +355,7 @@ Grup `asset` (dengan `riwayat` dan `status_asset`), `keputusan` (`alasan_disposa
 Satu daftar disposal selesai (tab filter tidak ditampilkan), `AssetDisposalRecordCard`, tombol **+**, dan filter rentang tanggal.
 
 ### 26.2 Buat — `HalamanBuatDisposal` (form terpadu)
-Satu form: pilih satu aset (radio; aset terpilih menampilkan kartu riwayat), alasan, metode (chip), nilai sisa, catatan, field menurut metode, tanggal pelaksanaan (picker, tidak boleh melewati hari ini), dan foto bukti dari kamera/galeri. Tombol **Submit Disposal** memvalidasi seluruh form, lalu menampilkan dialog konfirmasi bahwa aset akan langsung berstatus DIHAPUS dan tindakan ini tidak dapat dibatalkan. Setelah konfirmasi, form dikirim lewat `AssetDisposalForm` (bukti sebagai base64). Daftar form memakai `cacheExtent` besar agar state dan validasi tidak hilang saat field di luar layar.
+Satu form: pilih satu aset (radio; aset terpilih menampilkan kartu riwayat), alasan, metode (chip), catatan, field menurut metode, tanggal pelaksanaan (picker, tidak boleh melewati hari ini), dan foto bukti dari kamera/galeri. Tombol **Submit Disposal** memvalidasi seluruh form, lalu menampilkan dialog konfirmasi bahwa aset akan langsung berstatus DIHAPUS dan tindakan ini tidak dapat dibatalkan. Setelah konfirmasi, form dikirim lewat `AssetDisposalForm` (bukti sebagai base64). Daftar form memakai `cacheExtent` besar agar state dan validasi tidak hilang saat field di luar layar.
 
 ### 26.3 Detail — `HalamanDetailAssetDisposal` (read-only)
 Hero status, stepper satu langkah (`AssetDisposalProsesStepper`, label "Selesai"), `AssetDisposalDetailCard` (aset + riwayat, data disposal, foto bukti, diinput oleh dan tanggal input). Tidak ada tombol aksi. Sheet pelaksanaan dan dialog selesaikan sudah dihapus.
@@ -372,7 +383,6 @@ Respons dipetakan ke `AssetDisposalRecord`, `Page`, `Options`. Daftar mengirim d
 | Aset terpilih | `id_asset_data` | `id_asset_data` |
 | Alasan | `alasan_disposal` | `alasan_disposal` |
 | Metode | `metode_disposal` | `metode_disposal` |
-| Nilai sisa | `nilai_sisa` | `nilai_sisa` |
 | Catatan | `catatan` | `catatan` |
 | Tanggal pelaksanaan | `tgl_pelaksanaan` | `tgl_pelaksanaan` |
 | Pembeli / Harga jual | `pembeli` / `harga_jual` | `pembeli` / `harga_jual` |
@@ -393,10 +403,10 @@ Respons dipetakan ke `AssetDisposalRecord`, `Page`, `Options`. Daftar mengirim d
 ## 31. Validation
 
 ### 31.1 Mobile
-Aset, alasan, dan metode wajib; nilai sisa dan harga jual angka valid (koma dinormalisasi menjadi titik); field menurut metode, tanggal, dan foto bukti wajib. Semua divalidasi sebelum dialog konfirmasi muncul.
+Aset, alasan, dan metode wajib; harga jual angka valid (koma dinormalisasi menjadi titik); field menurut metode, tanggal, dan foto bukti wajib. Semua divalidasi sebelum dialog konfirmasi muncul.
 
 ### 31.2 Backend
-Aturan Laravel pada `storeDisposal`: `id_asset_data` wajib ≤50, `alasan_disposal` wajib ≤255, `metode_disposal` ∈ tiga nilai, `nilai_sisa` numerik ≥ 0, `catatan` ≤1000, `tgl_pelaksanaan` wajib `Y-m-d` dan `before_or_equal:today`, `file_bukti` wajib, `pembeli`/`harga_jual` wajib untuk `lelang_jual`, `penerima_donasi` wajib untuk `donasi`, `metode_pemusnahan` wajib untuk `pemusnahan` (`harga_jual` numerik ≥ 0). Aturan bisnis di model (§9) diperiksa ulang di dalam transaksi.
+Aturan Laravel pada `storeDisposal`: `id_asset_data` wajib ≤50, `alasan_disposal` wajib ≤255, `metode_disposal` ∈ tiga nilai, `catatan` ≤1000, `tgl_pelaksanaan` wajib `Y-m-d` dan `before_or_equal:today`, `file_bukti` wajib, `pembeli`/`harga_jual` wajib untuk `lelang_jual`, `penerima_donasi` wajib untuk `donasi`, `metode_pemusnahan` wajib untuk `pemusnahan` (`harga_jual` numerik ≥ 0). Aturan bisnis di model (§9) diperiksa ulang di dalam transaksi.
 
 ### 31.3 Database
 Enum `metode_disposal`, `status`; FK aset dan gudang.
@@ -435,7 +445,7 @@ JWT; semua endpoint admin-only; filter `id_company`; transaksi + `lockForUpdate`
 ### Membuat disposal (sekali input)
 1. Beranda Asset → **Disposal** → tombol **+**.
 2. Pilih aset; tinjau usia, harga perolehan, jumlah perbaikan dan klaim.
-3. Isi alasan, pilih metode, (opsional) nilai sisa dan catatan.
+3. Isi alasan, pilih metode, (opsional) catatan. Nilai sisa dihitung otomatis dan tampil di detail.
 4. Isi field sesuai metode (pembeli dan harga jual, penerima donasi, atau cara pemusnahan), pilih tanggal pelaksanaan, dan lampirkan foto bukti.
 5. Tekan **Submit Disposal**, baca konfirmasi, lalu konfirmasi. Aset langsung berstatus DIHAPUS dan hilang dari daftar aktif; tindakan ini tidak dapat dibatalkan.
 6. Hasil dapat dilihat di daftar disposal dan detailnya (read-only).
@@ -454,7 +464,7 @@ JWT; semua endpoint admin-only; filter `id_company`; transaksi + `lockForUpdate`
 | No | Skenario | Hasil |
 |---|---|---|
 | T-01 | Aset karyawan / tersedia / tidak ada | Ditolak |
-| T-02 | Alasan kosong, metode salah, nilai sisa negatif | Ditolak |
+| T-02 | Alasan kosong, metode salah | Ditolak |
 | T-03 | Aset dalam onboarding aktif | Ditolak |
 | T-04 | Submit valid | `PML04-…`, status `selesai`, aset `disposed`, `asset_trx_log`, `tgl_selesai`/`user_selesai` terisi; aset hilang dari opsi; tidak bisa di-disposal ulang |
 | T-05 | Tanpa pembeli/harga/penerima/cara/bukti/tanggal; tanggal besok | Ditolak sesuai metode |
@@ -464,8 +474,9 @@ JWT; semua endpoint admin-only; filter `id_company`; transaksi + `lockForUpdate`
 | T-09 | Endpoint `pelaksanaan`/`selesai` dan method lama | 404/405; method lama tidak ada |
 | T-10 | Alur penuh via route | Non-admin 403; payload kosong 422; validasi per metode; aset non-gudang ditolak sebelum bukti terunggah; sukses 201 dengan notifikasi (rute, nama aset, metode); `tab=proses` 422; kirim ulang 422 |
 | T-11 | Pesan validasi 422 menurut `locale` (id/en) | Sesuai bahasa |
+| T-12 | Perhitungan nilai sisa: usia di tengah dan lewat masa pakai, data tidak lengkap, `nilai_sisa` kiriman klien | Sesuai rumus §21.4; null bila tidak dapat dihitung; kiriman klien diabaikan |
 
-Cakupan otomatis: API 7 test di `AssetDisposalTest.php` (T-01 sampai T-10) ditambah satu test lokalisasi disposal di `AssetGaransiDisposalLocaleTest.php` (T-11, tidak termasuk hitungan 7); mobile 11 test (teks id/en dan kunci teks, parsing detail, baris daftar dan opsi, ringkasan tanpa field disposal, payload per metode, helper format, bloc, detail read-only 320 dan 400 px, form buat dengan validasi, konfirmasi, dan submit).
+Cakupan otomatis: API 26 test di `AssetDisposalTest.php` (T-01 sampai T-10 dan T-12) ditambah satu test lokalisasi disposal di `AssetGaransiDisposalLocaleTest.php` (T-11, tidak termasuk hitungan 26); mobile 12 test (teks id/en dan kunci teks, parsing detail, baris daftar dan opsi, ringkasan tanpa field disposal, payload per metode, helper format, bloc, detail read-only 320 dan 400 px, form buat dengan validasi, konfirmasi, dan submit).
 
 ## 39. Temuan Ketidaksesuaian
 
@@ -512,6 +523,9 @@ Transaksi berstatus `proses` dan aset `menunggu_disposal` buatan alur tiga fase 
 
 ### RISK-008 — Cek kelayakan tanpa lock sebelum unggah (RENDAH)
 `assertDisposable` berjalan tanpa lock sebelum bukti diunggah, sedangkan lock baru diambil di `store`. Pada race dua submit untuk aset yang sama, bukti sempat terunggah lalu dibersihkan saat salah satu ditolak; tidak ada data yatim, hanya unggahan sia-sia.
+
+### RISK-009 — Nilai sisa bergantung pada data aset (SEDANG)
+Tidak ada input manual. Aset dengan harga atau masa penyusutan 0 menghasilkan nilai sisa null, dan `tgl_perolehan` yang terisi default tanggal input menghasilkan nilai mendekati harga penuh. Bulan dihitung dari selisih tanggal: 31 Januari ke 29 Februari 2024 = 0 bulan; konvensi akhir bulan belum dikonfirmasi bagian keuangan.
 
 ## 42. Dependency
 
@@ -564,7 +578,7 @@ Bagian ini mengikuti **satu disposal dari form sampai asset dihapus dari daftar 
 
 Company `CMP001`. Disposal disubmit 11 November 2026, periode ID `202611`. Belum ada transaksi disposal, log, atau notifikasi pada periode ini.
 
-**`asset_data`** A70: `CMP00120260100070` (LPT-0070), Laptop Lama, kategori Laptop, `pemegang_asset = gudang`, `status_asset = rusak`, `kondisi_awal = rusak`, `ket_rusak = Mati total`, `id_asset_lokasi_m = CMP001202601001` (Gudang Pusat), `tgl_perolehan = 2019-10-01`, `harga_perolehan = 15000000`. Asset ini pernah 2 kali masuk Perbaikan dan 1 kali Klaim Garansi.
+**`asset_data`** A70: `CMP00120260100070` (LPT-0070), Laptop Lama, kategori Laptop, `pemegang_asset = gudang`, `status_asset = rusak`, `kondisi_awal = rusak`, `ket_rusak = Mati total`, `id_asset_lokasi_m = CMP001202601001` (Gudang Pusat), `tgl_perolehan = 2019-10-01`, `harga_perolehan = 15000000`, `nilai_residu = 1500000`, `masa_penyusutan = 10`. Asset ini pernah 2 kali masuk Perbaikan dan 1 kali Klaim Garansi.
 
 **Admin:** KRY0099 (ADM-001, Siti Admin) sebagai pelaksana, KRY0100 (ADM-002, Rudi Admin).
 
@@ -598,7 +612,7 @@ Authorization: Bearer <access_token_admin>
 
 #### Langkah 1 — Admin mengisi form lengkap dan men-submit
 
-**Mobile:** admin memilih laptop, meninjau riwayat, mengisi alasan, memilih metode **Lelang / Jual**, mengisi nilai sisa, catatan, pembeli, harga jual, memilih tanggal pelaksanaan, dan memotret kwitansi → **Submit Disposal** → dialog konfirmasi "Submit disposal?" (aset langsung DIHAPUS, tidak dapat dibatalkan) → **Submit** → `AssetDisposalApi.store(AssetDisposalForm)`.
+**Mobile:** admin memilih laptop, meninjau riwayat, mengisi alasan, memilih metode **Lelang / Jual**, mengisi catatan, pembeli, harga jual, memilih tanggal pelaksanaan, dan memotret kwitansi → **Submit Disposal** → dialog konfirmasi "Submit disposal?" (aset langsung DIHAPUS, tidak dapat dibatalkan) → **Submit** → `AssetDisposalApi.store(AssetDisposalForm)`.
 
 **Dikirim** (JSON dengan bukti base64; multipart juga diterima)
 ```http
@@ -606,7 +620,7 @@ POST /asset/disposal
 ```
 ```json
 { "id_asset_data": "CMP00120260100070", "alasan_disposal": "Motherboard rusak total",
-  "metode_disposal": "lelang_jual", "nilai_sisa": "250000", "catatan": "Data sudah dihapus",
+  "metode_disposal": "lelang_jual", "catatan": "Data sudah dihapus",
   "tgl_pelaksanaan": "2026-11-10", "pembeli": "PT Pembeli Sejahtera", "harga_jual": "1500000",
   "file_bukti": "<base64 gambar kwitansi>" }
 ```
@@ -616,7 +630,7 @@ POST /asset/disposal
 1. Validasi request: field wajib, `tgl_pelaksanaan` `Y-m-d` dan tidak setelah hari ini, field wajib sesuai metode (`pembeli` dan `harga_jual` untuk `lelang_jual`). Kegagalan → 422 "Data disposal belum lengkap." dengan `errors` per field; belum ada yang disimpan.
 2. Cek akses admin, lalu `assertDisposable` (tanpa lock): aset harus ada, `gudang`, `rusak`, dan tidak dalam onboarding aktif. Aset tidak layak ditolak **sebelum** bukti diunggah.
 3. `buktiPath` mengunggah bukti dengan key `CMP001/asset/disposal/KRY0099/<hex>.<ext>`. File tidak valid → "File bukti tidak valid.".
-4. `store` dalam satu `DB::transaction`: `lockCompany`; cek admin; validasi ulang alasan, metode, nilai sisa; `pelaksanaanFields` (tanggal tidak setelah hari ini, bukti, `pembeli` dan `harga_jual`; field metode lain dikosongkan); asset dikunci `FOR UPDATE` dan dicek ulang BR-001.
+4. `store` dalam satu `DB::transaction`: `lockCompany`; cek admin; validasi ulang alasan dan metode; `pelaksanaanFields` (tanggal tidak setelah hari ini, bukti, `pembeli` dan `harga_jual`; field metode lain dikosongkan); asset dikunci `FOR UPDATE` dan dicek ulang BR-001; nilai sisa dihitung: 85 bulan, `15000000 - 13500000 × 85 / 120` = **5437500**.
 5. Generate ID: `CMP001202611001`, `no_trx = PML04-202611001`.
 6. INSERT transaksi **langsung `status = selesai`** (snapshot asset dan gudang asal, `tgl_selesai` dan `user_selesai` terisi), UPDATE `asset_data` → **`disposed`**, INSERT `asset_trx_log` (`jenis_log = disposal_gudang`, posisi gudang → gudang, kondisi tidak berubah).
 7. Setelah commit: `releaseTrackedObjects()` dan notifikasi `disposal.selesai` ke **seluruh admin**.
@@ -632,7 +646,7 @@ POST /asset/disposal
 | id_asset_lokasi_m_asal | CMP001202601001 |
 | alasan_disposal | Motherboard rusak total |
 | metode_disposal | **lelang_jual** |
-| nilai_sisa | 250000.00 |
+| nilai_sisa | 5437500.00 |
 | catatan | Data sudah dihapus |
 | tgl_pelaksanaan | 2026-11-10 |
 | pembeli / harga_jual | PT Pembeli Sejahtera / 1500000.00 |
@@ -676,7 +690,7 @@ Mobile menutup form, memuat ulang daftar, dan menampilkan snackbar sukses. Asset
 
 **Dikirim:** `GET /asset/disposal/CMP001202611001`.
 
-**Diterima mobile** (ringkas): `asset` (nama, kategori, `status_asset = disposed`, lokasi gudang, `riwayat`), `keputusan` (alasan, `metode_label = "Lelang / Jual"`, `nilai_sisa = 250000`, `tgl_keputusan`, `user_keputusan`), `pelaksanaan` (`tgl_pelaksanaan = 2026-11-10`, `pembeli`, `harga_jual = 1500000`, `file_bukti_url` presigned), dan `penyelesaian` (`tgl_selesai`, `user_selesai`). Halaman detail read-only: tidak ada tombol aksi.
+**Diterima mobile** (ringkas): `asset` (nama, kategori, `status_asset = disposed`, lokasi gudang, `riwayat`), `keputusan` (alasan, `metode_label = "Lelang / Jual"`, `nilai_sisa = 5437500`, `tgl_keputusan`, `user_keputusan`), `pelaksanaan` (`tgl_pelaksanaan = 2026-11-10`, `pembeli`, `harga_jual = 1500000`, `file_bukti_url` presigned), dan `penyelesaian` (`tgl_selesai`, `user_selesai`). Halaman detail read-only: tidak ada tombol aksi.
 
 ---
 
@@ -703,7 +717,6 @@ Mobile menutup form, memuat ulang daftar, dan menampilkan snackbar sukses. Asset
 | Situasi | Langkah | HTTP | Pesan | Perubahan database |
 |---|---|:---:|---|---|
 | Asset belum dipilih, alasan kosong, atau metode kosong/tidak dikenal | 1 | 422 | Data disposal belum lengkap. (errors: Asset wajib dipilih. / Alasan disposal wajib diisi. / Metode disposal wajib dipilih. / Metode disposal tidak valid.) | Tidak ada |
-| Nilai sisa negatif atau bukan angka | 1 | 422 | Nilai sisa tidak boleh negatif. / Nilai sisa harus berupa angka. | Tidak ada |
 | Tanggal pelaksanaan kosong atau format salah | 1 | 422 | Tanggal pelaksanaan wajib diisi. / Format tanggal pelaksanaan harus YYYY-MM-DD. | Tidak ada |
 | Tanggal pelaksanaan setelah hari ini | 1 | 422 | Tanggal pelaksanaan tidak boleh setelah hari ini. | Tidak ada |
 | Bukti tidak dikirim | 1 | 422 | Bukti pelaksanaan wajib diunggah. | Tidak ada |
@@ -764,3 +777,4 @@ Tabel `asset_trx_disposal` dibuat ulang (tabel lama `asset_trx_disposal` dan `_i
 | 1.1 | 12 Okt 2026 | Sinkronisasi dengan kode: bukti kini disimpan di object storage MinIO (RISK-004 diturunkan ke RENDAH); path UI/model mobile mengikuti struktur folder baru; berkas `AssetDisposalProsesWidgets` dan `AssetFotoPreview` dicatat. Perbaikan 422 vs 500 pada controller Asset (import `InvalidArgumentException`/`Throwable`) tidak mengubah kontrak API |
 | 1.2 | 22 Okt 2026 | Menambah §45.4 *Walkthrough Lengkap dengan Contoh Data* (keputusan dengan riwayat asset, pelaksanaan lelang/jual dengan bukti, pembaruan pelaksanaan, penyelesaian dan notifikasi; variasi donasi, pemusnahan, disposal sebagai tindak lanjut modul lain; kasus gagal). Sinkronisasi kode: tabel log ternyata `asset_trx_log` (`id_asset_trx_log`), bukan `asset_log`. |
 | 1.3 | 11 Nov 2026 | Alur diubah menjadi **sekali input**: satu form lengkap dan satu `POST /asset/disposal` langsung menyelesaikan disposal (transaksi `selesai`, aset `rusak` → `disposed` tanpa `menunggu_disposal`). Dihapus: `POST disposal/{id}/pelaksanaan`, `POST disposal/{id}/selesai`, tab `proses` (`tab=proses` kini 422), blok `aksi` dan `pelaksanaan.tercatat` di detail, `pelaksanaan_tercatat` di daftar, ringkasan dashboard `disposal_perlu_proses`/`disposal_pending`, BR status perantara dan pelaksanaan dapat diperbarui. Endpoint 6 → 4 (detail kini API-004); test mobile 13 → 11. Mobile: form terpadu `AssetDisposalForm` dengan dialog konfirmasi, detail read-only, stepper satu langkah, sheet pelaksanaan dihapus. Skema tidak berubah. Risiko baru: RISK-006 (data lama tanpa jalur selesai), RISK-007 (zona waktu), RISK-008 (cek tanpa lock). |
+| 1.4 | 3 Des 2026 | Nilai sisa **dihitung otomatis** oleh server (garis lurus, §21.4) dan isiannya dihapus dari form mobile. `nilai_sisa` tidak lagi divalidasi; kiriman aplikasi lama diabaikan. Tanpa perubahan skema. API dirilis lebih dulu atau bersamaan dengan mobile. RISK-009 baru; test API 26, mobile 12. |
