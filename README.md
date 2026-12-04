@@ -4,6 +4,7 @@ Dokumentasi teknis dan manual book fitur Asset (API Lumen + MOBILE Flutter). Buk
 
 | Dokumen | HTML | Markdown |
 |---|---|---|
+| Roadmap Modul Asset | [HTML](dokumentasi-asset-roadmap.html) | [Markdown](dokumentasi-asset-roadmap.md) |
 | Dokumentasi Teknis & Manual Book — Disposal Asset (PML04) | [HTML](dokumentasi-asset-disposal.html) | [Markdown](dokumentasi-asset-disposal.md) |
 | Dokumentasi Teknis & Manual Book — Klaim Garansi Asset (PML03) | [HTML](dokumentasi-asset-garansi.html) | [Markdown](dokumentasi-asset-garansi.md) |
 | Dokumentasi Teknis & Manual Book — Laporan Kerusakan Asset Karyawan | [HTML](dokumentasi-asset-kerusakan-karyawan.html) | [Markdown](dokumentasi-asset-kerusakan-karyawan.md) |

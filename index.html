@@ -115,10 +115,10 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
     <div>
       <p class="eyebrow">Asset Management · Dokumentasi Teknis &amp; Manual Book</p>
       <h1>Dokumentasi Asset Karyawan</h1>
-      <p class="lede">Dua puluh satu fitur dan satu dokumen infrastruktur penyimpanan foto yang mengatur perjalanan asset — di tangan karyawan (diterima, dipakai, dikembalikan), di ruangan (dialokasikan, diupgrade, dilaporkan rusak, direlokasi, diretur, dan ditarik lewat PIC), dan di gudang (dirawat, diperbaiki, diklaim, dihapus). Setiap dokumen disusun dari source code <code>API</code> (Lumen) dan <code>MOBILE</code> (Flutter) dengan 48 bagian yang sama.</p>
+      <p class="lede">Satu roadmap peta kode, dua puluh satu fitur, dan satu dokumen infrastruktur penyimpanan foto yang mengatur perjalanan asset — di tangan karyawan (diterima, dipakai, dikembalikan), di ruangan (dialokasikan, diupgrade, dilaporkan rusak, direlokasi, diretur, dan ditarik lewat PIC), dan di gudang (dirawat, diperbaiki, diklaim, dihapus). Setiap dokumen disusun dari source code <code>API</code> (Lumen) dan <code>MOBILE</code> (Flutter) dengan 48 bagian yang sama.</p>
     </div>
     <div class="stats" aria-label="Ringkasan">
-      <div><b>22</b>dokumen</div>
+      <div><b>23</b>dokumen</div>
       <div><b>262</b>endpoint</div>
       <div><b>48</b>bagian/dok</div>
     </div>
@@ -133,6 +133,24 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
     </div>
   </div>
   <p class="status" id="mode-status" aria-live="polite"><span class="dot"></span><span id="mode-text">GitHub — dokumen dibuka dari situs ini.</span></p>
+
+  <section class="stage" aria-labelledby="st-peta">
+    <div class="stage-head">
+      <span class="stage-arrow">peta · semua modul</span>
+      <h2 id="st-peta">Mulai dari sini</h2>
+      <p>Gambaran seluruh modul Asset dan file yang dilewati tiap alur.</p>
+    </div>
+    <div class="cards">
+      <a class="card" href="dokumentasi-asset-roadmap.html" data-local="dokumentasi-asset-roadmap.html" data-online="https://claude.ai/artifact/SF4A7mi7xmZG4vUsUvGPXb" data-search="roadmap peta modul alur file controller model bloc service route tabel endpoint arsitektur">
+        <div class="tagline"><span class="code">MAP</span><span class="ver">v1.0</span></div>
+        <h3>Roadmap Modul Asset</h3>
+        <p>Peta kode seluruh modul: alur proses, urutan file dari halaman Flutter sampai tabel database, route halaman, dan daftar endpoint.</p>
+        <div class="flow">halaman → BLoC → service → route → controller → model → tabel</div>
+        <div class="meta"><span>27 modul</span><span>257 endpoint</span></div>
+        <span class="open">Buka dokumen →</span>
+      </a>
+    </div>
+  </section>
 
   <section class="stage" aria-labelledby="st-masuk">
     <div class="stage-head">
@@ -446,7 +464,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
 
   <section class="panel" aria-labelledby="structure-title">
     <h2 id="structure-title">Isi setiap dokumen</h2>
-    <p>Semua dokumen memakai 48 bagian yang sama, dikelompokkan di navigasi samping.</p>
+    <p>Semua dokumen fitur memakai 48 bagian yang sama, dikelompokkan di navigasi samping (Roadmap disusun per modul).</p>
     <ul class="groups">
       <li><b>§1–15</b>Gambaran, aturan bisnis, flow, status</li>
       <li><b>§16–19</b>Database, relasi, data dictionary, index</li>
@@ -466,6 +484,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
       <p>Setiap dokumen tersedia sebagai HTML (tampilan lengkap, diagram Mermaid memerlukan internet) dan Markdown (teks mentah).</p>
     </div>
     <table class="dl-table"><thead><tr><th>Dokumen</th><th>HTML</th><th>Markdown</th></tr></thead><tbody>
+      <tr><td>Roadmap Modul Asset</td><td><a href="dokumentasi-asset-roadmap.html" download>HTML</a></td><td><a href="dokumentasi-asset-roadmap.md" download>Markdown</a></td></tr>
       <tr><td>Dokumentasi Teknis & Manual Book — Disposal Asset (PML04)</td><td><a href="dokumentasi-asset-disposal.html" download>HTML</a></td><td><a href="dokumentasi-asset-disposal.md" download>Markdown</a></td></tr>
       <tr><td>Dokumentasi Teknis & Manual Book — Klaim Garansi Asset (PML03)</td><td><a href="dokumentasi-asset-garansi.html" download>HTML</a></td><td><a href="dokumentasi-asset-garansi.md" download>Markdown</a></td></tr>
       <tr><td>Dokumentasi Teknis & Manual Book — Laporan Kerusakan Asset Karyawan</td><td><a href="dokumentasi-asset-kerusakan-karyawan.html" download>HTML</a></td><td><a href="dokumentasi-asset-kerusakan-karyawan.md" download>Markdown</a></td></tr>
@@ -491,7 +510,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
     </tbody></table>
   </section>
 
-  <footer>Dokumentasi Asset Karyawan · diperbarui 4 November 2026 · disusun dari source lokal API (Lumen) &amp; MOBILE (Flutter).</footer>
+  <footer>Dokumentasi Asset Karyawan · diperbarui 4 Desember 2026 · disusun dari source lokal API (Lumen) &amp; MOBILE (Flutter).</footer>
 </div>
 
 <script>
