@@ -17,8 +17,8 @@
 | Database | Struktur mengacu `API/diagram-asset.dbml` + migrations. ⚠️ Asumsi: MySQL/MariaDB |
 | Mobile | Flutter (package `professional_flutter_3_35`), `flutter_bloc`, `dio` |
 | Web | ⚠️ Belum ditemukan: tidak ada source web di workspace |
-| Versi Dokumen | 1.7 |
-| Tanggal Dokumentasi | 2026-11-11 |
+| Versi Dokumen | 1.8 |
+| Tanggal Dokumentasi | 2026-12-04 |
 | Dokumen terkait | `dokumentasi-asset-onboarding-karyawan.md` (fitur serupa, banyak helper bersama); `sql-pengajuan-karyawan-jenis-asset-bebas.sql` (SQL manual v1.4, wajib dijalankan sebelum deploy API) |
 
 ---
@@ -196,6 +196,9 @@ Asset baru diserahkan (`terpakai`, pemegang karyawan, `asset_trx_log`) **hanya j
 
 ### BR-017 — Penomoran
 ID header & item: `id_company + YYYYMM + 3 digit` (maks 999/bulan/company, dipakai bersama Penambahan & Pengajuan). `no_trx = KRY-03-YYYYMMNNN`.
+
+### BR-018 — Alasan alokasi wajib pada Penambahan (v1.8)
+`alasan_alokasi` (maks 255, di-trim) wajib saat dikirim. Kolom dibuat lewat SQL manual `Claude outputs/sql-alk-alasan-alokasi.sql` (dikonfirmasi sudah dijalankan 4 Des 2026; jalankan juga di server tujuan sebelum deploy API). Aplikasi versi lama yang tidak mengirim field ini ditolak 422, jadi API dan mobile dirilis bersamaan. Pada Simpan Draft boleh kosong (disimpan `''`). Tidak berlaku pada Pengajuan karyawan, alokasi dari pengajuan, ganti asset rusak, dan unit pengganti pemeliharaan (tersimpan kosong).
 
 ---
 
@@ -512,6 +515,7 @@ Relasi logis (tanpa `ref` DBML): `id_karyawan` → `data_karyawan`, `id_asset_ka
 | tgl_pengajuan | date | No | CURRENT_TIMESTAMP | – | Tanggal dibuat |
 | tgl_serah_terima | date | No | 0000-00-00 | – | Jadwal serah terima |
 | jam_serah_terima | time | No | 00:00:00 | – | Jam serah terima (disimpan H:i:s) |
+| alasan_alokasi | varchar(255) | No | '' | – | "Alasan Alokasi" pada form admin (v1.8) |
 | keterangan_serah_terima | varchar(255) | – | '' | – | "Catatan Tambahan" pada form admin |
 | status_approval | enum(draft, proses, ditolak, dikonfirmasi) | No | proses | IDX | Status |
 | user_approval | varchar(255) | No | '' | – | Admin penyetuju/penolak, lalu **ditimpa** karyawan saat konfirmasi |
@@ -723,6 +727,7 @@ Tab: `pending` = draft atau proses belum dikonfirmasi karyawan; `dikonfirmasi` =
         "tgl_serah_terima": "2026-09-29",
         "jam_serah_terima": "09:00:00",
         "keterangan_serah_terima": "Ambil di ruang IT",
+        "alasan_alokasi": "Laptop untuk karyawan baru",
         "status_approval": "proses",
         "status_label": "Menunggu Diterima",
         "tab": "pending",
@@ -749,6 +754,7 @@ POST /asset/penambahan-karyawan
   "tgl_serah_terima": "2026-09-29",
   "jam_serah_terima": "09:00",
   "keterangan_serah_terima": "Ambil di ruang IT",
+  "alasan_alokasi": "Laptop untuk karyawan baru",
   "keterangan": "",
   "urgensi": "",
   "is_draft": false
@@ -761,6 +767,7 @@ POST /asset/penambahan-karyawan
 | asset_ids.* | required\|string\|max:50\|distinct | Asset yang sama tidak boleh dipilih lebih dari sekali. |
 | tgl_serah_terima | required (kirim) / nullable (draft), date_format Y-m-d | Tanggal serah terima wajib diisi. / Format tanggal serah terima harus YYYY-MM-DD. |
 | jam_serah_terima | required (kirim) / nullable (draft), date_format H:i | Jam serah terima wajib diisi. / Format jam serah terima harus HH:MM. |
+| alasan_alokasi | required (kirim) / nullable (draft), string, max:255 | Alasan alokasi wajib diisi. / Alasan alokasi maksimal 255 karakter. |
 | keterangan_serah_terima | nullable\|string\|max:255 | – |
 | keterangan | nullable\|string | – |
 | urgensi | nullable\|string\|max:50 | – (legacy: mobile masih mengirim `''`; tidak ditampilkan) |
@@ -799,6 +806,7 @@ GET /asset/penambahan-karyawan/{id}
     "tgl_serah_terima": "2026-09-29",
     "jam_serah_terima": "09:00:00",
     "keterangan_serah_terima": "Ambil di ruang IT",
+    "alasan_alokasi": "Laptop untuk karyawan baru",
     "status_approval": "proses",
     "tgl_approval": "",
     "status_label": "Menunggu Diterima",
@@ -986,6 +994,9 @@ INSERT notif_data (semua admin)
 Ada rusak: "Laporan kerusakan penambahan asset berhasil dikirim.", `status_approval: proses`, label "Isu Rusak", tab `dikonfirmasi`.
 422: "Penambahan asset tidak ditemukan.", "Penambahan asset sudah tidak menunggu konfirmasi.", "Pengajuan asset belum disubmit oleh admin.", "Karyawan tidak ditemukan atau tidak aktif.", "Tidak ada asset penambahan yang perlu dicek.", "Seluruh asset penambahan wajib dicek.", "Alasan kerusakan wajib diisi.", "Satu atau beberapa asset penambahan tidak ditemukan." 500: "Terjadi kesalahan saat mengonfirmasi penambahan asset."
 
+#### Alasan alokasi (v1.8)
+Aturan `alasan_alokasi` sama untuk `PUT /asset/penambahan-karyawan/{id}`; setiap PUT draft harus mengirim ulang nilainya. Response daftar dan detail (admin dan karyawan penerima) memuat `alasan_alokasi` (`''` untuk data lama).
+
 ---
 
 ### API-016 — Ubah / Kirim Draft Penambahan
@@ -1055,6 +1066,7 @@ Tab Pending / Dikonfirmasi / Selesai; kartu: no transaksi, "Tanggal Penambahan",
 |---|---|:---:|---|
 | Pilih Karyawan * | Field read-only → bottom sheet | Ya (draft & kirim) | `options.karyawan` |
 | Penambahan Asset → "Tambah Asset" | Bottom sheet pohon kategori → asset | Ya, min 1 | `options.kategori_asset`, `options.assets` |
+| Alasan Alokasi * | Textarea (maks 255), setelah pilihan asset | Ya saat kirim | → `alasan_alokasi`; tampil di detail bila terisi |
 | Jadwal Serah Terima | Date picker (mulai hari ini) | Ya saat kirim | Input |
 | Jam Serah Terima | Time picker (default 08:00) | Ya saat kirim | Input |
 | Catatan Tambahan | Text field | Tidak | → `keterangan_serah_terima` |
@@ -1108,6 +1120,7 @@ Menu **Pengajuan**; banner **Penambahan Asset** untuk transaksi pertama yang men
 | Tambah Asset (penambahan/alokasi) | `_selectedAssets[].idAssetData` | `asset_ids[]` | array | Ya |
 | Jadwal Serah Terima | `tanggalPeminjamanApi(_handoverDate)` | `tgl_serah_terima` | Y-m-d | Ya saat kirim |
 | Jam Serah Terima | `_timeValue(_handoverTime)` | `jam_serah_terima` | H:i | Ya saat kirim |
+| Alasan Alokasi (penambahan) | teks di-trim | `alasan_alokasi` | string | Ya saat kirim |
 | Catatan Tambahan (penambahan/alokasi) | `_notesController.text.trim()` | `keterangan_serah_terima` | string | Tidak |
 | (tidak ada field) | konstanta `''` | `keterangan`, `urgensi` (penambahan) | string | – |
 | Simpan Draft / Submit | `isDraft` | `is_draft` | bool | Ya |
@@ -1154,6 +1167,7 @@ Menu **Pengajuan**; banner **Penambahan Asset** untuk transaksi pertama yang men
 | Tambah Asset (kategori) | – | – | `$categoryIds` | header | id_asset_kategori_m, nama_kategori |
 | Jadwal Serah Terima | `tanggalSerahTerima` | `tgl_serah_terima` | `$tanggalSerahTerima` | header | tgl_serah_terima |
 | Jam Serah Terima | `jamSerahTerima` | `jam_serah_terima` | `Carbon H:i → H:i:s` | header | jam_serah_terima |
+| Alasan Alokasi | `alasanAlokasi` | `alasan_alokasi` | trim | header | alasan_alokasi |
 | Catatan Tambahan | `keteranganSerahTerima` | `keterangan_serah_terima` | trim | header | keterangan_serah_terima |
 | Jenis Asset | `jenisAsset` | `jenis_asset` | `$jenisAsset` (trim) | header | nama_kategori (`id_asset_kategori_m` = NULL) |
 | Alasan | `keterangan` | `keterangan` | trim | header | keterangan |
@@ -1193,6 +1207,7 @@ Menu **Pengajuan**; banner **Penambahan Asset** untuk transaksi pertama yang men
 |---|---|---|
 | Form Penambahan | Karyawan wajib (draft & kirim) | "Karyawan wajib dipilih" |
 | Form Penambahan / Setujui | Min 1 asset (draft & kirim) | "Tambahkan minimal satu asset." |
+| Form Penambahan | Alasan alokasi wajib saat kirim; draft boleh kosong; error server key `alasan_alokasi` | "Alasan alokasi wajib diisi." |
 | Form Penambahan / Setujui | Tanggal & jam wajib saat kirim; tanggal ≥ hari ini | "Tanggal serah terima wajib dipilih." / "Jam serah terima wajib dipilih." |
 | Form Setujui | Picker memakai seluruh kategori (tanpa filter jenis pengajuan) | – |
 | Form Pengajuan | Jenis asset (TextFormField, maks 150) wajib saat kirim; draft boleh kosong; error server key `jenis_asset` | "Jenis asset wajib diisi." |
@@ -1406,6 +1421,10 @@ Mekanisme sama dengan modul asset lain: INSERT `notif_data` + push FCM, dipanggi
 | TC-39 | PUT draft pengajuan tanpa key `jenis_asset` (draft lama) | `nama_kategori` tersimpan dipertahankan (`test_draft_update_without_jenis_asset_key_keeps_stored_jenis_asset`) |
 | TC-40 | Baris lama berisi `id_asset_kategori_m` + `urgensi` dibaca | Terbaca normal; response tanpa `urgensi` (`test_legacy_request_row_with_category_and_urgensi_stays_readable`) |
 | TC-41 | Buka layar Setujui saat DB mengirim `0000-00-00` / `00:00:00` | Field Jadwal dan Jam kosong sampai admin mengisi (bukan `30-11-0001` / `00:00`) |
+| TC-42 | Submit penambahan tanpa alasan atau hanya spasi | 422 "Alasan alokasi wajib diisi." |
+| TC-43 | Simpan Draft tanpa alasan | 201, tersimpan `''` |
+| TC-44 | Submit draft (PUT) tanpa alasan | 422, header tidak berubah |
+| TC-45 | Alasan 256 karakter | 422 "Alasan alokasi maksimal 255 karakter." |
 
 ---
 
@@ -1682,6 +1701,7 @@ POST /asset/penambahan-karyawan
   "tgl_serah_terima": "2026-10-29",
   "jam_serah_terima": "09:00",
   "keterangan_serah_terima": "Ambil di ruang IT",
+  "alasan_alokasi": "Laptop untuk karyawan baru",
   "keterangan": "",
   "urgensi": "",
   "is_draft": true
@@ -1754,6 +1774,7 @@ PUT /asset/penambahan-karyawan/CMP001202610001
   "tgl_serah_terima": "2026-10-29",
   "jam_serah_terima": "09:00",
   "keterangan_serah_terima": "Ambil di ruang IT",
+  "alasan_alokasi": "Laptop untuk karyawan baru",
   "keterangan": "",
   "urgensi": "",
   "is_draft": false
@@ -2238,6 +2259,7 @@ Semua pelanggaran aturan dilempar sebagai `InvalidArgumentException` di dalam `D
 
 | Version | Date | Changes |
 |---|---|---|
+| 1.8 | 2026-12-04 | Field wajib **Alasan Alokasi** (`alasan_alokasi`, varchar(255)) pada form Tambah Alokasi Aset: kolom baru, validasi API, field mobile, tampil di detail bila tidak kosong. SQL manual `Claude outputs/sql-alk-alasan-alokasi.sql`. |
 | 1.7 | 2026-11-11 | Prefix nomor transaksi diganti dari `KRY-03-1-` menjadi `KRY-03-` (`AssetRequestKaryawan_m`, kedua jalur); format baru `KRY-03-YYYYMMNNN`. Transaksi yang sudah tersimpan tetap memakai nomor lama (tidak ada migrasi data). Contoh di dokumen, README rute, dan DBML diselaraskan. Tidak ada perubahan endpoint, payload, response, atau mobile. |
 | 1.6 | 2026-11-05 | Kolom baru `asset_data.tgl_dialokasikan` (date, NULL): konfirmasi karyawan (semua normal, `AssetRequestKaryawan_m::konfirmasiKaryawan`) mengisinya dengan tanggal konfirmasi. Menambah penyebutan di §18.3, langkah §21, §22, walkthrough §45.4, dan RISK-014. Tidak ada perubahan endpoint, payload, response, atau mobile. |
 | 1.5 | 2026-10-22 | Menambah §45.4 *Walkthrough Lengkap dengan Contoh Data* untuk Penambahan (admin) dan Pengajuan (karyawan): aksi mobile, request, proses API, isi database per langkah, notifikasi, variasi rusak/tolak, kasus gagal. Sinkronisasi kode: tabel log ternyata `asset_trx_log` (`id_asset_trx_log`), bukan `asset_log`; konfirmasi semua normal juga mengosongkan `asset_data.id_asset_lokasi_m`; pesan API kini dua bahasa mengikuti header `locale`. |

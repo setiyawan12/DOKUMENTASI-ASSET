@@ -198,7 +198,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
         <dl>
           <dt>Kode</dt><dd>KRY-03</dd>
           <dt>Modul</dt><dd>Asset Management</dd>
-          <dt>Versi</dt><dd>1.7 · 11 Nov 2026</dd>
+          <dt>Versi</dt><dd>1.8 · 4 Des 2026</dd>
           <dt>Stack</dt><dd>Lumen 10 · Flutter</dd>
           <dt>API</dt><dd>17 endpoint</dd>
         </dl>
@@ -314,11 +314,11 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>Versi Dokumen</td>
-<td>1.7</td>
+<td>1.8</td>
 </tr>
 <tr>
 <td>Tanggal Dokumentasi</td>
-<td>2026-11-11</td>
+<td>2026-12-04</td>
 </tr>
 <tr>
 <td>Dokumen terkait</td>
@@ -626,6 +626,8 @@ Admin: pilih karyawan + asset + jadwal            Karyawan: ketik jenis asset (t
 <p>⚠️ Belum ditemukan: endpoint ganti/tarik/batal untuk transaksi request. Lihat RISK-001.</p>
 <h3>BR-017 — Penomoran</h3>
 <p>ID header &amp; item: <code>id_company + YYYYMM + 3 digit</code> (maks 999/bulan/company, dipakai bersama Penambahan &amp; Pengajuan). <code>no_trx = KRY-03-YYYYMMNNN</code>.</p>
+<h3>BR-018 — Alasan alokasi wajib pada Penambahan (v1.8)</h3>
+<p><code>alasan_alokasi</code> (maks 255, di-trim) wajib saat dikirim. Kolom dibuat lewat SQL manual <code>Claude outputs/sql-alk-alasan-alokasi.sql</code> (dikonfirmasi sudah dijalankan 4 Des 2026; jalankan juga di server tujuan sebelum deploy API). Aplikasi versi lama yang tidak mengirim field ini ditolak 422, jadi API dan mobile dirilis bersamaan. Pada Simpan Draft boleh kosong (disimpan <code>''</code>). Tidak berlaku pada Pengajuan karyawan, alokasi dari pengajuan, ganti asset rusak, dan unit pengganti pemeliharaan (tersimpan kosong).</p>
 <hr />
 <h2 id="s10"><span class="sec-no">10</span>Business Flow</h2>
 <h3>10.1 Penambahan (Admin → Karyawan)</h3>
@@ -1205,6 +1207,14 @@ Migrasi <code>2026_09_17_000008</code>: nilai lama 0=draft, 1=proses, 2=ditolak,
 <td>Jam serah terima (disimpan H:i:s)</td>
 </tr>
 <tr>
+<td>alasan_alokasi</td>
+<td>varchar(255)</td>
+<td>No</td>
+<td>''</td>
+<td>–</td>
+<td>"Alasan Alokasi" pada form admin (v1.8)</td>
+</tr>
+<tr>
 <td>keterangan_serah_terima</td>
 <td>varchar(255)</td>
 <td style="text-align: center;">–</td>
@@ -1767,6 +1777,7 @@ Endpoint hapus draft, batal, dan tindak lanjut rusak: ⚠️ Belum ditemukan. Ed
         &quot;tgl_serah_terima&quot;: &quot;2026-09-29&quot;,
         &quot;jam_serah_terima&quot;: &quot;09:00:00&quot;,
         &quot;keterangan_serah_terima&quot;: &quot;Ambil di ruang IT&quot;,
+        &quot;alasan_alokasi&quot;: &quot;Laptop untuk karyawan baru&quot;,
         &quot;status_approval&quot;: &quot;proses&quot;,
         &quot;status_label&quot;: &quot;Menunggu Diterima&quot;,
         &quot;tab&quot;: &quot;pending&quot;,
@@ -1790,6 +1801,7 @@ Endpoint hapus draft, batal, dan tindak lanjut rusak: ⚠️ Belum ditemukan. Ed
   &quot;tgl_serah_terima&quot;: &quot;2026-09-29&quot;,
   &quot;jam_serah_terima&quot;: &quot;09:00&quot;,
   &quot;keterangan_serah_terima&quot;: &quot;Ambil di ruang IT&quot;,
+  &quot;alasan_alokasi&quot;: &quot;Laptop untuk karyawan baru&quot;,
   &quot;keterangan&quot;: &quot;&quot;,
   &quot;urgensi&quot;: &quot;&quot;,
   &quot;is_draft&quot;: false
@@ -1828,6 +1840,11 @@ Endpoint hapus draft, batal, dan tindak lanjut rusak: ⚠️ Belum ditemukan. Ed
 <td>jam_serah_terima</td>
 <td>required (kirim) / nullable (draft), date_format H:i</td>
 <td>Jam serah terima wajib diisi. / Format jam serah terima harus HH:MM.</td>
+</tr>
+<tr>
+<td>alasan_alokasi</td>
+<td>required (kirim) / nullable (draft), string, max:255</td>
+<td>Alasan alokasi wajib diisi. / Alasan alokasi maksimal 255 karakter.</td>
 </tr>
 <tr>
 <td>keterangan_serah_terima</td>
@@ -1879,6 +1896,7 @@ INSERT notif_data                            -- hanya bila bukan draft
     &quot;tgl_serah_terima&quot;: &quot;2026-09-29&quot;,
     &quot;jam_serah_terima&quot;: &quot;09:00:00&quot;,
     &quot;keterangan_serah_terima&quot;: &quot;Ambil di ruang IT&quot;,
+    &quot;alasan_alokasi&quot;: &quot;Laptop untuk karyawan baru&quot;,
     &quot;status_approval&quot;: &quot;proses&quot;,
     &quot;tgl_approval&quot;: &quot;&quot;,
     &quot;status_label&quot;: &quot;Menunggu Diterima&quot;,
@@ -2100,6 +2118,8 @@ INSERT notif_data (semua admin)
 </code></pre></div>
 <p>Body dan validasi sama dengan API-012 (<code>jenis_asset</code>, <code>keterangan</code>, <code>is_draft</code>). Pada PUT draft (<code>is_draft=true</code>) tanpa key <code>jenis_asset</code>, <code>nama_kategori</code> yang tersimpan dipertahankan (draft lama tetap utuh); bila key dikirim, nilainya menggantikan <code>nama_kategori</code> dan <code>id_asset_kategori_m</code> di-NULL-kan, <code>urgensi</code> selalu NULL. Saat <code>is_draft=false</code>, <code>jenis_asset</code> dan <code>keterangan</code> wajib (422 "Jenis asset wajib diisi." / "Alasan pengajuan wajib diisi."; message induk "Data pengajuan asset belum lengkap."). Hanya untuk pengajuan milik pemanggil yang masih <code>draft</code>, belum disetujui (<code>tgl_approval</code> kosong), dan belum punya item; selain itu 422 "Pengajuan asset sudah tidak dapat diubah karena bukan draft." dan 404 "Pengajuan asset tidak ditemukan." bila bukan miliknya. Dengan <code>is_draft=false</code> status menjadi <code>proses</code>, <code>tgl_pengajuan</code> diisi hari ini, dan notifikasi <code>pengajuan.diajukan</code> dikirim.</p>
 <p>Response: code <code>UPDATED</code>, "Draft pengajuan asset berhasil disimpan." atau "Pengajuan asset berhasil dikirim ke admin.".</p>
+<h4>Alasan alokasi (v1.8)</h4>
+<p>Aturan <code>alasan_alokasi</code> sama untuk <code>PUT /asset/penambahan-karyawan/{id}</code>; setiap PUT draft harus mengirim ulang nilainya. Response daftar dan detail (admin dan karyawan penerima) memuat <code>alasan_alokasi</code> (<code>''</code> untuk data lama).</p>
 <h2 id="s25"><span class="sec-no">25</span>Mobile Architecture</h2>
 <div class="code"><span class="code-lang">Alur</span><pre><code class="language-text">Page → Bloc → Api Service → ApiClient (Dio + Bearer JWT) → Backend
 </code></pre></div>
@@ -2231,6 +2251,12 @@ INSERT notif_data (semua admin)
 <td><code>options.kategori_asset</code>, <code>options.assets</code></td>
 </tr>
 <tr>
+<td>Alasan Alokasi *</td>
+<td>Textarea (maks 255), setelah pilihan asset</td>
+<td>Ya saat kirim</td>
+<td>→ <code>alasan_alokasi</code>; tampil di detail bila terisi</td>
+</tr>
+<tr>
 <td>Jadwal Serah Terima</td>
 <td>Date picker (mulai hari ini)</td>
 <td style="text-align: center;">Ya saat kirim</td>
@@ -2352,6 +2378,13 @@ INSERT notif_data (semua admin)
 <td><code>jam_serah_terima</code></td>
 <td>H:i</td>
 <td style="text-align: center;">Ya saat kirim</td>
+</tr>
+<tr>
+<td>Alasan Alokasi (penambahan)</td>
+<td>teks di-trim</td>
+<td><code>alasan_alokasi</code></td>
+<td>string</td>
+<td>Ya saat kirim</td>
 </tr>
 <tr>
 <td>Catatan Tambahan (penambahan/alokasi)</td>
@@ -2579,6 +2612,14 @@ INSERT notif_data (semua admin)
 <td>jam_serah_terima</td>
 </tr>
 <tr>
+<td>Alasan Alokasi</td>
+<td><code>alasanAlokasi</code></td>
+<td><code>alasan_alokasi</code></td>
+<td>trim</td>
+<td>header</td>
+<td>alasan_alokasi</td>
+</tr>
+<tr>
 <td>Catatan Tambahan</td>
 <td><code>keteranganSerahTerima</code></td>
 <td><code>keterangan_serah_terima</code></td>
@@ -2793,6 +2834,11 @@ INSERT notif_data (semua admin)
 <td>Form Penambahan / Setujui</td>
 <td>Min 1 asset (draft &amp; kirim)</td>
 <td>"Tambahkan minimal satu asset."</td>
+</tr>
+<tr>
+<td>Form Penambahan</td>
+<td>Alasan alokasi wajib saat kirim; draft boleh kosong; error server key <code>alasan_alokasi</code></td>
+<td>"Alasan alokasi wajib diisi."</td>
 </tr>
 <tr>
 <td>Form Penambahan / Setujui</td>
@@ -3576,6 +3622,26 @@ INSERT notif_data (semua admin)
 <td>Buka layar Setujui saat DB mengirim <code>0000-00-00</code> / <code>00:00:00</code></td>
 <td>Field Jadwal dan Jam kosong sampai admin mengisi (bukan <code>30-11-0001</code> / <code>00:00</code>)</td>
 </tr>
+<tr>
+<td>TC-42</td>
+<td>Submit penambahan tanpa alasan atau hanya spasi</td>
+<td>422 "Alasan alokasi wajib diisi."</td>
+</tr>
+<tr>
+<td>TC-43</td>
+<td>Simpan Draft tanpa alasan</td>
+<td>201, tersimpan <code>''</code></td>
+</tr>
+<tr>
+<td>TC-44</td>
+<td>Submit draft (PUT) tanpa alasan</td>
+<td>422, header tidak berubah</td>
+</tr>
+<tr>
+<td>TC-45</td>
+<td>Alasan 256 karakter</td>
+<td>422 "Alasan alokasi maksimal 255 karakter."</td>
+</tr>
 </tbody>
 </table></div>
 <hr />
@@ -4106,6 +4172,7 @@ Authorization: Bearer &lt;access_token_admin&gt;
   &quot;tgl_serah_terima&quot;: &quot;2026-10-29&quot;,
   &quot;jam_serah_terima&quot;: &quot;09:00&quot;,
   &quot;keterangan_serah_terima&quot;: &quot;Ambil di ruang IT&quot;,
+  &quot;alasan_alokasi&quot;: &quot;Laptop untuk karyawan baru&quot;,
   &quot;keterangan&quot;: &quot;&quot;,
   &quot;urgensi&quot;: &quot;&quot;,
   &quot;is_draft&quot;: true
@@ -4234,6 +4301,7 @@ Authorization: Bearer &lt;access_token_admin&gt;
   &quot;tgl_serah_terima&quot;: &quot;2026-10-29&quot;,
   &quot;jam_serah_terima&quot;: &quot;09:00&quot;,
   &quot;keterangan_serah_terima&quot;: &quot;Ambil di ruang IT&quot;,
+  &quot;alasan_alokasi&quot;: &quot;Laptop untuk karyawan baru&quot;,
   &quot;keterangan&quot;: &quot;&quot;,
   &quot;urgensi&quot;: &quot;&quot;,
   &quot;is_draft&quot;: false
@@ -5188,6 +5256,11 @@ Authorization: Bearer &lt;access_token_dewi&gt;
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>1.8</td>
+<td>2026-12-04</td>
+<td>Field wajib <strong>Alasan Alokasi</strong> (<code>alasan_alokasi</code>, varchar(255)) pada form Tambah Alokasi Aset: kolom baru, validasi API, field mobile, tampil di detail bila tidak kosong. SQL manual <code>Claude outputs/sql-alk-alasan-alokasi.sql</code>.</td>
+</tr>
 <tr>
 <td>1.7</td>
 <td>2026-11-11</td>

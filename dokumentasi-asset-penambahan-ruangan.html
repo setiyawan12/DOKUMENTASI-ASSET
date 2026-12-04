@@ -195,7 +195,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
       </div>
       <div class="tag" aria-label="Identitas dokumen">
         <dl>
-          <dt>Kode</dt><dd>ALK-RGN04</dd><dt>Modul</dt><dd>Ruangan</dd><dt>Versi</dt><dd>1.4 · 5 Nov 2026</dd><dt>Stack</dt><dd>Lumen 10 · Flutter</dd><dt>API</dt><dd>14 endpoint</dd>
+          <dt>Kode</dt><dd>ALK-RGN04</dd><dt>Modul</dt><dd>Ruangan</dd><dt>Versi</dt><dd>1.5 · 4 Des 2026</dd><dt>Stack</dt><dd>Lumen 10 · Flutter</dd><dt>API</dt><dd>14 endpoint</dd>
         </dl>
         <div class="barcode" aria-hidden="true"></div>
         <div class="trx">RGN04-YYYYMMNNN</div>
@@ -295,11 +295,11 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>Test otomatis</td>
-<td>API <code>tests/Asset/AssetRequestRuanganTest.php</code> (33 test) · Mobile <code>test/asset/asset_request_ruangan_test.dart</code> (18 test) + <code>test/asset/asset_admin_ruangan_pending_test.dart</code> (17 test)</td>
+<td>API <code>tests/Asset/AssetRequestRuanganTest.php</code> (40 test) · Mobile <code>test/asset/asset_request_ruangan_test.dart</code> (18 test) + <code>test/asset/asset_admin_ruangan_pending_test.dart</code> (17 test)</td>
 </tr>
 <tr>
 <td>Versi dokumen</td>
-<td>1.4 — 5 November 2026</td>
+<td>1.5 — 4 Desember 2026</td>
 </tr>
 <tr>
 <td>Dokumen terkait</td>
@@ -594,6 +594,11 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <td>Setiap tindakan mencatat waktu dan pelaku</td>
 <td><code>user_input</code>, <code>user_approval</code>, <code>tgl_approval</code>, <code>tgl_terima_pic</code>, <code>asset_trx_log</code>.</td>
 </tr>
+<tr>
+<td>BR-16</td>
+<td>Alasan alokasi wajib pada Jalur B (v1.5)</td>
+<td><code>storeRequestRuangan</code>: <code>Alasan alokasi wajib diisi.</code> / <code>Alasan alokasi maksimal 255 karakter.</code></td>
+</tr>
 </tbody>
 </table></div>
 <h2 id="s10"><span class="sec-no">10</span>Business Flow</h2>
@@ -823,6 +828,11 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <td><code>tgl_serah_terima</code>, <code>jam_serah_terima</code></td>
 <td>date / time, NULL</td>
 <td>Jadwal <strong>terkini</strong> (salinan baris jadwal terakhir)</td>
+</tr>
+<tr>
+<td><code>alasan_alokasi</code></td>
+<td>varchar(255)</td>
+<td>Alasan alokasi dari form Admin (Jalur B); <code>''</code> pada Jalur A dan data lama</td>
 </tr>
 <tr>
 <td><code>keterangan_serah_terima</code></td>
@@ -1119,7 +1129,8 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <h2 id="s24"><span class="sec-no">24</span>Detail Setiap API</h2>
 <p><strong>API-04 · POST <code>asset/request-ruangan</code></strong> (Jalur B)</p>
 <pre><code class="language-json">{ &quot;id_asset_lokasi_m&quot;: &quot;RGN-1&quot;, &quot;asset_ids&quot;: [&quot;AST-1&quot;, &quot;AST-2&quot;],
-  &quot;tanggal&quot;: &quot;2026-10-20&quot;, &quot;jam&quot;: &quot;09:00&quot;, &quot;catatan&quot;: &quot;Bawa kunci&quot;, &quot;keterangan&quot;: &quot;&quot; }
+  &quot;tanggal&quot;: &quot;2026-10-20&quot;, &quot;jam&quot;: &quot;09:00&quot;, &quot;catatan&quot;: &quot;Bawa kunci&quot;, &quot;keterangan&quot;: &quot;&quot;,
+  &quot;alasan_alokasi&quot;: &quot;Ruang rapat baru&quot; }
 </code></pre>
 <p>Respons <code>CREATED</code>: <code>{ "id": "COMP202610001", "no_trx": "RGN04-202610001", "fase": "menunggu_serah_terima" }</code>. Validasi: <code>asset_ids</code> wajib, minimal 1, tidak boleh ganda; <code>tanggal</code> <code>Y-m-d</code>; <code>jam</code> <code>H:i</code>.</p>
 <p><strong>API-12 · POST <code>asset/karyawan/pic-ruangan/request</code></strong> (Jalur A)</p>
@@ -1146,6 +1157,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <p>Respons: <code>{ "ada_rusak": true, "fase": "menunggu_review" }</code>.</p>
 <p><strong>API-03 / API-13 · Detail</strong> mengembalikan: <code>id</code>, <code>no_trx</code>, <code>sumber_pengajuan</code>, ruangan + cabang + departemen, PIC, <code>nama_kategori</code>, <code>alasan</code>, <code>urgensi</code> (kosong pada pengajuan baru), <code>ket_tolak</code>, <code>tgl_pengajuan</code>, jadwal terkini, <code>ronde</code>, <code>fase</code>, <code>fase_label</code>, <code>jadwal[]</code> (riwayat), <code>items[]</code> (<code>id_item</code>, <code>parent_id</code>, <code>nama_asset</code>, <code>ronde</code>, <code>status_item</code>, <code>ket_rusak</code>, <code>diganti</code>, <code>perlu_dicek</code>). Khusus admin ditambah <code>bisa_setujui</code>, <code>bisa_ubah_jadwal</code>, <code>bisa_konfirmasi</code>, <code>perlu_pengganti[]</code>; khusus PIC <code>bisa_diterima</code>.</p>
 <div class="group-divider" id="g4"><span>Mobile</span></div>
+<p><strong>Alasan alokasi (v1.5).</strong> <code>alasan_alokasi</code> (maks 255, di-trim) wajib saat dikirim. Kolom dibuat lewat SQL manual <code>Claude outputs/sql-alk-alasan-alokasi.sql</code> (dikonfirmasi sudah dijalankan 4 Des 2026; jalankan juga di server tujuan sebelum deploy API). Aplikasi versi lama yang tidak mengirim field ini ditolak 422, jadi API dan mobile dirilis bersamaan. Berlaku untuk API-04. Jalur A, setujui (API-05), pengganti, dan unit pengganti pemeliharaan tidak mewajibkannya. Detail Admin dan PIC memuat <code>alasan_alokasi</code>; daftar tidak.</p>
 <h2 id="s25"><span class="sec-no">25</span>Mobile Architecture</h2>
 <p>Flutter + <code>flutter_bloc</code> + <code>dio</code>. Halaman RGN01 <strong>dipakai ulang lewat parameter</strong> agar tidak menggandakan kode.</p>
 <div class="table-wrap"><table>
@@ -1237,6 +1249,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </tbody>
 </table></div>
 <p>Detail Admin menampilkan kartu info pengajuan (jenis aset, alasan, penolakan; urgensi hanya tampil bila terisi, yaitu data lama), stepper, dan timeline per aset. Saat <code>bisa_setujui</code>, muncul panel pilih aset gudang + jadwal serta tombol <strong>Tolak</strong> dan <strong>Setujui &amp; Jadwalkan</strong>.</p>
+<p>Form Tambah Asset (Jalur B) punya textarea wajib <strong>Alasan Alokasi</strong> (maks 255) setelah pilihan asset. Detail Admin dan PIC menampilkannya bila terisi, terpisah dari "Alasan" pengajuan PIC.</p>
 <h2 id="s27"><span class="sec-no">27</span>Mobile → API</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -1411,6 +1424,11 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <td><code>asset_ids</code></td>
 <td>wajib, ≥ 1, tidak ganda</td>
 <td>Minimal satu asset wajib dipilih.</td>
+</tr>
+<tr>
+<td><code>alasan_alokasi</code></td>
+<td>wajib, ≤ 255, di-trim (Jalur B)</td>
+<td>Alasan alokasi wajib diisi.</td>
 </tr>
 <tr>
 <td><code>tanggal</code> / <code>jam</code></td>
@@ -1774,6 +1792,24 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <td>Mobile kartu beranda dan badge</td>
 <td>Dua kartu terpisah, kartu kosong disembunyikan, Lihat semua ke halaman benar (tab awal <code>pengajuan</code>/<code>proses</code>), badge = jumlah keduanya (<code>9+</code>)</td>
 <td>✔ Mobile</td>
+</tr>
+<tr>
+<td>TC-22</td>
+<td>Jalur B tanpa alasan atau hanya spasi</td>
+<td>422 <code>Alasan alokasi wajib diisi.</code></td>
+<td>✔ API</td>
+</tr>
+<tr>
+<td>TC-23</td>
+<td>Alasan 256 karakter</td>
+<td>422</td>
+<td>✔ API</td>
+</tr>
+<tr>
+<td>TC-24</td>
+<td>Pengajuan PIC (Jalur A) tanpa <code>alasan_alokasi</code></td>
+<td>Tetap diterima, tersimpan <code>''</code></td>
+<td>✔ API</td>
 </tr>
 </tbody>
 </table></div>
@@ -2669,7 +2705,7 @@ Authorization: Bearer &lt;access_token_dewi&gt;
 <div class="code"><span class="code-lang">JSON</span><pre><code class="language-json">{ &quot;ket_tolak&quot;: &quot;Stok monitor kosong&quot; }
 </code></pre></div>
 <p>Proses <code>tolak</code>: admin, <code>lockHeader</code>, fase harus <code>menunggu_persetujuan</code> ("Pengajuan sudah tidak menunggu persetujuan."), alasan tidak kosong ("Alasan penolakan wajib diisi."). Header: <code>status_approval</code> → <strong>ditolak</strong>, <code>ket_tolak = Stok monitor kosong</code>, <code>user_approval</code>, <code>tgl_approval</code>, <code>tgl_update</code>, <code>user_update</code> terisi. <strong>Tidak ada item, jadwal, atau perubahan <code>asset_data</code>.</strong> PIC dinotifikasi <code>request_ruangan.ditolak</code> ("Pengajuan Ditolak": "Pengajuan penambahan asset RGN04-202610001 untuk Ruang Meeting Lt.2 ditolak. Lihat alasan penolakan."). Respons <code>UPDATED</code>, "Pengajuan penambahan asset ditolak.", <code>data = { id, no_trx, status_approval: "ditolak", fase: "ditolak" }</code>. Transaksi ditolak tidak dapat diproses lagi karena <code>lockHeader</code> menolak status selain <code>proses</code>.</p>
-<p><strong>Jalur B (Admin langsung).</strong> Admin memakai tombol <strong>Tambah Asset</strong> dan memanggil <code>POST /asset/request-ruangan</code> dengan <code>{ "id_asset_lokasi_m": "LOK0007", "asset_ids": ["AST0201","AST0202"], "tanggal": "2026-10-23", "jam": "09:00", "catatan": "…", "keterangan": "" }</code>. <code>storeAdmin</code> memvalidasi ruangan aktif yang sudah beroperasi, mengambil PIC dari master ("PIC Ruangan tidak ditemukan atau tidak aktif." bila nonaktif; Admin tidak dapat memilih PIC lain), lalu dalam satu transaksi: INSERT header <code>sumber_pengajuan = admin</code> (tanpa kategori/urgensi; pembuat = admin), <code>alokasikan</code> (item, jadwal, <code>asset_data</code> → <code>proses</code>). Respons <code>CREATED</code>, "Penambahan asset ke ruangan berhasil dikirim ke PIC Ruangan.", <code>fase = menunggu_serah_terima</code>, notifikasi <code>request_ruangan.dikirim</code>. Langkah 3 dan seterusnya sama dengan Jalur A. <code>user_approval</code> dan <code>tgl_approval</code> baru terisi saat konfirmasi.</p>
+<p><strong>Jalur B (Admin langsung).</strong> Admin memakai tombol <strong>Tambah Asset</strong> dan memanggil <code>POST /asset/request-ruangan</code> dengan <code>{ "alasan_alokasi": "Ruang rapat baru", "id_asset_lokasi_m": "LOK0007", "asset_ids": ["AST0201","AST0202"], "tanggal": "2026-10-23", "jam": "09:00", "catatan": "…", "keterangan": "" }</code>. <code>storeAdmin</code> memvalidasi ruangan aktif yang sudah beroperasi, mengambil PIC dari master ("PIC Ruangan tidak ditemukan atau tidak aktif." bila nonaktif; Admin tidak dapat memilih PIC lain), lalu dalam satu transaksi: INSERT header <code>sumber_pengajuan = admin</code> (tanpa kategori/urgensi; pembuat = admin), <code>alokasikan</code> (item, jadwal, <code>asset_data</code> → <code>proses</code>). Respons <code>CREATED</code>, "Penambahan asset ke ruangan berhasil dikirim ke PIC Ruangan.", <code>fase = menunggu_serah_terima</code>, notifikasi <code>request_ruangan.dikirim</code>. Langkah 3 dan seterusnya sama dengan Jalur A. <code>user_approval</code> dan <code>tgl_approval</code> baru terisi saat konfirmasi.</p>
 <h4>Kasus gagal</h4>
 <p>Semua kesalahan aturan bisnis dilempar sebagai <code>InvalidArgumentException</code> di dalam transaksi, sehingga seluruh perubahan di-rollback dan controller membalas <code>BUSINESS_RULE_VIOLATION</code> dengan pesan di bawah.</p>
 <div class="table-wrap"><table>
@@ -2902,11 +2938,16 @@ Authorization: Bearer &lt;access_token_dewi&gt;
 <td>5 Nov 2026</td>
 <td>Kolom baru <code>asset_data.tgl_dialokasikan</code> (date, NULL): konfirmasi Admin (<code>AssetRequestRuangan_m::konfirmasi</code>, kedua jalur) mengisinya dengan tanggal konfirmasi saat aset masuk ke ruangan. Menambah penyebutan di §21, §22, walkthrough §45.4, dan RISK-009. Tidak ada perubahan endpoint, payload, response, atau mobile.</td>
 </tr>
+<tr>
+<td>1.5</td>
+<td>4 Des 2026</td>
+<td>Field wajib <strong>Alasan Alokasi</strong> (<code>alasan_alokasi</code>, varchar(255)) pada form Tambah Alokasi Aset: kolom baru, validasi API, field mobile, tampil di detail bila tidak kosong. SQL manual <code>Claude outputs/sql-alk-alasan-alokasi.sql</code>.</td>
+</tr>
 </tbody>
 </table></div>
     </article>
 
-    <footer>Dokumentasi Penambahan Asset ke Ruangan Aktif (ALK-RGN04) v1.4 · 5 November 2026 · Disusun dari source lokal API (Lumen) &amp; MOBILE (Flutter). Contoh ID dan nama pada payload adalah data sintetis.</footer>
+    <footer>Dokumentasi Penambahan Asset ke Ruangan Aktif (ALK-RGN04) v1.5 · 4 Desember 2026 · Disusun dari source lokal API (Lumen) &amp; MOBILE (Flutter). Contoh ID dan nama pada payload adalah data sintetis.</footer>
   </main>
 </div>
 <button class="to-top" id="to-top" type="button" aria-label="Kembali ke atas">↑</button>

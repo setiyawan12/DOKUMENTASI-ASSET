@@ -17,8 +17,8 @@
 | Database | `API/diagram-asset.dbml` (tanda `[REVISI ALK-RGN04]`) + SQL manual `Claude outputs/sql-alk-rgn04-request-penambahan-ruangan.sql` |
 | Mobile | Flutter (`professional_flutter_3_35`), `flutter_bloc`, `dio` |
 | Web | ⚠️ Belum ditemukan: tidak ada source web di workspace |
-| Test otomatis | API `tests/Asset/AssetRequestRuanganTest.php` (33 test) · Mobile `test/asset/asset_request_ruangan_test.dart` (18 test) + `test/asset/asset_admin_ruangan_pending_test.dart` (17 test) |
-| Versi dokumen | 1.4 — 5 November 2026 |
+| Test otomatis | API `tests/Asset/AssetRequestRuanganTest.php` (40 test) · Mobile `test/asset/asset_request_ruangan_test.dart` (18 test) + `test/asset/asset_admin_ruangan_pending_test.dart` (17 test) |
+| Versi dokumen | 1.5 — 4 Desember 2026 |
 | Dokumen terkait | Onboarding Ruangan (ALK-RGN01), Request & Penambahan Karyawan (KRY-03), Master Lokasi & PIC Ruangan |
 
 ## 2. Daftar Isi
@@ -107,6 +107,7 @@ Ruangan yang sudah beroperasi bisa **ditambah aset** lewat dua jalur dalam **sat
 | BR-13 | Tidak boleh selesai selama ada aset rusak | `konfirmasi` menolak bila `asetRusakRondeIni` tidak kosong. |
 | BR-14 | Semua aset rusak wajib diganti sekaligus | `jadwalkanPengganti` mensyaratkan id item rusak = id item pengganti; pengganti tidak boleh ganda. |
 | BR-15 | Setiap tindakan mencatat waktu dan pelaku | `user_input`, `user_approval`, `tgl_approval`, `tgl_terima_pic`, `asset_trx_log`. |
+| BR-16 | Alasan alokasi wajib pada Jalur B (v1.5) | `storeRequestRuangan`: `Alasan alokasi wajib diisi.` / `Alasan alokasi maksimal 255 karakter.` |
 
 ## 10. Business Flow
 
@@ -241,6 +242,7 @@ PIC pada header disimpan sebagai `id_karyawan_pic` (snapshot `nama_pic`, `nik_pi
 | `id_karyawan`, `nik_karyawan`, `nama_karyawan` | varchar | Pembuat transaksi (PIC pada Jalur A, Admin pada Jalur B) |
 | `tgl_pengajuan` | date | Default tanggal hari ini |
 | `tgl_serah_terima`, `jam_serah_terima` | date / time, NULL | Jadwal **terkini** (salinan baris jadwal terakhir) |
+| `alasan_alokasi` | varchar(255) | Alasan alokasi dari form Admin (Jalur B); `''` pada Jalur A dan data lama |
 | `keterangan_serah_terima` | varchar(255) | Catatan untuk PIC |
 | `status_approval` | enum(`draft`,`proses`,`ditolak`,`dikonfirmasi`) | Default `proses` |
 | `user_approval`, `tgl_approval` | varchar / timestamp NULL | Diisi saat disetujui, ditolak, dan dikonfirmasi |
@@ -330,7 +332,8 @@ Tambahan: `GET karyawan/pic-ruangan` (beranda PIC) kini menyertakan key `request
 
 ```json
 { "id_asset_lokasi_m": "RGN-1", "asset_ids": ["AST-1", "AST-2"],
-  "tanggal": "2026-10-20", "jam": "09:00", "catatan": "Bawa kunci", "keterangan": "" }
+  "tanggal": "2026-10-20", "jam": "09:00", "catatan": "Bawa kunci", "keterangan": "",
+  "alasan_alokasi": "Ruang rapat baru" }
 ```
 Respons `CREATED`: `{ "id": "COMP202610001", "no_trx": "RGN04-202610001", "fase": "menunggu_serah_terima" }`. Validasi: `asset_ids` wajib, minimal 1, tidak boleh ganda; `tanggal` `Y-m-d`; `jam` `H:i`.
 
@@ -372,6 +375,8 @@ Respons: `{ "ada_rusak": true, "fase": "menunggu_review" }`.
 
 **API-03 / API-13 · Detail** mengembalikan: `id`, `no_trx`, `sumber_pengajuan`, ruangan + cabang + departemen, PIC, `nama_kategori`, `alasan`, `urgensi` (kosong pada pengajuan baru), `ket_tolak`, `tgl_pengajuan`, jadwal terkini, `ronde`, `fase`, `fase_label`, `jadwal[]` (riwayat), `items[]` (`id_item`, `parent_id`, `nama_asset`, `ronde`, `status_item`, `ket_rusak`, `diganti`, `perlu_dicek`). Khusus admin ditambah `bisa_setujui`, `bisa_ubah_jadwal`, `bisa_konfirmasi`, `perlu_pengganti[]`; khusus PIC `bisa_diterima`.
 
+**Alasan alokasi (v1.5).** `alasan_alokasi` (maks 255, di-trim) wajib saat dikirim. Kolom dibuat lewat SQL manual `Claude outputs/sql-alk-alasan-alokasi.sql` (dikonfirmasi sudah dijalankan 4 Des 2026; jalankan juga di server tujuan sebelum deploy API). Aplikasi versi lama yang tidak mengirim field ini ditolak 422, jadi API dan mobile dirilis bersamaan. Berlaku untuk API-04. Jalur A, setujui (API-05), pengganti, dan unit pengganti pemeliharaan tidak mewajibkannya. Detail Admin dan PIC memuat `alasan_alokasi`; daftar tidak.
+
 ## 25. Mobile Architecture
 
 Flutter + `flutter_bloc` + `dio`. Halaman RGN01 **dipakai ulang lewat parameter** agar tidak menggandakan kode.
@@ -401,6 +406,8 @@ File baru: `Bloc/Asset/AssetPicRuanganRequestFormBloc.dart`, `UI/Modul/Asset/Pic
 | Detail / serah terima | `/asset_pic_ruangan_request` | PIC |
 
 Detail Admin menampilkan kartu info pengajuan (jenis aset, alasan, penolakan; urgensi hanya tampil bila terisi, yaitu data lama), stepper, dan timeline per aset. Saat `bisa_setujui`, muncul panel pilih aset gudang + jadwal serta tombol **Tolak** dan **Setujui & Jadwalkan**.
+
+Form Tambah Asset (Jalur B) punya textarea wajib **Alasan Alokasi** (maks 255) setelah pilihan asset. Detail Admin dan PIC menampilkannya bila terisi, terpisah dari "Alasan" pengajuan PIC.
 
 ## 27. Mobile → API
 
@@ -454,6 +461,7 @@ Ringkasan beranda admin (`GET asset/summary`): `ruangan_pengajuan_perlu_proses` 
 | `keterangan` | wajib, ≤ 1000 (Jalur A) | Alasan wajib diisi. |
 | `id_asset_kategori_m`, `urgensi` | tidak lagi diterima (Jalur A) | Diabaikan bila dikirim klien lama |
 | `asset_ids` | wajib, ≥ 1, tidak ganda | Minimal satu asset wajib dipilih. |
+| `alasan_alokasi` | wajib, ≤ 255, di-trim (Jalur B) | Alasan alokasi wajib diisi. |
 | `tanggal` / `jam` | wajib, `Y-m-d` / `H:i` | Tanggal/Jam serah terima wajib diisi. |
 | `ket_tolak` | wajib, ≤ 255 | Alasan penolakan wajib diisi. |
 | `items.*.status_item` | `normal` atau `rusak` | Kondisi item harus normal atau rusak. |
@@ -570,6 +578,9 @@ Hasil terakhir: API 207 test di `tests/Asset` lolos; mobile 29 test ruangan lolo
 | TC-19 | API daftar per sumber | `sumber=karyawan`/`admin`/tanpa sumber pada tiap tab, 422 untuk nilai lain, paginasi dan isolasi company | ✔ API |
 | TC-20 | API ringkasan beranda per sumber | `ruangan_pengajuan_*` hanya Jalur A (persetujuan/review); `ruangan_penambahan_*` hanya Jalur B menunggu review; maksimal 3 item, terlama dulu; baris admin tanpa jadwal tidak masuk | ✔ API |
 | TC-21 | Mobile kartu beranda dan badge | Dua kartu terpisah, kartu kosong disembunyikan, Lihat semua ke halaman benar (tab awal `pengajuan`/`proses`), badge = jumlah keduanya (`9+`) | ✔ Mobile |
+| TC-22 | Jalur B tanpa alasan atau hanya spasi | 422 `Alasan alokasi wajib diisi.` | ✔ API |
+| TC-23 | Alasan 256 karakter | 422 | ✔ API |
+| TC-24 | Pengajuan PIC (Jalur A) tanpa `alasan_alokasi` | Tetap diterima, tersimpan `''` | ✔ API |
 
 ## 39. Temuan Ketidaksesuaian
 
@@ -978,7 +989,7 @@ POST /asset/request-ruangan/CMP001202610001/tolak
 ```
 Proses `tolak`: admin, `lockHeader`, fase harus `menunggu_persetujuan` ("Pengajuan sudah tidak menunggu persetujuan."), alasan tidak kosong ("Alasan penolakan wajib diisi."). Header: `status_approval` → **ditolak**, `ket_tolak = Stok monitor kosong`, `user_approval`, `tgl_approval`, `tgl_update`, `user_update` terisi. **Tidak ada item, jadwal, atau perubahan `asset_data`.** PIC dinotifikasi `request_ruangan.ditolak` ("Pengajuan Ditolak": "Pengajuan penambahan asset RGN04-202610001 untuk Ruang Meeting Lt.2 ditolak. Lihat alasan penolakan."). Respons `UPDATED`, "Pengajuan penambahan asset ditolak.", `data = { id, no_trx, status_approval: "ditolak", fase: "ditolak" }`. Transaksi ditolak tidak dapat diproses lagi karena `lockHeader` menolak status selain `proses`.
 
-**Jalur B (Admin langsung).** Admin memakai tombol **Tambah Asset** dan memanggil `POST /asset/request-ruangan` dengan `{ "id_asset_lokasi_m": "LOK0007", "asset_ids": ["AST0201","AST0202"], "tanggal": "2026-10-23", "jam": "09:00", "catatan": "…", "keterangan": "" }`. `storeAdmin` memvalidasi ruangan aktif yang sudah beroperasi, mengambil PIC dari master ("PIC Ruangan tidak ditemukan atau tidak aktif." bila nonaktif; Admin tidak dapat memilih PIC lain), lalu dalam satu transaksi: INSERT header `sumber_pengajuan = admin` (tanpa kategori/urgensi; pembuat = admin), `alokasikan` (item, jadwal, `asset_data` → `proses`). Respons `CREATED`, "Penambahan asset ke ruangan berhasil dikirim ke PIC Ruangan.", `fase = menunggu_serah_terima`, notifikasi `request_ruangan.dikirim`. Langkah 3 dan seterusnya sama dengan Jalur A. `user_approval` dan `tgl_approval` baru terisi saat konfirmasi.
+**Jalur B (Admin langsung).** Admin memakai tombol **Tambah Asset** dan memanggil `POST /asset/request-ruangan` dengan `{ "alasan_alokasi": "Ruang rapat baru", "id_asset_lokasi_m": "LOK0007", "asset_ids": ["AST0201","AST0202"], "tanggal": "2026-10-23", "jam": "09:00", "catatan": "…", "keterangan": "" }`. `storeAdmin` memvalidasi ruangan aktif yang sudah beroperasi, mengambil PIC dari master ("PIC Ruangan tidak ditemukan atau tidak aktif." bila nonaktif; Admin tidak dapat memilih PIC lain), lalu dalam satu transaksi: INSERT header `sumber_pengajuan = admin` (tanpa kategori/urgensi; pembuat = admin), `alokasikan` (item, jadwal, `asset_data` → `proses`). Respons `CREATED`, "Penambahan asset ke ruangan berhasil dikirim ke PIC Ruangan.", `fase = menunggu_serah_terima`, notifikasi `request_ruangan.dikirim`. Langkah 3 dan seterusnya sama dengan Jalur A. `user_approval` dan `tgl_approval` baru terisi saat konfirmasi.
 
 #### Kasus gagal
 
@@ -1051,3 +1062,4 @@ Semua kesalahan aturan bisnis dilempar sebagai `InvalidArgumentException` di dal
 | 1.2 | 3 Nov 2026 | Pengajuan PIC (Jalur A) disamakan dengan request karyawan: jenis asset teks bebas (maks 150 karakter) menggantikan pemilih kategori, urgensi dihapus; opsi PIC hanya mengirim ruangan; pengajuan baru menyimpan `id_asset_kategori_m` = `''` dan `urgensi` NULL; klien lama tanpa `jenis_asset` ditolak 422; tanpa perubahan skema. Memperbarui §3, §4, §5, BR-04, §10, §12, §18, §21, §23, §24, §26, §29, §31, §36, §38, §39, §41, §45.4, §47. |
 | 1.3 | 3 Nov 2026 | Daftar admin request ruangan dipisah per sumber seperti karyawan: menu **Pengajuan** (pengajuan PIC, `sumber=karyawan`, 3 tab, tanpa Tambah) dan **Penambahan** (langsung Admin/HR, `sumber=admin`, 2 tab, dengan Tambah); parameter `sumber` pada API-02; kartu beranda dipecah menjadi Pengajuan dan Penambahan dengan kunci ringkasan `ruangan_penambahan_*` dan badge gabungan; skenario uji TC-19 sampai TC-21 dan RISK-008. Tanpa perubahan skema. Memperbarui §1, §3, §10, §11, §23, §24, §26, §28, §36, §38, §41, §45.4, §47. |
 | 1.4 | 5 Nov 2026 | Kolom baru `asset_data.tgl_dialokasikan` (date, NULL): konfirmasi Admin (`AssetRequestRuangan_m::konfirmasi`, kedua jalur) mengisinya dengan tanggal konfirmasi saat aset masuk ke ruangan. Menambah penyebutan di §21, §22, walkthrough §45.4, dan RISK-009. Tidak ada perubahan endpoint, payload, response, atau mobile. |
+| 1.5 | 4 Des 2026 | Field wajib **Alasan Alokasi** (`alasan_alokasi`, varchar(255)) pada form Tambah Alokasi Aset: kolom baru, validasi API, field mobile, tampil di detail bila tidak kosong. SQL manual `Claude outputs/sql-alk-alasan-alokasi.sql`. |
