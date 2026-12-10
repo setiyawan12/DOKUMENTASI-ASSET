@@ -17,10 +17,10 @@
 | Database | `API/diagram-asset.dbml` (tanda `[FIX PML01]`) + SQL manual `Claude outputs/sql-pml01-pemeliharaan-karyawan.sql`. ⚠️ SQL harus dijalankan manual; tidak ada migration Lumen |
 | Mobile | Flutter (`professional_flutter_3_35`), `flutter_bloc`, `dio` |
 | Web | ⚠️ Belum ditemukan: tidak ada source web di workspace |
-| Test otomatis | API `tests/Asset/AssetPemeliharaanKaryawanTest.php` (7 test) · Mobile `test/asset/asset_pemeliharaan_test.dart` (8 test) |
-| Versi Dokumen | 1.4 |
-| Tanggal Dokumentasi | 2026-11-05 |
-| Dokumen terkait | Upgrade (KRY03), Kerusakan (KRY06), Retur (KRY04), Offboarding (KRY02), Request/Penambahan (KRY-03, unit pengganti), PML02 Perbaikan & PML04 Disposal (sudah diimplementasikan, tetapi belum dipicu otomatis dari hasil 4–5) |
+| Test otomatis | API `tests/Asset/AssetPemeliharaanKaryawanTest.php` (12 test) · Mobile `test/asset/asset_pemeliharaan_test.dart` (17 test) |
+| Versi Dokumen | 1.7 |
+| Tanggal Dokumentasi | 2026-12-10 |
+| Dokumen terkait | Upgrade (KRY03), Kerusakan (KRY06), Retur (KRY04), Penarikan (KRY02), Request/Penambahan (KRY-03, unit pengganti), PML02 Perbaikan & PML04 Disposal (sudah diimplementasikan, tetapi belum dipicu otomatis dari hasil 4–5) |
 
 ---
 
@@ -36,7 +36,7 @@
 |---|---|
 | Feature | Preventive maintenance (PM) **satu asset** yang dipegang karyawan, sesuai interval yang dikonfigurasi di data asset |
 | Module | Asset Management — Pemeliharaan |
-| Inisiasi | **Jalur B (Dashboard)**: admin membuka *Jatuh Tempo Pemeliharaan* (asset jatuh tempo mulai H-14) lalu mengusulkan jadwal. ⚠️ Jalur A (notifikasi otomatis berkala) belum diimplementasikan |
+| Inisiasi | **Jalur B (Dashboard)**: admin membuka *Jatuh Tempo Pemeliharaan* (asset jatuh tempo mulai H-14) lalu mengusulkan jadwal; asset yang **belum** jatuh tempo dapat diajukan lewat tombol **Ajukan Pemeliharaan**. ⚠️ Jalur A (notifikasi otomatis berkala) belum diimplementasikan |
 | Mekanisme | **Karyawan Hadir Langsung** (asset tetap `terpakai`, PIC Pendamping wajib) · **Diserahkan ke Admin/HR** (asset `dalam_perbaikan` selama PM) |
 | Actor | Admin Asset, Karyawan pemegang asset, PIC Pendamping (karyawan), Vendor/Teknisi (di luar sistem), System |
 | Main Transaction | `asset_trx_pemeliharaan_karyawan` |
@@ -44,14 +44,15 @@
 | Asset Master | `asset_data` (`flag_pemeliharaan`, `interval_pemeliharaan`, `jadwal_pemeliharaan`) |
 | Log | `asset_trx_log` `jenis_log = pemeliharaan_karyawan` |
 | Status | `fase_pemeliharaan`: `konfirmasi_jadwal → penjadwalan → [menunggu_pengambilan] → pelaksanaan → menunggu_review → [menunggu_pengembalian] → selesai` |
-| Hasil PM | 5 tingkat per item: normal · perlu tindak lanjut · komponen rusak tidak segera · komponen rusak perlu segera · tidak dapat diperbaiki. Hasil akhir = item **terberat** |
+| Hasil PM | 5 tingkat per item: normal · perlu tindak lanjut · komponen rusak tidak segera · komponen rusak perlu segera · tidak dapat diperbaiki. Hasil akhir aset **dipilih pengisi** (kosong = item terberat). Admin dapat memilih item yang diperiksa (default semua) |
 | Tindak lanjut | Hasil 1–3: jadwal PM berikutnya otomatis. Hasil 4–5: asset ditarik ke gudang (`rusak`), opsional unit pengganti lewat Penambahan |
-| API | 10 endpoint admin + 6 endpoint karyawan |
+| API | 11 endpoint admin + 6 endpoint karyawan |
 | Mobile Screen | Pemeliharaan Terjadwal (list), Jatuh Tempo Pemeliharaan (admin), Detail Pemeliharaan, sheet Atur Pelaksanaan, banner Asset Saya, panel beranda admin |
 
 ```text
 Admin: Jatuh Tempo Pemeliharaan → pilih asset → Usulkan Jadwal               konfirmasi_jadwal
-Karyawan: Setujui Jadwal  ⇄  Usulkan Jadwal Lain (admin usulkan ulang, berulang)
+Karyawan: Setujui Jadwal  ⇄  Usulkan Jadwal Lain
+Admin (bila karyawan mengusulkan lain): Setujui Jadwal  ⇄  Usulkan Jadwal Lain, berulang
                                                                          penjadwalan
 Admin: Atur Pelaksanaan (mekanisme, vendor, lokasi)
    ├─ Hadir Langsung + PIC Pendamping ─────────────────────────────────── pelaksanaan
@@ -79,7 +80,7 @@ Admin memulai PM dari daftar **Jatuh Tempo Pemeliharaan** (asset yang jadwalnya 
 - **Karyawan Hadir Langsung** — karyawan membawa asset ke vendor atau vendor datang. Asset tidak berpindah tangan dan tetap `terpakai`. Seorang **PIC Pendamping** (boleh karyawan pemegang sendiri) mendampingi teknisi dan mengisi checklist hasil dari akunnya.
 - **Diserahkan ke Admin/HR** — admin mengambil asset (checklist pengambilan), karyawan mengonfirmasi penyerahan, asset menjadi `dalam_perbaikan` (DALAM SERVICE). Admin mengisi hasil berdasarkan laporan vendor lalu mengembalikan asset.
 
-Checklist hasil PM dinilai **per item asset** (unit utama & kelengkapan) dengan lima tingkat. Hasil akhir mengikuti item terberat dan menentukan tindak lanjut: jadwal PM berikutnya otomatis (hasil 1–3, dengan catatan *watchlist* untuk hasil 2–3) atau penarikan asset ke gudang berstatus `rusak` untuk diteruskan ke Perbaikan (PML02) / Disposal (PML04), opsional dengan unit pengganti.
+Checklist hasil PM dinilai **per item asset** (unit utama & kelengkapan) dengan lima tingkat. Hasil akhir aset dipilih pengisi checklist dan menentukan tindak lanjut: jadwal PM berikutnya otomatis (hasil 1–3, dengan catatan *watchlist* untuk hasil 2–3) atau penarikan asset ke gudang berstatus `rusak` untuk diteruskan ke Perbaikan (PML02) / Disposal (PML04), opsional dengan unit pengganti.
 
 ---
 
@@ -95,7 +96,7 @@ Checklist hasil PM dinilai **per item asset** (unit utama & kelengkapan) dengan 
 ### 5.2 Tujuan Sistem
 - Menampilkan asset jatuh tempo yang belum punya PM aktif.
 - Menyimpan riwayat negosiasi jadwal (usulan admin, usulan karyawan, konfirmasi).
-- Mengunci asset dari Upgrade, Kerusakan, Retur, dan Offboarding selama PM aktif.
+- Mengunci asset dari Upgrade, Kerusakan, Retur, dan Penarikan selama PM aktif.
 - Memperbarui `asset_data` (status, pemegang, `jadwal_pemeliharaan`) dan mencatat `asset_trx_log`.
 
 ---
@@ -144,7 +145,7 @@ Checklist hasil PM dinilai **per item asset** (unit utama & kelengkapan) dengan 
 | Mekanisme | `hadir_langsung` atau `diserahkan_admin` |
 | DALAM SERVICE | Istilah bisnis untuk asset yang diserahkan; di sistem `status_asset = dalam_perbaikan` (sama dengan Upgrade KRY03) |
 | PIC Pendamping | Karyawan yang mendampingi teknisi; tercatat juga di `asset_pendamping_m` |
-| Hasil akhir | `status_item_pendamping` = hasil item terberat dari `checklist_hasil` |
+| Hasil akhir | `status_item_pendamping` = hasil yang dipilih pengisi (`hasil_akhir`); kosong = item terberat dari `checklist_hasil` |
 | Watchlist | Hasil 2 atau 3 pada PM terakhir yang selesai; ditampilkan lagi di daftar jatuh tempo |
 | Ditarik | Hasil 4/5: asset → `rusak` @gudang, `nama_tabel_tindak_lanjut` = tabel PML02/PML04 |
 
@@ -153,19 +154,22 @@ Checklist hasil PM dinilai **per item asset** (unit utama & kelengkapan) dengan 
 ## 9. Business Rules
 
 ### BR-001 — Asset yang boleh dipelihara
-`asset_data` dipegang karyawan (`pemegang_asset = karyawan`), `status_asset = terpakai`, `flag_pemeliharaan = '1'`, dan pemegang adalah karyawan aktif → "Asset tidak ditemukan atau tidak dipegang karyawan." / "Hanya asset berstatus terpakai yang dapat dipelihara." / "Asset tidak memiliki jadwal pemeliharaan aktif." / "Karyawan pemegang asset tidak ditemukan atau tidak aktif."
+`asset_data` dipegang karyawan (`pemegang_asset = karyawan`), `status_asset = terpakai`, `flag_pemeliharaan = '1'`, dan pemegang adalah karyawan aktif → "Aset tidak ditemukan atau tidak dipegang karyawan." / "Hanya aset berstatus terpakai yang dapat dipelihara." / "Aset tidak memiliki jadwal pemeliharaan aktif." / "Karyawan pemegang aset tidak ditemukan atau tidak aktif."
+Asset yang sudah dihapus (soft delete, `tgl_delete` terisi) tidak ikut. Batas H-14 hanya berlaku untuk daftar Jatuh Tempo, **bukan** syarat membuat PM.
 
 ### BR-002 — Satu PM aktif per asset, tidak bentrok flow lain
-Dicek saat membuat PM: pemeliharaan aktif (fase ≠ `selesai`), upgrade aktif, laporan kerusakan aktif, retur aktif, offboarding aktif → "Asset sedang diproses pada pemeliharaan lain." / "…pada upgrade." / "…pada laporan kerusakan." / "…pada retur." / "…pada offboarding."
+Dicek saat membuat PM: pemeliharaan aktif (fase ≠ `selesai`), upgrade aktif, laporan kerusakan aktif, retur aktif, penarikan aktif → "Aset sedang diproses pada pemeliharaan lain." / "…pada upgrade." / "…pada laporan kerusakan." / "…pada retur." / "…pada penarikan."
 
 ### BR-003 — PM aktif mengunci asset di modul lain
-`hasActivePemeliharaanAsset` dipanggil oleh Upgrade & Kerusakan ("Asset sedang diproses pada pemeliharaan."), Retur & Offboarding ("Satu atau beberapa asset sedang diproses pada pemeliharaan."). Asset juga hilang dari daftar jatuh tempo selama PM aktif.
+`hasActivePemeliharaanAsset` dipanggil oleh Upgrade & Kerusakan ("Aset sedang diproses pada pemeliharaan."), Retur & Penarikan ("Satu atau beberapa aset sedang diproses pada pemeliharaan."). Asset juga hilang dari daftar jatuh tempo selama PM aktif.
 
 ### BR-004 — Negosiasi jadwal (Fase 2B)
 - Admin membuat PM dengan usulan jadwal (tanggal ≥ hari ini). Usulan admin berikutnya boleh diberikan kapan saja selama fase `konfirmasi_jadwal`.
 - Karyawan hanya bisa menjawab bila baris jadwal PM **terakhir** adalah usulan admin (`menunggu`) → "Tidak ada usulan jadwal yang perlu dikonfirmasi."
 - **Setujui**: jadwal usulan disalin ke `tgl_pemeliharaan`/`jam_pemeliharaan`, fase → `penjadwalan`.
-- **Usulkan jadwal lain**: tanggal, jam, dan alasan wajib → "Alasan usulan jadwal alternatif wajib diisi."; fase tetap, admin wajib mengusulkan ulang.
+- **Usulkan jadwal lain** (karyawan): tanggal, jam, dan alasan wajib → "Alasan usulan jadwal alternatif wajib diisi."; fase tetap, giliran admin.
+- **Admin menyetujui usulan karyawan**: hanya bila baris jadwal PM terakhir adalah usulan karyawan (`revisi`) → selain itu "Tidak ada usulan jadwal alternatif yang perlu disetujui." Tanggal dan jam usulan disalin ke header, fase → `penjadwalan`, karyawan menerima notifikasi.
+- **Admin menawar lagi**: admin mengusulkan jadwal lain, dan giliran kembali ke karyawan.
 
 ### BR-005 — Atur pelaksanaan (Fase 2B.4 + 3)
 Hanya fase `penjadwalan` → "Jadwal pemeliharaan belum disepakati karyawan." Asset harus masih `terpakai` di karyawan.
@@ -173,15 +177,16 @@ Hanya fase `penjadwalan` → "Jadwal pemeliharaan belum disepakati karyawan." As
 - Lokasi wajib → "Lokasi pemeliharaan wajib diisi."
 - **Hadir langsung**: PIC Pendamping **ditentukan otomatis** = pemegang asset (harus karyawan aktif, "Karyawan pemegang aset tidak aktif."); `id_pic_pendamping` pada request diabaikan; fase → `pelaksanaan`; pendamping dicatat ke `asset_pendamping_m` bila belum ada.
 - **Diserahkan**: jadwal pengambilan wajib; fase → `menunggu_pengambilan`.
+- **Item checklist hasil** (opsional, `checklist_dipilih`): default semua item (unit utama & kelengkapan), minimal 1; berlaku untuk kedua mekanisme; disimpan di `checklist_item_dipilih` (NULL = semua) dan tidak dapat diubah setelah Atur Pelaksanaan.
 
 ### BR-006 — Pengambilan (mekanisme diserahkan, Fase 2C)
-Admin mengisi checklist kondisi seluruh item asset (normal/rusak, rusak wajib keterangan) → "Checklist pengambilan tidak dapat diisi saat ini." / "Seluruh item aset wajib dicek." Karyawan baru bisa **Serahkan Aset** setelah checklist ada → "Aset belum siap diserahkan untuk pemeliharaan." Penyerahan: `status_asset = dalam_perbaikan` (**pemegang tetap karyawan**), log karyawan → gudang, fase → `pelaksanaan`.
+Admin mengisi checklist kondisi seluruh item asset (normal/rusak, rusak wajib keterangan) → "Checklist pengambilan tidak dapat diisi saat ini." / "Seluruh item aset wajib dicek." Karyawan baru bisa **Serahkan Aset** setelah checklist ada → "Aset belum siap diserahkan untuk pemeliharaan." Checklist pengambilan dan pengembalian selalu mencakup **semua** item; pilihan item checklist hasil tidak berlaku di sini. Penyerahan: `status_asset = dalam_perbaikan` (**pemegang tetap karyawan**), log karyawan → gudang, fase → `pelaksanaan`.
 
 ### BR-007 — Checklist hasil PM (Fase 4)
 Hanya fase `pelaksanaan` → "Pemeliharaan belum berada pada tahap pelaksanaan."
 - Pengisi: **PIC Pendamping** lewat endpoint karyawan (hanya mekanisme hadir langsung dan `id_pic_pendamping` = dirinya) → "Hanya PIC Pendamping yang dapat mengisi hasil pemeliharaan."; atau **admin** (semua mekanisme).
-- Semua item asset wajib dinilai → "Seluruh item aset wajib diperiksa."; hasil harus salah satu dari 5 → "Hasil pemeriksaan item tidak valid."; selain normal wajib keterangan → "Keterangan temuan wajib diisi untuk hasil selain normal."
-- Hasil akhir = item terberat → `status_item_pendamping`. Fase → `menunggu_review`, `tgl_hasil`/`user_hasil` diisi.
+- Item yang dipilih admin (default semua) wajib dinilai, tidak kurang dan tidak lebih → "Seluruh item aset wajib diperiksa."; hasil harus salah satu dari 5 → "Hasil pemeriksaan item tidak valid."; selain normal wajib keterangan → "Keterangan temuan wajib diisi untuk hasil selain normal."
+- Hasil akhir aset (`hasil_akhir`, salah satu dari 5) dipilih pengisi dan boleh lebih ringan dari item terberat; wajib di aplikasi, opsional di API (kosong = item terberat); nilai lain → "Hasil akhir aset tidak valid." Disimpan ke `status_item_pendamping`. Fase → `menunggu_review`, `tgl_hasil`/`user_hasil` diisi.
 
 ### BR-008 — Review hasil 1–3 (asset tetap dipakai)
 - Jadwal PM berikutnya = tanggal review + `interval_pemeliharaan` bulan (tanpa overflow akhir bulan) → `asset_data.jadwal_pemeliharaan` dan `item.tgl_pemeliharaan_selanjutnya`. Interval 0 → tidak dijadwalkan ulang.
@@ -211,11 +216,14 @@ Dashboard dan pengecekan lintas modul memanggil `skemaSiap()` (kolom `fase_pemel
 ## 10. Business Flow
 
 ```text
-1. Admin: Asset Karyawan → Pemeliharaan → ikon Jatuh Tempo (atau kartu "Pemeliharaan Jatuh Tempo")
-   → pilih asset → Jadwalkan PM → tanggal, jam, catatan                 [Konfirmasi Jadwal · notif karyawan]
+1. Admin: beranda kartu "Pemeliharaan Jatuh Tempo", atau Pemeliharaan → Servis Berkala (sumber Karyawan)
+   → Jatuh Tempo Pemeliharaan → Jadwalkan PM, atau Ajukan Pemeliharaan → pilih asset belum jatuh tempo
+   → tanggal, jam, catatan                                               [Konfirmasi Jadwal · notif karyawan]
 2. Karyawan: banner "Konfirmasi Jadwal PM" → Detail
    → Setujui Jadwal                                                      [Penjadwalan · notif admin]
-     atau Usulkan Jadwal Lain (tanggal, jam, alasan)                     [notif admin → admin usulkan ulang]
+     atau Usulkan Jadwal Lain (tanggal, jam, alasan)                     [notif admin]
+       → Admin: Setujui Jadwal                                           [Penjadwalan · notif karyawan]
+         atau Usulkan Jadwal Lain                                        [kembali ke langkah 2]
 3. Admin: Detail → Atur Pelaksanaan → mekanisme, vendor, keterangan vendor, lokasi
    a. Hadir Langsung + PIC Pendamping                                    [Pelaksanaan PM · notif karyawan & pendamping]
    b. Diserahkan + Jadwal Pengambilan                                    [Menunggu Pengambilan · notif karyawan]
@@ -245,9 +253,9 @@ Dashboard dan pengecekan lintas modul memanggil `skemaSiap()` (kolom `fase_pemel
 2. Detail → pilih hasil setiap item + keterangan temuan → **Kirim Hasil**.
 
 ### 11.3 Admin Asset
-1. **Asset Karyawan** → aksi **Pemeliharaan**, kartu **Pemeliharaan Perlu Diproses**, atau kartu **Pemeliharaan Jatuh Tempo**.
-2. Daftar → ikon **Jatuh Tempo** → **Jadwalkan PM**.
-3. Detail → **Usulkan Jadwal**, **Atur Pelaksanaan**, **Ubah Jadwal**, **Simpan Checklist**, **Kirim Hasil**, **Simpan Review**.
+1. **Beranda aset admin** → kartu **Pemeliharaan Perlu Diproses** atau **Pemeliharaan Jatuh Tempo**; atau halaman **Pemeliharaan** → tab **Servis Berkala** → buat pemeliharaan → **Karyawan**.
+2. **Jatuh Tempo Pemeliharaan** → **Jadwalkan PM**, atau **Ajukan Pemeliharaan** untuk asset yang belum jatuh tempo.
+3. Detail → **Setujui Jadwal** / **Usulkan Jadwal Lain** (saat karyawan mengusulkan lain), **Usulkan Jadwal**, **Atur Pelaksanaan**, **Ubah Jadwal**, **Simpan Checklist**, **Kirim Hasil**, **Simpan Review**.
 
 ### 11.4 System
 Hitung jatuh tempo & watchlist, validasi, hasil terberat, jadwal berikutnya, update asset & log, buat Penambahan unit pengganti, notifikasi.
@@ -260,8 +268,9 @@ Hitung jatuh tempo & watchlist, validasi, hasil terberat, jadwal berikutnya, upd
 flowchart TD
     A[Admin: pilih asset jatuh tempo + usulkan jadwal] --> B[Konfirmasi Jadwal]
     B --> C{Karyawan}
-    C -->|Usulkan jadwal lain| D[Admin usulkan ulang]
-    D --> B
+    C -->|Usulkan jadwal lain| D{Admin}
+    D -->|Usulkan jadwal lain| B
+    D -->|Setujui usulan karyawan| E
     C -->|Setujui| E[Penjadwalan]
     E --> F{Admin: mekanisme}
     F -->|Hadir langsung + PIC Pendamping| G[Pelaksanaan PM]
@@ -306,11 +315,22 @@ sequenceDiagram
     PM->>DB: cek asset, flag, karyawan aktif, flow lain
     PM->>DB: INSERT header + item + jadwal (menunggu)
     CA->>N: pemeliharaan.usulan_jadwal (karyawan)
-    K->>M: Setujui Jadwal
-    M->>CK: POST /asset/karyawan/pemeliharaan/{id}/jadwal
-    CK->>PM: konfirmasiJadwal()
-    PM->>DB: INSERT jadwal konfirmasi, header penjadwalan
-    CK->>N: pemeliharaan.jadwal_disetujui (admin)
+    alt Karyawan menyetujui
+        K->>M: Setujui Jadwal
+        M->>CK: POST /asset/karyawan/pemeliharaan/{id}/jadwal
+        CK->>PM: konfirmasiJadwal()
+        PM->>DB: INSERT jadwal konfirmasi, header penjadwalan
+        CK->>N: pemeliharaan.jadwal_disetujui (admin)
+    else Karyawan mengusulkan lain, admin menyetujui
+        K->>M: Usulkan Jadwal Lain
+        M->>CK: POST /asset/karyawan/pemeliharaan/{id}/jadwal (revisi)
+        CK->>N: pemeliharaan.jadwal_revisi (admin)
+        A->>M: Setujui Jadwal
+        M->>CA: POST /asset/pemeliharaan-karyawan/{id}/jadwal/setujui
+        CA->>PM: setujuiRevisiJadwal()
+        PM->>DB: INSERT jadwal konfirmasi (admin), header penjadwalan
+        CA->>N: pemeliharaan.revisi_disetujui (karyawan)
+    end
     A->>M: Atur Pelaksanaan (hadir langsung)
     M->>CA: POST /asset/pemeliharaan-karyawan/{id}/pelaksanaan
     CA->>PM: aturPelaksanaan()
@@ -337,7 +357,7 @@ Kolom utama `fase_pemeliharaan` (enum). Kolom `status` (`proses`/`selesai`) meng
 
 | fase_pemeliharaan | Label API | Tab | Arti | Menunggu |
 |---|---|---|---|---|
-| `konfirmasi_jadwal` | Konfirmasi Jadwal | jadwal | Negosiasi jadwal PM | Karyawan (ada usulan admin) / Admin (ada usulan karyawan) |
+| `konfirmasi_jadwal` | Konfirmasi Jadwal | jadwal | Negosiasi jadwal PM | Karyawan (ada usulan admin) / Admin (ada usulan karyawan: setujui atau tawar lagi) |
 | `penjadwalan` | Penjadwalan | jadwal | Jadwal disepakati | Admin: atur pelaksanaan |
 | `menunggu_pengambilan` | Menunggu Pengambilan | proses | Mekanisme diserahkan | Admin: checklist → Karyawan: serahkan |
 | `pelaksanaan` | Pelaksanaan PM | proses | PM berlangsung | PIC Pendamping (hadir) / Admin (diserahkan) |
@@ -355,7 +375,7 @@ Hasil PM (`status_item_pendamping`, NULL sebelum diisi): `normal`, `perlu_tindak
 stateDiagram-v2
     [*] --> konfirmasi_jadwal: Admin usulkan jadwal
     konfirmasi_jadwal --> konfirmasi_jadwal: Karyawan usulkan lain / Admin usulkan ulang
-    konfirmasi_jadwal --> penjadwalan: Karyawan setujui
+    konfirmasi_jadwal --> penjadwalan: Karyawan setujui / Admin setujui usulan karyawan
     penjadwalan --> pelaksanaan: Atur pelaksanaan (hadir langsung)
     penjadwalan --> menunggu_pengambilan: Atur pelaksanaan (diserahkan)
     menunggu_pengambilan --> pelaksanaan: Checklist admin + Karyawan serahkan
@@ -436,8 +456,9 @@ Format JSON `checklist_pengambilan` / `checklist_pengembalian`: `[{id_item, nama
 | `id_asset_trx_pemeliharaan_karyawan_item` | varchar PK | |
 | `id_asset_data` | varchar FK | Asset yang dipelihara |
 | `nama_asset`, `deskripsi_asset`, `kategori_asset` | varchar | Snapshot |
-| `status_item_pendamping` | enum NULL | Hasil akhir (item terberat) |
+| `status_item_pendamping` | enum NULL | Hasil akhir aset (pilihan pengisi; kosong = item terberat) |
 | `checklist_hasil` | text JSON | `[{id_item, nama_item, jenis, hasil, keterangan}]` |
+| `checklist_item_dipilih` | text JSON NULL | Array `id_item` yang dipilih admin untuk checklist hasil; NULL = semua item |
 | `keterangan_konfirmasi` | varchar(255) | Catatan umum pengisi hasil |
 | `tgl_pemeliharaan_selanjutnya` | datetime NULL | Hasil 1–3 dengan interval > 0 |
 | `tgl_rencana_penggantian_komponen` | date NULL | Wajib untuk hasil 3 |
@@ -479,22 +500,22 @@ Dicatat saat **serahkan** (karyawan → gudang), **terima** (gudang → karyawan
 ```text
 routes/modules/asset/RouteAsset.php
    ↓
-AssetAdminPemeliharaan_c (10 endpoint)        AssetKaryawanPemeliharaan_c (6 endpoint, pemegang & pendamping)
+AssetAdminPemeliharaan_c (11 endpoint)        AssetKaryawanPemeliharaan_c (6 endpoint, pemegang & pendamping)
    ↓  mutateAssetTrx / mutateTrxSaya → AssetNotification::send
 AssetPemeliharaanKaryawan_m extends Asset_m
-   ↓   ↔ AssetUpgradeKaryawan_m / AssetRusakKaryawan_m / AssetReturKaryawan_m / AssetOffboardingKaryawan_m (cek flow lain)
+   ↓   ↔ AssetUpgradeKaryawan_m / AssetRusakKaryawan_m / AssetReturKaryawan_m / AssetPenarikanKaryawan_m (cek flow lain)
    ↓   → AssetRequestKaryawan_m::store (unit pengganti)
 DB (header, item, jadwal, asset_pendamping_m, asset_data, asset_trx_log)
 ```
 
 | Layer | File | Isi |
 |---|---|---|
-| Route | `API/routes/modules/asset/RouteAsset.php` | 16 route PML01 |
-| Controller | `AssetAdminPemeliharaan_c.php` | getMonitoringPemeliharaan, getPemeliharaanOptions, getPemeliharaanKaryawan, getDetailPemeliharaanKaryawan, storePemeliharaanKaryawan, updateJadwalPemeliharaan, aturPelaksanaanPemeliharaan, checklistPengambilanPemeliharaan, hasilPemeliharaanKaryawan, reviewPemeliharaanKaryawan |
+| Route | `API/routes/modules/asset/RouteAsset.php` | 17 route PML01 |
+| Controller | `AssetAdminPemeliharaan_c.php` | getMonitoringPemeliharaan, getPemeliharaanOptions, getPemeliharaanKaryawan, getDetailPemeliharaanKaryawan, storePemeliharaanKaryawan, updateJadwalPemeliharaan, setujuiRevisiJadwalPemeliharaan, aturPelaksanaanPemeliharaan, checklistPengambilanPemeliharaan, hasilPemeliharaanKaryawan, reviewPemeliharaanKaryawan |
 | Controller | `AssetKaryawanPemeliharaan_c.php` | getPemeliharaanSaya, getDetailPemeliharaanSaya, konfirmasiJadwalPemeliharaanSaya, pelepasanPemeliharaanSaya, hasilPemeliharaanSaya, terimaPemeliharaanSaya |
-| Model | `AssetPemeliharaanKaryawan_m` | getMonitoring, countJatuhTempo, getAdminOptions, getPage, getDetail, store, updateJadwal, konfirmasiJadwal, aturPelaksanaan, checklistPengambilan, pelepasan, hasil, review, terima, getPendingForEmployee, getPendingForAdmin, countPendingForAdmin, hasActivePemeliharaanAsset |
+| Model | `AssetPemeliharaanKaryawan_m` | getMonitoring, countJatuhTempo, getAdminOptions, getPage, getDetail, store, updateJadwal, setujuiRevisiJadwal, konfirmasiJadwal, aturPelaksanaan, checklistPengambilan, pelepasan, hasil, review, terima, getPendingForEmployee, getPendingForAdmin, countPendingForAdmin, hasActivePemeliharaanAsset |
 | Helper bersama | `Asset_m` | `normalizeKondisiChecklist` (dipakai juga Upgrade), `komponenAssets`, `parseJadwalValue`, `insertAssetLog`, `nextSequence`, `lockCompany` |
-| Notifikasi | `App\Support\Asset\AssetNotification` | 14 event `pemeliharaan.*`, penerima baru `pendamping` |
+| Notifikasi | `App\Support\Asset\AssetNotification` | 15 event `pemeliharaan.*`, penerima baru `pendamping` |
 | Dashboard | `AssetAdmin_m::getSummary`, `AssetKaryawan_m` | `pemeliharaan_*` & `pemeliharaan[]` |
 
 ---
@@ -510,8 +531,11 @@ Fase menentukan jenis jadwal (§BR-012); insert baris jadwal (`menunggu` untuk P
 ### 21.3 Konfirmasi jadwal — `konfirmasiJadwal`
 Karyawan aktif, header milik karyawan, fase `konfirmasi_jadwal`, usulan admin terakhir terbuka → `revisi` (insert baris revisi) atau `konfirmasi` (insert baris konfirmasi, salin jadwal ke header, fase `penjadwalan`).
 
+### 21.3a Setujui usulan karyawan — `setujuiRevisiJadwal`
+Admin aktif → lock header → fase `konfirmasi_jadwal` dan baris jadwal PM terakhir `revisi` dari karyawan → INSERT baris jadwal `konfirmasi` (label admin) → salin tanggal/jam ke header, fase `penjadwalan`. Tidak ada pengecekan bahwa tanggal usulan belum lewat (RISK-009).
+
 ### 21.4 Atur pelaksanaan — `aturPelaksanaan`
-Fase `penjadwalan` → mekanisme valid → asset `terpakai` → vendor (master/teks) → lokasi → hadir: pendamping aktif + `pendampingMasterId` → fase `pelaksanaan`; diserahkan: jadwal pengambilan + baris jadwal → fase `menunggu_pengambilan`.
+Fase `penjadwalan` → mekanisme valid → asset `terpakai` → vendor (master/teks) → lokasi → validasi `checklist_dipilih` bila dikirim → hadir: pendamping aktif + `pendampingMasterId` → fase `pelaksanaan`; diserahkan: jadwal pengambilan + baris jadwal → fase `menunggu_pengambilan`.
 
 ### 21.5 Checklist pengambilan — `checklistPengambilan`
 Fase `menunggu_pengambilan`, checklist kosong, asset `terpakai` → `normalizeKondisiChecklist` → simpan JSON.
@@ -520,7 +544,7 @@ Fase `menunggu_pengambilan`, checklist kosong, asset `terpakai` → `normalizeKo
 Karyawan aktif, milik karyawan, checklist ada → asset `dalam_perbaikan` → log karyawan → gudang → fase `pelaksanaan`, `tgl/user_pelepasan`.
 
 ### 21.7 Hasil — `hasil`
-Pengisi = pendamping (payload `id_karyawan`) atau admin (`user_id`) → fase `pelaksanaan` → cek hak pendamping → asset dipegang (status sesuai mekanisme) → `normalizeHasilChecklist` → hasil terberat → UPDATE item → fase `menunggu_review`.
+Pengisi = pendamping (payload `id_karyawan`) atau admin (`user_id`) → fase `pelaksanaan` → cek hak pendamping → asset dipegang (status sesuai mekanisme) → `normalizeHasilChecklistDipilih` (hanya item terpilih) → `hasil_akhir` atau item terberat → UPDATE item → fase `menunggu_review`.
 
 ### 21.8 Review — `review`
 Fase `menunggu_review` → asset dipegang (`dalam_perbaikan` untuk diserahkan, `terpakai` untuk hadir) → hasil 4/5: tarik asset (`tgl_dialokasikan = '0000-00-00'`) + log + (opsional) `AssetRequestKaryawan_m::store` → `selesai`; hasil 1–3: `jadwalBerikutnya` (+ rencana penggantian hasil 3) → hadir `selesai` / diserahkan jadwal pengembalian + `menunggu_pengembalian`. Respons menambah `hasil`, `ditarik`, `id_request_pengganti`.
@@ -529,7 +553,8 @@ Fase `menunggu_review` → asset dipegang (`dalam_perbaikan` untuk diserahkan, `
 Fase `menunggu_pengembalian` → asset `dalam_perbaikan` di karyawan → checklist → asset `terpakai` → log gudang → karyawan → `selesai`, `tgl/user_diterima`.
 
 ### 21.10 Query baca
-- **Monitoring**: asset `flag = 1`, karyawan, `terpakai`, jadwal ≤ H+14, tanpa PM aktif; urut jadwal terdekat; `sisa_hari` negatif = terlambat; `watchlist` dari PM selesai terakhir bila hasil 2/3.
+- **Monitoring**: asset `flag = 1`, karyawan, `terpakai`, jadwal ≤ H+14, tidak terhapus, tanpa PM aktif; urut jadwal terdekat; `sisa_hari` negatif = terlambat; `watchlist` dari PM selesai terakhir bila hasil 2/3.
+- **Options `with_asset=1`**: daftar `asset` berisi semua yang memenuhi syarat **tanpa batas tanggal** (query dasar yang sama dengan Monitoring, bentuk baris sama, tanpa pagination). Tanpa parameter itu `asset` kosong.
 - **List**: tab `jadwal` (konfirmasi_jadwal, penjadwalan), `proses` (fase lain kecuali selesai), `selesai`; karyawan melihat PM sebagai pemegang **atau** pendamping (`peran`).
 - **Detail**: header, riwayat jadwal, `usulan_jadwal` terbuka, komponen, checklist, hasil, review, objek `aksi` sesuai peran.
 - **Pending admin**: usulan karyawan terakhir (`revisi`), `penjadwalan`, pengambilan tanpa checklist, `pelaksanaan` mekanisme diserahkan, `menunggu_review`.
@@ -562,7 +587,7 @@ Prefix `/asset`, header `Authorization: Bearer <JWT>`. Admin divalidasi `accessE
 | ID | Method | Endpoint | Aktor | Fungsi |
 |---|---|---|---|---|
 | API-001 | GET | `/pemeliharaan-karyawan/monitoring` | Admin | Asset jatuh tempo |
-| API-002 | GET | `/pemeliharaan-karyawan/options` | Admin | Vendor, karyawan aktif, unit pengganti, mekanisme, hasil |
+| API-002 | GET | `/pemeliharaan-karyawan/options` | Admin | Vendor, karyawan aktif, unit pengganti, mekanisme, hasil; `asset` bila `with_asset=1` |
 | API-003 | GET | `/pemeliharaan-karyawan` | Admin | List (`tab`, `limit` ≤ 50, `offset`) |
 | API-004 | POST | `/pemeliharaan-karyawan` | Admin | Buat PM + usulan jadwal |
 | API-005 | PUT | `/pemeliharaan-karyawan/{id}/jadwal` | Admin | Usul/ubah jadwal |
@@ -577,6 +602,7 @@ Prefix `/asset`, header `Authorization: Bearer <JWT>`. Admin divalidasi `accessE
 | API-014 | POST | `/karyawan/pemeliharaan/{id}/hasil` | Pendamping | Checklist hasil |
 | API-015 | POST | `/karyawan/pemeliharaan/{id}/terima` | Pemegang | Terima aset |
 | API-016 | GET | `/karyawan/pemeliharaan/{id}` | Pemegang/Pendamping | Detail |
+| API-017 | POST | `/pemeliharaan-karyawan/{id}/jadwal/setujui` | Admin | Setujui usulan jadwal karyawan |
 
 Terkait: `GET /asset/summary` (`pemeliharaan_perlu_proses`, `pemeliharaan_pending`, `pemeliharaan_jatuh_tempo_jumlah`, `pemeliharaan_jatuh_tempo`) dan Asset Saya (`pemeliharaan[]`).
 
@@ -607,6 +633,9 @@ Terkait: `GET /asset/summary` (`pemeliharaan_perlu_proses`, `pemeliharaan_pendin
 }
 ```
 
+### API-002 — Options dengan daftar asset
+`GET /asset/pemeliharaan-karyawan/options?with_asset=1` menambah `data.asset[]` (bentuk sama dengan `records` Monitoring: asset, jadwal, `sisa_hari`, `karyawan`, `watchlist`) berisi semua asset yang memenuhi BR-001 tanpa PM aktif, tanpa batas H-14. Parameter dibaca sebagai boolean; tanpa parameter, `asset` = `[]`. Bentrok flow lain (BR-002) baru ditolak saat membuat PM (API-004).
+
 ### API-004 — Buat PM
 
 ```http
@@ -627,6 +656,9 @@ Validasi: `id_asset_data` wajib, `tgl_jadwal` `Y-m-d` wajib, `jam_jadwal` `H:i` 
 
 `aksi` `konfirmasi|revisi`; untuk `revisi` tanggal, jam, keterangan wajib. Notif `pemeliharaan.jadwal_disetujui` / `pemeliharaan.jadwal_revisi` ke admin.
 
+### API-017 — Setujui usulan jadwal karyawan
+`POST /asset/pemeliharaan-karyawan/{id}/jadwal/setujui`, tanpa body. Syarat: fase `konfirmasi_jadwal` dan jadwal PM terakhir usulan karyawan; selain itu 422 "Tidak ada usulan jadwal alternatif yang perlu disetujui." Hasil: fase `penjadwalan`. Notif `pemeliharaan.revisi_disetujui` ke karyawan.
+
 ### API-006 — Atur pelaksanaan
 
 ```json
@@ -636,11 +668,12 @@ Validasi: `id_asset_data` wajib, `tgl_jadwal` `Y-m-d` wajib, `jam_jadwal` `H:i` 
   "nama_vendor": "Servis Laptop Contoh",
   "keterangan_vendor": "0812-0000-0000",
   "lokasi_pemeliharaan": "Ruang IT lantai 2",
-  "id_pic_pendamping": "EMP-01"
+  "id_pic_pendamping": "EMP-01",
+  "checklist_dipilih": [{"id_asset_data": "C0012026090001", "id_items": ["C001…UNIT"]}]
 }
 ```
 
-`nama_vendor` wajib bila `id_asset_vendor_m` kosong; `lokasi_pemeliharaan` wajib; `id_pic_pendamping` boleh dikirim tetapi **diabaikan** (PIC Pendamping otomatis: pemegang untuk hadir langsung, admin pengatur untuk diserahkan); `tgl_jadwal`/`jam_jadwal` (pengambilan) wajib untuk diserahkan. Notif hadir: `pemeliharaan.pendamping` (ke pendamping) + `pemeliharaan.dijadwalkan` (ke karyawan); diserahkan: `pemeliharaan.pengambilan`.
+`nama_vendor` wajib bila `id_asset_vendor_m` kosong; `lokasi_pemeliharaan` wajib; `id_pic_pendamping` boleh dikirim tetapi **diabaikan** (PIC Pendamping otomatis: pemegang untuk hadir langsung, admin pengatur untuk diserahkan); `tgl_jadwal`/`jam_jadwal` (pengambilan) wajib untuk diserahkan. Notif hadir: `pemeliharaan.pendamping` (ke pendamping) + `pemeliharaan.dijadwalkan` (ke karyawan); diserahkan: `pemeliharaan.pengambilan`. `checklist_dipilih` opsional: tepat satu entri untuk aset transaksi, `id_items` minimal 1, unik, dan milik aset itu; tidak dikirim atau null = semua item. Pelanggaran → 422, tidak ada data berubah.
 
 ### API-007 — Checklist pengambilan & API-015 — Terima
 
@@ -648,7 +681,7 @@ Validasi: `id_asset_data` wajib, `tgl_jadwal` `Y-m-d` wajib, `jam_jadwal` `H:i` 
 {"items": [{"id_item": "C001…UNIT", "kondisi": "normal", "ket_rusak": ""}, {"id_item": "C001…CHG", "kondisi": "rusak", "ket_rusak": "Kabel longgar"}]}
 ```
 
-Semua item asset (`komponen` di detail) wajib. Notif `pemeliharaan.checklist_pengambilan` / `pemeliharaan.diterima`.
+Semua item asset (`komponen` di detail) wajib, termasuk saat admin membatasi checklist hasil. Notif `pemeliharaan.checklist_pengambilan` / `pemeliharaan.diterima`.
 
 ### API-013 — Serahkan aset
 Tanpa body. Notif `pemeliharaan.dilepas` ke admin.
@@ -661,11 +694,12 @@ Tanpa body. Notif `pemeliharaan.dilepas` ke admin.
     {"id_item": "C001…UNIT", "hasil": "normal", "keterangan": ""},
     {"id_item": "C001…CHG", "hasil": "komponen_rusak_tidak_segera", "keterangan": "Adaptor panas"}
   ],
-  "keterangan": "Dikerjakan vendor, dibersihkan"
+  "keterangan": "Dikerjakan vendor, dibersihkan",
+  "hasil_akhir": "komponen_rusak_tidak_segera"
 }
 ```
 
-Respons menambah `hasil` (hasil akhir). Notif `pemeliharaan.hasil` ke admin.
+`items` harus persis sama dengan `komponen_hasil` di detail. `hasil_akhir` opsional (aplikasi selalu mengirimnya); tidak valid → 422 tanpa perubahan data. Respons menambah `hasil` (hasil akhir). Notif `pemeliharaan.hasil` ke admin.
 
 ### API-009 — Review & tindak lanjut
 
@@ -702,13 +736,15 @@ Respons menambah `hasil` (hasil akhir). Notif `pemeliharaan.hasil` ke admin.
   "riwayat_jadwal": [{"jenis_jadwal": "pemeliharaan", "jenis_alur": "menunggu", "label_alur": "admin", "tanggal": "2026-10-02", "jam": "10:00", "keterangan": ""}],
   "asset": {"id_asset_data": "C0012026090001", "nama_asset": "Laptop Kerja", "status_asset": "terpakai", "interval_pemeliharaan": 6},
   "komponen": [{"id_item": "C001…UNIT", "nama_item": "Unit Utama", "jenis": "aset_utama"}],
+  "komponen_hasil": [{"id_item": "C001…UNIT", "nama_item": "Unit Utama", "jenis": "aset_utama"}],
+  "checklist_dipilih": null,
   "hasil": {"status": "perlu_tindak_lanjut", "label": "Perlu Tindak Lanjut", "checklist": [], "user_hasil": "343243 - Pendamping Contoh"},
   "review": {"tgl_pemeliharaan_selanjutnya": "", "tindak_lanjut": "", "flag_unit_pengganti": false},
   "aksi": {"konfirmasi_jadwal": false, "pelepasan": false, "hasil": false, "terima": false}
 }
 ```
 
-Objek `aksi` admin: `usul_jadwal`, `ubah_jadwal`, `atur_pelaksanaan`, `checklist_pengambilan`, `hasil`, `review`. Karyawan hanya melihat PM miliknya atau yang ia dampingi (lainnya 404).
+Objek `aksi` admin: `usul_jadwal`, `setujui_revisi` (true bila usulan karyawan menunggu admin), `ubah_jadwal`, `atur_pelaksanaan`, `checklist_pengambilan`, `hasil`, `review`. Karyawan hanya melihat PM miliknya atau yang ia dampingi (lainnya 404).
 
 ---
 
@@ -730,20 +766,20 @@ Objek `aksi` admin: `usul_jadwal`, `ubah_jadwal`, `atur_pelaksanaan`, `checklist
 ## 26. Mobile Screen
 
 ### 26.1 Pemeliharaan Terjadwal — list
-Tab **Jadwal / Proses / Selesai**; kartu menampilkan asset, no_trx, badge fase, karyawan (admin), "Anda PIC Pendamping", hasil akhir berwarna, dan notice jadwal aktif. Admin punya ikon **Jatuh Tempo** di app bar.
+Tab **Jadwal / Proses / Selesai**; kartu menampilkan asset, no_trx, badge fase, karyawan (admin), "Anda PIC Pendamping", hasil akhir berwarna, dan notice jadwal aktif.
 
 ### 26.2 Jatuh Tempo Pemeliharaan (admin)
-Kartu per asset: nama, kategori/kode, badge **"5 hari lagi" / "Hari ini" / "Terlambat 2 hari"**, pemegang, jadwal PM, interval, notice **Catatan PM sebelumnya** (watchlist), tombol **Jadwalkan PM** (sheet jadwal).
+Kartu per asset: nama, kategori/kode, badge **"5 hari lagi" / "Hari ini" / "Terlambat 2 hari"**, pemegang, jadwal PM, interval, notice **Catatan PM sebelumnya** (watchlist), tombol **Jadwalkan PM** (sheet jadwal). Tombol mengambang **Ajukan Pemeliharaan** membuka halaman **Pilih Aset Pemeliharaan**: semua asset yang memenuhi syarat (termasuk yang belum jatuh tempo), pencarian nama, kode, nama atau NIK pemegang; daftar dimuat saat tombol ditekan, dengan spinner dan tombol coba lagi bila gagal.
 
 ### 26.3 Detail Pemeliharaan
-Header (no_trx, badge, asset, pemegang, interval) → timeline (Jadwal · Pelaksanaan · Review · [Pengembalian] · Selesai) → notice jadwal aktif (+ tombol Ubah Jadwal admin) → notice info fase sesuai peran → ringkasan pelaksanaan (mekanisme, jadwal, vendor, lokasi, pendamping) → form checklist kondisi / form checklist hasil (chip 5 tingkat + keterangan temuan + catatan umum) → ringkasan hasil → form review (catatan, rencana penggantian untuk hasil 3, unit pengganti untuk hasil 4–5) → ringkasan review → checklist pengambilan/pengembalian → riwayat jadwal. Tombol bawah sesuai `aksi`.
+Header (no_trx, badge, asset, pemegang, interval) → timeline (Jadwal · Pelaksanaan · Review · [Pengembalian] · Selesai) → notice jadwal aktif (+ tombol Ubah Jadwal admin) → notice info fase sesuai peran → ringkasan pelaksanaan (mekanisme, jadwal, vendor, lokasi, pendamping) → form checklist kondisi / form checklist hasil (chip 5 tingkat + keterangan temuan + catatan umum) → ringkasan hasil → form review (catatan, rencana penggantian untuk hasil 3, unit pengganti untuk hasil 4–5) → ringkasan review → checklist pengambilan/pengembalian → riwayat jadwal. Tombol bawah sesuai `aksi`; bila `setujui_revisi`, tampil dua tombol **Usulkan Jadwal Lain** dan **Setujui Jadwal** (dengan konfirmasi).
 
 ### 26.4 Sheet Atur Pelaksanaan
-Segmented mekanisme, dropdown vendor master + "Isi nama vendor manual", keterangan vendor, lokasi, pemilih PIC Pendamping (default pemegang). Mekanisme diserahkan lanjut ke sheet **Jadwal Pengambilan**.
+Segmented mekanisme, dropdown vendor master + "Isi nama vendor manual", keterangan vendor, lokasi, PIC Pendamping (ditampilkan, ditentukan otomatis), dan daftar **Item Checklist** dengan kotak centang (default semua; minimal 1; hanya dikirim bila diubah). Mekanisme diserahkan lanjut ke sheet **Jadwal Pengambilan**.
 
 ### 26.5 Entry point
 - Asset Saya: menu **Pemeliharaan**; banner teal sesuai `aksi` (`konfirmasi_jadwal`, `pelepasan`, `terima`, `hasil`).
-- Admin: tile **Pemeliharaan**, kartu **Pemeliharaan Perlu Diproses** (label aksi per fase) dan **Pemeliharaan Jatuh Tempo** (chip merah bila terlambat).
+- Admin: beranda aset kartu **Pemeliharaan Perlu Diproses** (label aksi per fase) dan **Pemeliharaan Jatuh Tempo** (chip merah bila terlambat; membuka halaman Jatuh Tempo); halaman **Pemeliharaan** → tab **Servis Berkala** → buat pemeliharaan → **Karyawan**.
 
 ---
 
@@ -753,9 +789,11 @@ Segmented mekanisme, dropdown vendor master + "Isi nama vendor manual", keterang
 |---|---|---|
 | Buka daftar / ganti tab | `getList(tab)` | API-003 / API-011 |
 | Buka Jatuh Tempo | `getMonitoring()` | API-001 |
+| Ajukan Pemeliharaan | `getOptions(withAsset: true)` | API-002 (`with_asset=1`) |
 | Jadwalkan PM | `store(idAsset, jadwal)` | API-004 |
 | Usulkan Jadwal / Ubah Jadwal (admin) | `updateJadwal(id, jadwal)` | API-005 |
-| Setujui Jadwal | `konfirmasiJadwal(id)` | API-012 |
+| Setujui Jadwal (karyawan) | `konfirmasiJadwal(id)` | API-012 |
+| Setujui Jadwal (admin) | `setujuiRevisi(id)` | API-017 |
 | Usulkan Jadwal Lain | `revisiJadwal(id, jadwal)` | API-012 |
 | Atur Pelaksanaan | `aturPelaksanaan(id, data, jadwalPengambilan?)` | API-006 |
 | Simpan Checklist (pengambilan) | `checklistPengambilan(id, items)` | API-007 |
@@ -776,7 +814,8 @@ Segmented mekanisme, dropdown vendor master + "Isi nama vendor manual", keterang
 | `usulan_jadwal` | `usulanTanggal/Jam/Keterangan` | Notice "Usulan Jadwal Admin"; kosong → "Menunggu jadwal baru dari admin" |
 | `karyawan.jabatan` (← `master_jabatan.nama` via `data_karyawan.id_jabatan`) | `AssetKerusakanKaryawan.jabatan` (default `''`) | Nama jabatan pemegang; tersedia di model, tampil di kartu Data Karyawan bila layar menampilkannya |
 | `riwayat_jadwal[]` | `riwayatJadwal` | Riwayat Jadwal |
-| `komponen[]` | `komponen` | Item checklist |
+| `komponen[]` | `komponen` | Item checklist pengambilan/pengembalian & daftar pilihan di sheet |
+| `komponen_hasil[]`, `checklist_dipilih` | `komponenHasil`, `checklistDipilih` | Item form checklist hasil; ringkasan "x dari y item" bila ada pilihan |
 | `hasil` (objek di detail, string di list) | `hasil.status/checklist` | Warna & label hasil |
 | `review` | `review` | PM berikutnya, rencana penggantian, tindak lanjut |
 | `aksi` | `AssetPemeliharaanAksi` | Tombol bawah |
@@ -795,8 +834,10 @@ Segmented mekanisme, dropdown vendor master + "Isi nama vendor manual", keterang
 | Kontak vendor | `keterangan_vendor` | header `keterangan_vendor` |
 | Lokasi | `lokasi_pemeliharaan` | header `lokasi_pemeliharaan` |
 | PIC Pendamping | `id_pic_pendamping` | header `id/nama/nik_pic_pendamping`, `id_asset_pendamping_m` |
+| Item checklist hasil | `checklist_dipilih[{id_asset_data,id_items}]` | item `checklist_item_dipilih` |
 | Checklist kondisi | `items[{id_item,kondisi,ket_rusak}]` | header `checklist_pengambilan` / `checklist_pengembalian` |
 | Checklist hasil | `items[{id_item,hasil,keterangan}]`, `keterangan` | item `checklist_hasil`, `status_item_pendamping`, `keterangan_konfirmasi` |
+| Hasil akhir aset | `hasil_akhir` | item `status_item_pendamping` |
 | Catatan review | `keterangan_review` | header `keterangan_review` |
 | Rencana penggantian | `tgl_rencana_penggantian_komponen` | item `tgl_rencana_penggantian_komponen` |
 | Unit pengganti | `id_asset_pengganti` | item `flag_unit_pengganti`, `id_trx_request_pengganti` (+ tabel request) |
@@ -821,8 +862,8 @@ Segmented mekanisme, dropdown vendor master + "Isi nama vendor manual", keterang
 
 ### 31.1 Mobile
 - Sheet jadwal: tanggal (≥ hari ini) & jam wajib.
-- Checklist hasil: semua item wajib dipilih ("Pilih hasil untuk setiap item."); keterangan temuan wajib untuk hasil selain normal.
-- Sheet pelaksanaan: vendor (manual) wajib, lokasi wajib; PIC Pendamping tidak dipilih (otomatis pemegang asset untuk hadir langsung).
+- Checklist hasil: **Hasil akhir aset** dan semua item yang tampil wajib dipilih ("Pilih hasil untuk setiap item."); keterangan temuan wajib untuk hasil selain normal.
+- Sheet pelaksanaan: vendor (manual) wajib, lokasi wajib; PIC Pendamping tidak dipilih (otomatis pemegang asset untuk hadir langsung); minimal 1 item checklist harus tercentang.
 - Review: tanggal rencana penggantian wajib untuk hasil 3.
 - Checklist kondisi: semua item wajib, rusak wajib keterangan.
 
@@ -837,11 +878,11 @@ Segmented mekanisme, dropdown vendor master + "Isi nama vendor manual", keterang
 |---|---|---|---|
 | Validasi request | 422 `VALIDATION_ERROR` | "Tanggal jadwal alternatif wajib diisi." | Snackbar warning |
 | Aturan bisnis | 422 `BUSINESS_RULE_VIOLATION` | "Tidak ada usulan jadwal yang perlu dikonfirmasi." | Snackbar error |
-| Bukan admin | 403 | "Pengguna tidak terdaftar sebagai admin asset." | Snackbar |
-| Detail bukan milik/pendamping | 404 `NOT_FOUND` | "Pemeliharaan asset tidak ditemukan." | Halaman gagal muat |
-| Error sistem | 500 `SYSTEM_ERROR` | "Terjadi kesalahan saat memproses transaksi asset." | Snackbar |
+| Bukan admin | 403 | "Pengguna tidak terdaftar sebagai admin aset." | Snackbar |
+| Detail bukan milik/pendamping | 404 `NOT_FOUND` | "Pemeliharaan aset tidak ditemukan." | Halaman gagal muat |
+| Error sistem | 500 `SYSTEM_ERROR` | "Terjadi kesalahan saat memproses transaksi aset." | Snackbar |
 
-422 lain: "Asset sedang diproses pada pemeliharaan lain.", "Jadwal tidak dapat diubah pada tahap ini.", "Jadwal pemeliharaan belum disepakati karyawan.", "Mekanisme pelaksanaan tidak valid.", "Vendor tidak ditemukan.", "Checklist pengambilan tidak dapat diisi saat ini.", "Aset belum siap diserahkan untuk pemeliharaan.", "Hasil pemeliharaan belum dikirim.", "Status asset sudah berubah atau tidak lagi dipegang karyawan.", "Tanggal serah terima tidak boleh sebelum tanggal pengajuan." (pesan helper jadwal bersama).
+422 lain: "Aset sedang diproses pada pemeliharaan lain.", "Jadwal tidak dapat diubah pada tahap ini.", "Jadwal pemeliharaan belum disepakati karyawan.", "Tidak ada usulan jadwal alternatif yang perlu disetujui.", "Mekanisme pelaksanaan tidak valid.", "Vendor tidak ditemukan.", "Checklist pengambilan tidak dapat diisi saat ini.", "Aset belum siap diserahkan untuk pemeliharaan.", "Hasil pemeliharaan belum dikirim.", "Status aset sudah berubah atau tidak lagi dipegang karyawan.", "Tanggal serah terima tidak boleh sebelum tanggal pengajuan." (pesan helper jadwal bersama).
 
 ---
 
@@ -866,6 +907,7 @@ Segmented mekanisme, dropdown vendor master + "Isi nama vendor manual", keterang
 | `pemeliharaan.usulan_jadwal` | Karyawan | Konfirmasi Jadwal Pemeliharaan | asset_detail_pemeliharaan |
 | `pemeliharaan.jadwal_disetujui` | Admin | Jadwal Pemeliharaan Disetujui | asset_admin_detail_pemeliharaan |
 | `pemeliharaan.jadwal_revisi` | Admin | Usulan Jadwal Alternatif | asset_admin_detail_pemeliharaan |
+| `pemeliharaan.revisi_disetujui` | Karyawan | Jadwal Pemeliharaan Disetujui | asset_detail_pemeliharaan |
 | `pemeliharaan.dijadwalkan` | Karyawan | Pemeliharaan Dijadwalkan | asset_detail_pemeliharaan |
 | `pemeliharaan.pendamping` | PIC Pendamping | Tugas PIC Pendamping | asset_detail_pemeliharaan |
 | `pemeliharaan.pengambilan` | Karyawan | Jadwal Pengambilan Asset | asset_detail_pemeliharaan |
@@ -895,27 +937,27 @@ Semua event punya versi ID & EN, disimpan ke `notif_data` dan dikirim FCM setela
 ## 36. Manual Book User/Admin
 
 ### A. Admin — Menjadwalkan PM
-1. **Asset Karyawan** → **Pemeliharaan** → ikon **Jatuh Tempo** (atau kartu *Pemeliharaan Jatuh Tempo*).
+1. Dari beranda aset buka kartu **Pemeliharaan Jatuh Tempo** (atau **Pemeliharaan** → **Servis Berkala** → buat pemeliharaan → **Karyawan**).
 2. Periksa sisa hari dan *Catatan PM sebelumnya* bila ada.
-3. Tekan **Jadwalkan PM**, isi tanggal, jam, catatan → simpan.
+3. Tekan **Jadwalkan PM**, isi tanggal, jam, catatan → simpan. Untuk asset yang belum jatuh tempo: tekan **Ajukan Pemeliharaan**, cari dan pilih asset, lalu isi jadwal.
 
 ### B. Karyawan — Menyetujui jadwal
 1. Buka banner **Konfirmasi Jadwal PM** atau menu **Pemeliharaan**.
 2. Tekan **Setujui Jadwal**, atau **Usulkan Jadwal Lain** dengan tanggal, jam, dan alasan.
 
 ### C. Admin — Menanggapi usulan karyawan
-Buka detail (kartu *Pemeliharaan Perlu Diproses* menampilkan "Usulkan Jadwal"), lihat **Riwayat Jadwal**, tekan **Usulkan Jadwal**.
+Buka detail dari kartu *Pemeliharaan Perlu Diproses*, lihat **Riwayat Jadwal**. Tekan **Setujui Jadwal** untuk menerima tanggal usulan karyawan, atau **Usulkan Jadwal Lain** untuk menawar lagi.
 
 ### D. Admin — Mengatur pelaksanaan
-Tekan **Atur Pelaksanaan** → pilih mekanisme → vendor (dari daftar atau isi manual), kontak vendor, lokasi → **Karyawan Hadir Langsung**: pilih PIC Pendamping → **Simpan**; **Diserahkan ke Admin/HR**: isi **Jadwal Pengambilan**.
+Tekan **Atur Pelaksanaan** → pilih mekanisme → vendor (dari daftar atau isi manual), kontak vendor, lokasi → hilangkan centang item yang tidak perlu diperiksa (default semua tercentang) → **Karyawan Hadir Langsung**: PIC Pendamping otomatis pemegang asset → **Simpan**; **Diserahkan ke Admin/HR**: isi **Jadwal Pengambilan**.
 
 ### E. Mekanisme diserahkan — Pengambilan
 1. Admin: saat mengambil asset, isi **Checklist Pengambilan** → **Simpan Checklist**.
 2. Karyawan: banner **Serahkan Aset untuk PM** → **Serahkan Aset**.
 
 ### F. Mengisi hasil PM
-- Hadir langsung: PIC Pendamping membuka banner **Isi Hasil PM**, memilih hasil setiap item bersama teknisi, mengisi keterangan temuan → **Kirim Hasil**.
-- Diserahkan: admin mengisi berdasarkan laporan vendor.
+- Hadir langsung: PIC Pendamping membuka banner **Isi Hasil PM**, memilih hasil setiap item bersama teknisi, mengisi keterangan temuan, memilih **Hasil akhir aset** → **Kirim Hasil**.
+- Diserahkan: admin mengisi berdasarkan laporan vendor, termasuk **Hasil akhir aset**.
 
 ### G. Admin — Review & tindak lanjut
 Buka detail → periksa hasil → isi catatan → hasil 3: **Rencana penggantian komponen**; hasil 4–5: pilih **Unit pengganti** bila perlu → **Simpan Review** (diserahkan: isi **Jadwal Pengembalian**; unit pengganti: isi **Jadwal Pengiriman Unit Pengganti**).
@@ -930,7 +972,9 @@ Banner **Terima Aset Hasil PM** → isi checklist kondisi → **Terima Aset**.
 | Button | Peran | Tampil bila |
 |---|---|---|
 | Jadwalkan PM | Admin | Asset di daftar Jatuh Tempo |
-| Usulkan Jadwal | Admin | `aksi.usul_jadwal` (fase konfirmasi_jadwal) |
+| Ajukan Pemeliharaan | Admin | Selalu, di halaman Jatuh Tempo |
+| Usulkan Jadwal | Admin | `aksi.usul_jadwal` dan bukan `setujui_revisi` |
+| Setujui Jadwal + Usulkan Jadwal Lain | Admin | `aksi.setujui_revisi` (karyawan mengusulkan lain) |
 | Ubah Jadwal | Admin | `aksi.ubah_jadwal` (menunggu_pengambilan / menunggu_pengembalian) |
 | Atur Pelaksanaan | Admin | `aksi.atur_pelaksanaan` |
 | Simpan Checklist | Admin | `aksi.checklist_pengambilan` |
@@ -947,9 +991,9 @@ Banner **Terima Aset Hasil PM** → isi checklist kondisi → **Terima Aset**.
 | ID | Skenario | Hasil yang diharapkan |
 |---|---|---|
 | TC-01 | Asset jatuh tempo muncul di monitoring | Tercantum dengan `sisa_hari`, hilang setelah PM dibuat |
-| TC-02 | Buat PM asset tanpa flag pemeliharaan | 422 "Asset tidak memiliki jadwal pemeliharaan aktif." |
+| TC-02 | Buat PM asset tanpa flag pemeliharaan | 422 "Aset tidak memiliki jadwal pemeliharaan aktif." |
 | TC-03 | Buat PM kedua untuk asset yang sama | 422 "…pemeliharaan lain." |
-| TC-04 | Upgrade / Kerusakan / Retur / Offboarding untuk asset dalam PM | Ditolak "…pemeliharaan." |
+| TC-04 | Upgrade / Kerusakan / Retur / Penarikan untuk asset dalam PM | Ditolak "…pemeliharaan." |
 | TC-05 | Karyawan usulkan jadwal lain tanpa alasan | 422 |
 | TC-06 | Karyawan konfirmasi saat usulan terakhir miliknya | 422 "Tidak ada usulan jadwal…" |
 | TC-07 | Admin usulkan ulang lalu karyawan setujui | Fase `penjadwalan`, jadwal tersalin ke header |
@@ -969,8 +1013,20 @@ Banner **Terima Aset Hasil PM** → isi checklist kondisi → **Terima Aset**.
 | TC-21 | Karyawan lain membuka detail | 404 |
 | TC-22 | Notifikasi rute | Admin: `asset_admin_detail_pemeliharaan`; karyawan: `asset_detail_pemeliharaan` |
 | TC-23 | Dashboard sebelum SQL diterapkan | Bagian PML01 kosong, modul lain tetap jalan |
+| TC-24 | Admin mengajukan PM untuk asset yang belum jatuh tempo | Muncul di `options?with_asset=1`, PM berhasil dibuat |
+| TC-25 | Options tanpa `with_asset` | `asset` kosong |
+| TC-26 | Admin menyetujui usulan jadwal karyawan | Fase `penjadwalan`, jadwal usulan tersalin ke header, notif `pemeliharaan.revisi_disetujui` |
+| TC-27 | Admin menyetujui saat jadwal terakhir usulan admin | 422 "Tidak ada usulan jadwal alternatif yang perlu disetujui." |
+| TC-28 | Daftar asset gagal dimuat di halaman pilih | Pesan error dan tombol coba lagi |
+| TC-29 | Atur pelaksanaan tanpa mengubah centangan | Semua item masuk checklist hasil, `checklist_item_dipilih` NULL |
+| TC-30 | Admin memilih sebagian item | Checklist hasil hanya item terpilih; pengambilan/pengembalian tetap semua item |
+| TC-31 | Kirim hasil berisi item di luar pilihan atau kurang | 422 "Seluruh item aset wajib diperiksa." |
+| TC-32 | Pilihan kosong, ganda, atau milik aset lain | 422, tidak ada data berubah |
+| TC-33 | Hasil akhir dipilih lebih ringan dari item terberat | Hasil akhir pilihan disimpan dan diikuti review |
+| TC-34 | Kirim hasil tanpa `hasil_akhir` (aplikasi lama) | Hasil akhir = item terberat |
+| TC-35 | `hasil_akhir` tidak valid | 422 "Hasil akhir aset tidak valid.", tidak ada data berubah |
 
-Test otomatis API (6): `test_monitoring_lists_due_asset_and_store_blocks_duplicates`, `test_retur_and_offboarding_reject_asset_in_maintenance`, `test_hadir_langsung_flow_with_negotiation_and_pendamping`, `test_diserahkan_flow_returns_asset_after_review`, `test_tidak_dapat_diperbaiki_withdraws_asset_to_warehouse`, `test_routes_confirm_schedule_and_notify_admin`. Mobile (6): teks id/en, parsing detail/list, hasil terberat, summary & Asset Saya, monitoring. ⚠️ TC-19 (unit pengganti) belum diuji otomatis.
+Test otomatis API (22, termasuk 5 untuk `hasil_akhir`): `test_monitoring_lists_due_asset_and_store_blocks_duplicates`, `test_options_list_not_yet_due_asset_and_store_succeeds`, `test_retur_and_penarikan_reject_asset_in_maintenance`, `test_hadir_langsung_flow_with_negotiation_and_pendamping`, `test_diserahkan_flow_returns_asset_after_review`, `test_tidak_dapat_diperbaiki_withdraws_asset_to_warehouse`, `test_review_without_interval_finishes_hadir_langsung`, `test_options_endpoint_parses_with_asset_query_as_boolean`, `test_routes_confirm_schedule_and_notify_admin`, `test_admin_approves_employee_revision_and_moves_to_penjadwalan`, `test_approve_revision_rejected_when_last_schedule_is_admin_proposal`, `test_route_approve_revision_notifies_employee`, `test_hadir_langsung_hasil_requires_exactly_selected_items`, `test_diserahkan_selection_keeps_all_items_for_pickup_and_return`, `test_without_selection_all_items_are_used`, `test_invalid_selection_is_rejected_without_changes`, `test_route_atur_pelaksanaan_validates_and_stores_selection`. Mobile (23): teks id/en, parsing detail/list/options, hasil terberat, summary & Asset Saya, monitoring, halaman pilih asset (cari, spinner, coba lagi), tombol Ajukan, tombol setujui usulan admin, pilihan item checklist, dan hasil akhir aset wajib dipilih. ⚠️ TC-19 (unit pengganti) belum diuji otomatis; belum ada uji end-to-end di server dan perangkat nyata.
 
 ---
 
@@ -997,12 +1053,14 @@ Test otomatis API (6): `test_monitoring_lists_due_asset_and_store_blocks_duplica
 |---|---|---|---|
 | Karyawan tidak pernah menjawab usulan | PM tertahan di `konfirmasi_jadwal` | Asset terkunci dari flow lain | Pembatalan / kedaluwarsa |
 | Interval 0 | Tidak ada jadwal berikutnya; asset tak muncul lagi di monitoring | PM berkala terhenti | Validasi interval saat flag aktif |
-| Asset pindah tangan di tengah PM | Aksi berikutnya 422 "Status asset sudah berubah…" | Transaksi macet | Pembatalan admin |
+| Asset pindah tangan di tengah PM | Aksi berikutnya 422 "Status aset sudah berubah…" | Transaksi macet | Pembatalan admin |
 | Pendamping = pemegang | Diizinkan; karyawan menilai asset sendiri | Objektivitas | Review admin (sudah wajib) |
 | Pendamping dinonaktifkan | Tidak bisa kirim hasil; admin masih bisa (fallback) | – | – |
 | Unit pengganti tidak tersedia saat review | Seluruh review gagal (rollback) | – | Pilih unit lain |
 | Jadwal PM lewat tanpa pelaksanaan | Tidak ada pengingat | – | Jalur A |
 | SQL belum diterapkan | Endpoint PML01 500; dashboard kosong | – | Terapkan SQL (RISK-001) |
+| SQL kolom item dipilih belum dijalankan | Atur pelaksanaan yang membawa pilihan item gagal (rollback); tanpa pilihan tetap jalan | – | Jalankan `sql-pml01-karyawan-item-dipilih.sql` |
+| Semua item terpilih dihapus dari aset | Checklist hasil kembali memakai semua item | – | – |
 
 ---
 
@@ -1014,7 +1072,7 @@ Test otomatis API (6): `test_monitoring_lists_due_asset_and_store_blocks_duplica
 **Recommendation:** jalankan SQL di semua environment; buat migration padanan; sertakan `pemeliharaan_karyawan` di daftar enum migration lain.
 
 ### RISK-002 — Tidak ada pembatalan / kedaluwarsa (SEDANG)
-PM yang tidak berlanjut mengunci asset dari Upgrade, Kerusakan, Retur, dan Offboarding tanpa jalan keluar.
+PM yang tidak berlanjut mengunci asset dari Upgrade, Kerusakan, Retur, dan Penarikan tanpa jalan keluar.
 
 ### RISK-003 — Karyawan nonaktif menghentikan alur (SEDANG)
 Konfirmasi jadwal, serahkan, dan terima mensyaratkan karyawan aktif; admin tidak punya aksi pengganti (kecuali isi hasil).
@@ -1034,6 +1092,15 @@ Notifikasi (termasuk pendamping & penambahan pengganti) dikirim setelah commit; 
 ### RISK-008 — Pengisian `tgl_dialokasikan = '0000-00-00'` ditolak bila `NO_ZERO_DATE` (SEDANG)
 Nilai `'0000-00-00'` pada `asset_data.tgl_dialokasikan` (aset kembali ke gudang) ditolak MySQL/MariaDB bila `sql_mode` memuat `NO_ZERO_DATE` atau strict mode, sehingga transaksi terkait gagal. Server dev sudah dicek dan aman; periksa `SELECT @@sql_mode` di tiap environment sebelum deploy API. Status: Terbuka.
 
+### RISK-009 — Usulan jadwal yang sudah lewat masih bisa disetujui admin (RENDAH)
+API-017 tidak memeriksa tanggal usulan karyawan terhadap hari ini, sehingga PM bisa masuk `penjadwalan` dengan jadwal lampau. Saran: tolak tanggal lampau atau tampilkan peringatan. Status: Terbuka.
+
+### RISK-010 — Daftar pilih asset tanpa pagination (RENDAH)
+`options?with_asset=1` mengembalikan semua asset yang memenuhi syarat sekaligus; respons membesar mengikuti jumlah asset. Status: Terbuka.
+
+### RISK-011 — Aplikasi lama saat item checklist dipilih sebagian (SEDANG)
+Aplikasi versi lama mengirim semua item saat mengisi hasil, sehingga ditolak 422 bila admin memilih sebagian item. Keputusan (10 Des 2026): server tidak dilonggarkan; pengguna **wajib memperbarui aplikasi** sebelum pilihan item dipakai. Admin dengan aplikasi baru tetap dapat mengisi hasil. Status: Diterima.
+
 ---
 
 ## 42. Dependency
@@ -1048,8 +1115,8 @@ asset_data (dalam_perbaikan ↔ terpakai | rusak @gudang, jadwal_pemeliharaan ba
 Penambahan KRY-03 (unit pengganti) · PML02 / PML04 (ada, belum terhubung otomatis)
 
 Aturan silang:
-  - PML01 mengecek: pemeliharaan lain, Upgrade, Kerusakan, Retur, Offboarding
-  - Dicek oleh: Upgrade, Kerusakan, Retur, Offboarding (hasActivePemeliharaanAsset)
+  - PML01 mengecek: pemeliharaan lain, Upgrade, Kerusakan, Retur, Penarikan
+  - Dicek oleh: Upgrade, Kerusakan, Retur, Penarikan (hasActivePemeliharaanAsset)
   - Summary admin: pemeliharaan_perlu_proses / _pending / _jatuh_tempo(_jumlah); Asset Saya: pemeliharaan[]
 ```
 
@@ -1061,13 +1128,13 @@ Aturan silang:
 |---|---|---|
 | `API/app/Models/Asset/AssetPemeliharaanKaryawan_m.php` | Model | Seluruh logika PML01 |
 | `API/app/Models/Asset/Asset_m.php` | Model | `normalizeKondisiChecklist` + helper bersama |
-| `API/app/Http/Controllers/Asset/Admin/AssetAdminPemeliharaan_c.php` | Controller | 10 endpoint admin, `PEMELIHARAAN_HASIL_RULES` |
+| `API/app/Http/Controllers/Asset/Admin/AssetAdminPemeliharaan_c.php` | Controller | 11 endpoint admin, `PEMELIHARAAN_HASIL_RULES` |
 | `API/app/Http/Controllers/Asset/Karyawan/AssetKaryawanPemeliharaan_c.php` | Controller | 6 endpoint karyawan |
-| `API/routes/modules/asset/RouteAsset.php` | Route | 16 route |
-| `API/app/Support/Asset/AssetNotification.php` | Notifikasi | 14 event, penerima `pendamping` |
+| `API/routes/modules/asset/RouteAsset.php` | Route | 17 route |
+| `API/app/Support/Asset/AssetNotification.php` | Notifikasi | 15 event, penerima `pendamping` |
 | `API/app/Models/Asset/AssetAdmin_m.php`, `AssetKaryawan_m.php` | Dashboard | Summary & pending |
-| `API/app/Models/Asset/AssetUpgradeKaryawan_m.php`, `AssetRusakKaryawan_m.php`, `AssetReturKaryawan_m.php`, `AssetOffboardingKaryawan_m.php` | Model | Pemakai `hasActivePemeliharaanAsset` |
-| `API/tests/Asset/AssetPemeliharaanKaryawanTest.php` | Test | 7 test |
+| `API/app/Models/Asset/AssetUpgradeKaryawan_m.php`, `AssetRusakKaryawan_m.php`, `AssetReturKaryawan_m.php`, `AssetPenarikanKaryawan_m.php` | Model | Pemakai `hasActivePemeliharaanAsset` |
+| `API/tests/Asset/AssetPemeliharaanKaryawanTest.php` | Test | 12 test |
 | `API/diagram-asset.dbml`, `Claude outputs/sql-pml01-pemeliharaan-karyawan.sql` | DB | Skema & SQL |
 | `MOBILE/lib/Repository/Model/Asset/mAssetPemeliharaan.dart` | Model | |
 | `MOBILE/lib/Repository/Service/assetPemeliharaanApi.dart` | Service | |
@@ -1076,14 +1143,14 @@ Aturan silang:
 | `MOBILE/lib/Setting/router.dart`, `lib/Bloc/NavigatorBloc.dart` | Navigasi | Route & event |
 | `MOBILE/lib/UI/Modul/Asset/AssetSaya/HalamanAssetSaya.dart`, `…/AssetAdminKaryawan/HalamanAssetAdminKaryawan.dart` | Entry point | Menu, banner, kartu |
 | `MOBILE/assets/id/asset.json`, `assets/en/asset.json` | Bahasa | Grup `pemeliharaan` |
-| `MOBILE/test/asset/asset_pemeliharaan_test.dart` | Test | 8 test |
+| `MOBILE/test/asset/asset_pemeliharaan_test.dart` | Test | 17 test |
 
 ---
 
 ## 44. Developer Notes
 
 - **Terapkan SQL dulu.** Tanpa kolom baru, endpoint PML01 gagal; `skemaSiap()` hanya melindungi dashboard dan modul lain.
-- **Hasil akhir dihitung server.** Klien mengirim hasil per item; `status_item_pendamping` = item terberat (urutan konstanta `HASIL`).
+- **Hasil akhir aset.** Klien mengirim hasil per item dan `hasil_akhir` pilihan pengisi; tanpa `hasil_akhir`, server memakai item terberat (urutan konstanta `HASIL`).
 - **Peran dari header.** Karyawan yang sama bisa pemegang sekaligus pendamping (`peran = pemegang_pendamping`); aksi hasil hanya dibuka untuk hadir langsung.
 - **Unit pengganti memakai Penambahan.** `AssetRequestKaryawan_m::store` dipanggil di dalam transaksi review; kegagalannya membatalkan review.
 - **Jadwal berikutnya** memakai `addMonthsNoOverflow` (31 Jan + 1 bulan → 28/29 Feb).
@@ -1097,7 +1164,7 @@ Aturan silang:
 | Langkah bisnis | Mobile | API | Model | DB |
 |---|---|---|---|---|
 | Monitoring (Jalur B) | HalamanMonitoringPemeliharaan | API-001 | getMonitoring | asset_data |
-| Konfirmasi jadwal (2B) | Detail: Setujui / Usulkan Lain | API-004, 005, 012 | store, updateJadwal, konfirmasiJadwal | header, jadwal |
+| Konfirmasi jadwal (2B) | Detail: Setujui / Usulkan Lain | API-004, 005, 012, 017 | store, updateJadwal, konfirmasiJadwal, setujuiRevisiJadwal | header, jadwal |
 | Mekanisme + Fase 3 | Sheet Atur Pelaksanaan | API-006 | aturPelaksanaan | header, asset_pendamping_m |
 | Pengambilan (2C) | Checklist + Serahkan | API-007, 013 | checklistPengambilan, pelepasan | header, asset_data, asset_trx_log |
 | Pelaksanaan (4) | Checklist Hasil | API-008, 014 | hasil | item |
@@ -1181,7 +1248,7 @@ POST /asset/pemeliharaan-karyawan
 **Diproses API** (`AssetAdminPemeliharaan_c::storePemeliharaanKaryawan` → `store`, satu `DB::transaction`)
 1. Validasi: `id_asset_data`, `tgl_jadwal` (`Y-m-d`), `jam_jadwal` (`H:i`) wajib. Cek admin, `lockCompany`.
 2. Jadwal tanggal ≥ hari ini. Asset diambil `FOR UPDATE`: dipegang karyawan, `terpakai`, `flag_pemeliharaan = 1`.
-3. `assetBlockMessage`: tidak ada PM aktif lain, upgrade, laporan kerusakan, retur, atau offboarding atas asset itu.
+3. `assetBlockMessage`: tidak ada PM aktif lain, upgrade, laporan kerusakan, retur, atau penarikan atas asset itu.
 4. Pemegang harus karyawan aktif (cabang dan departemen diambil untuk snapshot).
 5. Generate ID: header urutan 1 → `CMP001202610001`, `no_trx = PML01-2-202610001`.
 6. INSERT header (`fase_pemeliharaan = konfirmasi_jadwal`, `mekanisme_pelaksanaan = hadir_langsung` sebagai nilai awal, `status = proses`), INSERT item (hasil NULL), INSERT baris jadwal pertama (`jenis_jadwal = pemeliharaan`, `jenis_alur = menunggu`, `label_alur = admin`).
@@ -1335,7 +1402,8 @@ POST /asset/karyawan/pemeliharaan/CMP001202610001/hasil
     { "id_item": "CMP001ITEM0401", "hasil": "normal", "keterangan": "" },
     { "id_item": "CMP001ITEM0402", "hasil": "komponen_rusak_tidak_segera", "keterangan": "Adaptor panas" }
   ],
-  "keterangan": "Dikerjakan vendor, dibersihkan"
+  "keterangan": "Dikerjakan vendor, dibersihkan",
+  "hasil_akhir": "komponen_rusak_tidak_segera"
 }
 ```
 
@@ -1343,8 +1411,8 @@ POST /asset/karyawan/pemeliharaan/CMP001202610001/hasil
 1. Fase harus `pelaksanaan` ("Pemeliharaan belum berada pada tahap pelaksanaan.").
 2. Via karyawan: mekanisme harus hadir langsung **dan** `id_pic_pendamping` = penggunanya ("Hanya PIC Pendamping yang dapat mengisi hasil pemeliharaan."). Admin dapat mengisi lewat API-008 untuk semua mekanisme.
 3. Asset masih dipegang (`terpakai` untuk hadir langsung, `dalam_perbaikan` untuk diserahkan).
-4. `normalizeHasilChecklist`: **semua** komponen wajib dinilai ("Seluruh item aset wajib diperiksa."); `hasil` salah satu dari lima tingkat ("Hasil pemeriksaan item tidak valid."); selain `normal` wajib keterangan.
-5. Hasil akhir = **item terberat** (urutan: normal < perlu_tindak_lanjut < komponen_rusak_tidak_segera < komponen_rusak_perlu_segera < tidak_dapat_diperbaiki) → `komponen_rusak_tidak_segera`.
+4. `normalizeHasilChecklistDipilih`: item terpilih wajib dinilai (di contoh ini admin tidak mengubah pilihan, jadi semua komponen) ("Seluruh item aset wajib diperiksa."); `hasil` salah satu dari lima tingkat ("Hasil pemeriksaan item tidak valid."); selain `normal` wajib keterangan.
+5. Hasil akhir = `hasil_akhir` yang dipilih Wulan (di contoh ini sama dengan item terberat; urutan: normal < perlu_tindak_lanjut < komponen_rusak_tidak_segera < komponen_rusak_perlu_segera < tidak_dapat_diperbaiki) → `komponen_rusak_tidak_segera`.
 6. UPDATE item (`status_item_pendamping`, `checklist_hasil`, `keterangan_konfirmasi`) dan header (`fase = menunggu_review`, `tgl_hasil`, `user_hasil`).
 7. Notifikasi `pemeliharaan.hasil` ke admin.
 
@@ -1432,11 +1500,11 @@ Pada pemantauan berikutnya asset ini muncul di `watchlist` karena hasil terakhir
 
 | Situasi | Langkah | HTTP | Pesan | Perubahan database |
 |---|---|:---:|---|---|
-| Asset bukan milik karyawan / tidak ditemukan | 1 | 422 | Asset tidak ditemukan atau tidak dipegang karyawan. | Tidak ada |
-| Asset bukan `terpakai` | 1 | 422 | Hanya asset berstatus terpakai yang dapat dipelihara. | Tidak ada |
-| `flag_pemeliharaan` tidak aktif | 1 | 422 | Asset tidak memiliki jadwal pemeliharaan aktif. | Tidak ada |
-| Pemegang tidak aktif | 1 | 422 | Karyawan pemegang asset tidak ditemukan atau tidak aktif. | Tidak ada |
-| Asset di PM / upgrade / kerusakan / retur / offboarding lain | 1 | 422 | Asset sedang diproses pada pemeliharaan lain. / …upgrade. / …laporan kerusakan. / …retur. / …offboarding. | Tidak ada |
+| Asset bukan milik karyawan / tidak ditemukan | 1 | 422 | Aset tidak ditemukan atau tidak dipegang karyawan. | Tidak ada |
+| Asset bukan `terpakai` | 1 | 422 | Hanya aset berstatus terpakai yang dapat dipelihara. | Tidak ada |
+| `flag_pemeliharaan` tidak aktif | 1 | 422 | Aset tidak memiliki jadwal pemeliharaan aktif. | Tidak ada |
+| Pemegang tidak aktif | 1 | 422 | Karyawan pemegang aset tidak ditemukan atau tidak aktif. | Tidak ada |
+| Asset di PM / upgrade / kerusakan / retur / penarikan lain | 1 | 422 | Aset sedang diproses pada pemeliharaan lain. / …upgrade. / …laporan kerusakan. / …retur. / …penarikan. | Tidak ada |
 | Jadwal sebelum hari ini / tidak lengkap | 1, 3 | 422 | Tanggal dan jam serah terima wajib diisi. / Format jadwal serah terima tidak valid. | Tidak ada |
 | Menjawab usulan yang tidak ada | 2, 4 | 422 | Tidak ada usulan jadwal yang perlu dikonfirmasi. | Tidak ada |
 | Revisi tanpa alasan | 2 | 422 | Alasan usulan jadwal alternatif wajib diisi. | Tidak ada |
@@ -1454,8 +1522,8 @@ Pada pemantauan berikutnya asset ini muncul di `watchlist` karena hasil terakhir
 | Review sebelum hasil dikirim | 7 | 422 | Hasil pemeliharaan belum dikirim. | Tidak ada |
 | Hasil 3 tanpa tanggal rencana penggantian | 7 | 422 | Tanggal rencana penggantian komponen wajib diisi. | Tidak ada |
 | Terima sebelum dijadwalkan kembali | – | 422 | Aset belum dijadwalkan untuk dikembalikan. | Tidak ada |
-| Karyawan membuka PM bukan miliknya / bukan pendampingnya | – | 404 | Pemeliharaan asset tidak ditemukan. | Tidak ada |
-| Pengguna bukan admin asset | 0, 1, 3, 5, 7 | 403 / 422 | Pengguna tidak memiliki akses admin asset. / Pengguna tidak terdaftar sebagai admin asset. | Tidak ada |
+| Karyawan membuka PM bukan miliknya / bukan pendampingnya | – | 404 | Pemeliharaan aset tidak ditemukan. | Tidak ada |
+| Pengguna bukan admin asset | 0, 1, 3, 5, 7 | 403 / 422 | Pengguna tidak memiliki akses admin asset. / Pengguna tidak terdaftar sebagai admin aset. | Tidak ada |
 | Skema belum diterapkan | semua | 500 | Endpoint PML01 gagal sebelum SQL fase diterapkan (RISK-001). | Tidak ada |
 | Token kedaluwarsa | semua | 401 | Token telah expired. Mobile me-refresh token sekali lalu mengulang request. | Tidak ada |
 
@@ -1497,6 +1565,7 @@ Semua pelanggaran aturan dilempar sebagai `InvalidArgumentException` di dalam `D
 - [x] DBML diperbarui (`[FIX PML01]`)
 - [x] SQL manual + rollback
 - [ ] SQL dijalankan di semua environment
+- [ ] SQL kolom `checklist_item_dipilih` dijalankan (`sql-pml01-karyawan-item-dipilih.sql`)
 - [ ] Migration Lumen padanan
 
 ### Backend
@@ -1504,10 +1573,12 @@ Semua pelanggaran aturan dilempar sebagai `InvalidArgumentException` di dalam `D
 - [x] Negosiasi jadwal
 - [x] Dua mekanisme + PIC Pendamping
 - [x] Checklist hasil 5 tingkat, hasil terberat
+- [x] Pilihan item checklist hasil oleh admin; hasil akhir aset oleh pengisi
 - [x] Review: jadwal berikutnya, penarikan, unit pengganti
 - [x] Blokir lintas modul dua arah
-- [x] Notifikasi 14 event
-- [x] Test otomatis (6)
+- [x] Pengajuan sebelum jatuh tempo + persetujuan admin atas usulan karyawan
+- [x] Notifikasi 15 event
+- [x] Test otomatis (22)
 - [ ] Notifikasi otomatis Jalur A (scheduler)
 - [ ] Integrasi otomatis ke PML02 / PML04 (modulnya sudah ada)
 - [ ] Pembatalan / kedaluwarsa
@@ -1517,7 +1588,7 @@ Semua pelanggaran aturan dilempar sebagai `InvalidArgumentException` di dalam `D
 - [x] List, monitoring, detail, sheet pelaksanaan
 - [x] Banner Asset Saya & kartu beranda admin
 - [x] Bahasa id/en
-- [x] Test model (6)
+- [x] Test model & widget (23)
 - [ ] Uji end-to-end di perangkat
 
 ### Documentation
@@ -1530,6 +1601,9 @@ Semua pelanggaran aturan dilempar sebagai `InvalidArgumentException` di dalam `D
 
 | Version | Date | Changes |
 |---|---|---|
+| 1.7 | 2026-12-10 | Pengisi hasil kini memilih **Hasil akhir aset** seperti gudang dan ruangan (`hasil_akhir`, opsional di API, wajib di aplikasi; kosong = item terberat). Tanpa perubahan skema. API dirilis lebih dulu daripada mobile. Menambah TC-33 s/d TC-35. |
+| 1.6 | 2026-12-10 | Admin dapat **memilih item checklist hasil** di Atur Pelaksanaan (default semua; `checklist_dipilih`, kolom baru `checklist_item_dipilih`, response `komponen_hasil`). Checklist pengambilan/pengembalian tetap semua item. Membetulkan keterangan: PIC Pendamping tidak dipilih di sheet. Menambah TC-29 s/d TC-32 dan RISK-011. |
+| 1.5 | 2026-12-10 | Admin dapat **mengajukan PM sebelum jatuh tempo** (tombol Ajukan Pemeliharaan; `GET options?with_asset=1`). Admin dapat **menyetujui usulan jadwal karyawan** (API-017, `aksi.setujui_revisi`, notifikasi `pemeliharaan.revisi_disetujui`). Sinkronisasi kode: pesan error memakai "aset", flow offboarding menjadi penarikan, asset terhapus (soft delete) dikecualikan, entry point admin lewat beranda aset dan halaman Pemeliharaan. Menambah TC-24 s/d TC-28, RISK-009, RISK-010. |
 | 1.4 | 2026-11-05 | Kolom baru `asset_data.tgl_dialokasikan` (date, NULL) pada PML01: review hasil 4 atau 5 yang menarik aset ke gudang mengisinya `'0000-00-00'`. Hasil 1 sampai 3 tidak mengubah pemegang sehingga tidak mengubah kolom ini. Menambah penyebutan di §21, §22, §45.4, dan RISK-008. Tidak ada perubahan endpoint, payload, response, atau mobile. |
 | 1.3 | 2026-10-22 | Menambah §45.4 *Walkthrough Lengkap dengan Contoh Data* (negosiasi jadwal, atur pelaksanaan hadir langsung, checklist hasil 5 tingkat, review dan jadwal PM berikutnya; variasi diserahkan ke admin, asset ditarik, unit pengganti; kasus gagal). Sinkronisasi kode: tabel log ternyata `asset_trx_log` (`id_asset_trx_log`), bukan `asset_log`; **PIC Pendamping kini ditentukan otomatis** oleh API (pemegang asset untuk hadir langsung, admin pengatur untuk diserahkan) dan `id_pic_pendamping` pada request diabaikan; mobile mengisinya dengan pemegang asset. |
 | 1.2 | 2026-10-20 | API `getDetail`: `karyawan.jabatan` ditambahkan (query terpisah `data_karyawan` + `master_jabatan` berdasarkan `id_karyawan` header; header tidak punya kolom jabatan; tanpa SQL/migrasi). Mobile: model karyawan membaca `jabatan`. Tes `AssetPemeliharaanKaryawanTest` meng-assert `karyawan.jabatan`. |
