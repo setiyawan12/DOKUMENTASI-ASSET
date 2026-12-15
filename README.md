@@ -22,6 +22,7 @@ Dokumentasi teknis dan manual book fitur Asset (API Lumen + MOBILE Flutter). Buk
 | Dokumentasi Teknis & Manual Book — Request / Penambahan Asset Karyawan | [HTML](dokumentasi-asset-request-penambahan-karyawan.html) | [Markdown](dokumentasi-asset-request-penambahan-karyawan.md) |
 | Dokumentasi Teknis & Manual Book — Retur Asset Karyawan | [HTML](dokumentasi-asset-retur-karyawan.html) | [Markdown](dokumentasi-asset-retur-karyawan.md) |
 | Dokumentasi Teknis & Manual Book — Relokasi Asset Ruangan (ALK-RGN03) | [HTML](dokumentasi-asset-relokasi-ruangan.html) | [Markdown](dokumentasi-asset-relokasi-ruangan.md) |
+| Dokumentasi Teknis & Manual Book — Relokasi Asset Gudang (GDG-01) | [HTML](dokumentasi-asset-relokasi-gudang.html) | [Markdown](dokumentasi-asset-relokasi-gudang.md) |
 | Dokumentasi Teknis & Manual Book — Retur Asset Ruangan (ALK-RGN06) | [HTML](dokumentasi-asset-retur-ruangan.html) | [Markdown](dokumentasi-asset-retur-ruangan.md) |
 | Dokumentasi Teknis & Manual Book — Penarikan Asset Ruangan (ALK-RGN02) | [HTML](dokumentasi-asset-penarikan-ruangan.html) | [Markdown](dokumentasi-asset-penarikan-ruangan.md) |
 | Dokumentasi Teknis & Manual Book — Upgrade Asset Karyawan | [HTML](dokumentasi-asset-upgrade-karyawan.html) | [Markdown](dokumentasi-asset-upgrade-karyawan.md) |

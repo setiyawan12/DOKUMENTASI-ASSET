@@ -115,11 +115,11 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
     <div>
       <p class="eyebrow">Asset Management · Dokumentasi Teknis &amp; Manual Book</p>
       <h1>Dokumentasi Asset Karyawan</h1>
-      <p class="lede">Satu roadmap peta kode, dua puluh satu fitur, dan satu dokumen infrastruktur penyimpanan foto yang mengatur perjalanan asset — di tangan karyawan (diterima, dipakai, dikembalikan), di ruangan (dialokasikan, diupgrade, dilaporkan rusak, direlokasi, diretur, dan ditarik lewat PIC), dan di gudang (dirawat, diperbaiki, diklaim, dihapus). Setiap dokumen disusun dari source code <code>API</code> (Lumen) dan <code>MOBILE</code> (Flutter) dengan 48 bagian yang sama.</p>
+      <p class="lede">Satu roadmap peta kode, dua puluh dua fitur, dan satu dokumen infrastruktur penyimpanan foto yang mengatur perjalanan asset — di tangan karyawan (diterima, dipakai, dikembalikan), di ruangan (dialokasikan, diupgrade, dilaporkan rusak, direlokasi, diretur, dan ditarik lewat PIC), dan di gudang (dirawat, diperbaiki, diklaim, dihapus, dipindah antar gudang). Setiap dokumen disusun dari source code <code>API</code> (Lumen) dan <code>MOBILE</code> (Flutter) dengan 48 bagian yang sama.</p>
     </div>
     <div class="stats" aria-label="Ringkasan">
-      <div><b>23</b>dokumen</div>
-      <div><b>262</b>endpoint</div>
+      <div><b>24</b>dokumen</div>
+      <div><b>272</b>endpoint</div>
       <div><b>48</b>bagian/dok</div>
     </div>
   </header>
@@ -309,6 +309,25 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
     </div>
   </section>
 
+  <section class="stage" aria-labelledby="st-gudang-pindah">
+    <div class="stage-head">
+      <span class="stage-arrow">gudang → gudang</span>
+      <h2 id="st-gudang-pindah">Asset pindah antar gudang</h2>
+      <p>Admin/HR memindahkan asset tersedia dari satu gudang ke gudang lain lewat satu PIC Pendamping yang mengisi checklist ambil dan checklist serah, lalu Admin menyetujui.</p>
+    </div>
+    <div class="cards">
+      <a class="card" href="dokumentasi-asset-relokasi-gudang.html" data-local="dokumentasi-asset-relokasi-gudang.html" data-online="https://claude.ai/artifact/VMi1qe2kW2DvNvbeRLBJkJ" data-search="relokasi gudang gdg-01 gdg01 pindah antar gudang pic pendamping checklist ambil serah rekonsiliasi hilang saat ambil kunci lintas flow cabang">
+        <div class="tagline"><span class="code">GDG-01</span><span class="ver">v1.0</span></div>
+        <h3>Relokasi Asset Gudang</h3>
+        <p>Admin/HR membuat relokasi dari gudang asal ke gudang tujuan; seluruh aset langsung terkunci. PIC Pendamping mengisi checklist ambil lalu checklist serah, dan Admin menyetujui. Hasil akhir mengikuti checklist serah; aset hilang saat ambil langsung dilepas.</p>
+        <div class="flow">pengambilan → serah di tujuan → rekonsiliasi → selesai</div>
+        <div class="meta"><span>10 endpoint</span><span>26 test API</span><span>75 deklarasi test mobile</span><span>tanpa batal &amp; ganti Pendamping</span></div>
+        <div class="risk"><span class="sev sev-h">TINGGI</span><span>SQL belum dijalankan dan belum diuji di MariaDB/perangkat; urutan deploy SQL tabel, SQL jenis_log, lalu API; tanpa pembatalan bila Pendamping berhenti.</span></div>
+        <span class="open">Buka dokumen →</span>
+      </a>
+    </div>
+  </section>
+
   <section class="stage" aria-labelledby="st-ruangan">
     <div class="stage-head">
       <span class="stage-arrow">gudang → ruangan</span>
@@ -485,6 +504,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
     </div>
     <table class="dl-table"><thead><tr><th>Dokumen</th><th>HTML</th><th>Markdown</th></tr></thead><tbody>
       <tr><td>Roadmap Modul Asset</td><td><a href="dokumentasi-asset-roadmap.html" download>HTML</a></td><td><a href="dokumentasi-asset-roadmap.md" download>Markdown</a></td></tr>
+      <tr><td>Dokumentasi Teknis & Manual Book — Relokasi Asset Gudang (GDG-01)</td><td><a href="dokumentasi-asset-relokasi-gudang.html" download>HTML</a></td><td><a href="dokumentasi-asset-relokasi-gudang.md" download>Markdown</a></td></tr>
       <tr><td>Dokumentasi Teknis & Manual Book — Disposal Asset (PML04)</td><td><a href="dokumentasi-asset-disposal.html" download>HTML</a></td><td><a href="dokumentasi-asset-disposal.md" download>Markdown</a></td></tr>
       <tr><td>Dokumentasi Teknis & Manual Book — Klaim Garansi Asset (PML03)</td><td><a href="dokumentasi-asset-garansi.html" download>HTML</a></td><td><a href="dokumentasi-asset-garansi.md" download>Markdown</a></td></tr>
       <tr><td>Dokumentasi Teknis & Manual Book — Laporan Kerusakan Asset Karyawan</td><td><a href="dokumentasi-asset-kerusakan-karyawan.html" download>HTML</a></td><td><a href="dokumentasi-asset-kerusakan-karyawan.md" download>Markdown</a></td></tr>
@@ -510,7 +530,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
     </tbody></table>
   </section>
 
-  <footer>Dokumentasi Asset Karyawan · diperbarui 4 Desember 2026 · disusun dari source lokal API (Lumen) &amp; MOBILE (Flutter).</footer>
+  <footer>Dokumentasi Asset Karyawan · diperbarui 15 Desember 2026 · disusun dari source lokal API (Lumen) &amp; MOBILE (Flutter).</footer>
 </div>
 
 <script>

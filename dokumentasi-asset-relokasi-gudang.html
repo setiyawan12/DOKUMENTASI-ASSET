@@ -1,0 +1,3070 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relokasi Asset Gudang</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --ground:#F3F5F9; --surface:#FFFFFF; --surface-2:#EAEEF5; --ink:#162033; --ink-2:#3A4559; --muted:#657089;
+  --line:#D9DFEA; --accent:#1F5AA6; --accent-soft:#E3ECF8; --accent-ink:#163F75;
+  --wait:#B45F00; --wait-bg:#FFE9C7; --draft:#0078A8; --draft-bg:#D6F1FA;
+  --bad:#C22F2F; --bad-bg:#FDE1E1; --done:#157A41; --done-bg:#D9F2E3; --neutral:#4E5A70; --neutral-bg:#E6EAF1;
+  --code-bg:#0F1A2C; --code-ink:#DCE6F5; --code-muted:#8FA3C2;
+  --shadow:0 1px 2px rgba(22,32,51,.06),0 8px 24px rgba(22,32,51,.06);
+  --font:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --ground:#0E1420; --surface:#151D2C; --surface-2:#1C2638; --ink:#E7ECF5; --ink-2:#C3CBDA; --muted:#8E99AF;
+  --line:#28334A; --accent:#7FAEF0; --accent-soft:#1B2A45; --accent-ink:#B8D2F7;
+  --wait:#FFB861; --wait-bg:#3A2A12; --draft:#6CD3F5; --draft-bg:#113442; --bad:#FF8A8A; --bad-bg:#3D1C1F;
+  --done:#6FD69C; --done-bg:#15321F; --neutral:#B7C1D3; --neutral-bg:#243047;
+  --code-bg:#0A101B; --code-ink:#DCE6F5; --code-muted:#7F93B3; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#0E1420; --surface:#151D2C; --surface-2:#1C2638; --ink:#E7ECF5; --ink-2:#C3CBDA; --muted:#8E99AF;
+  --line:#28334A; --accent:#7FAEF0; --accent-soft:#1B2A45; --accent-ink:#B8D2F7;
+  --wait:#FFB861; --wait-bg:#3A2A12; --draft:#6CD3F5; --draft-bg:#113442; --bad:#FF8A8A; --bad-bg:#3D1C1F;
+  --done:#6FD69C; --done-bg:#15321F; --neutral:#B7C1D3; --neutral-bg:#243047;
+  --code-bg:#0A101B; --code-ink:#DCE6F5; --code-muted:#7F93B3; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--ground);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.65;padding-inline:16px}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+.shell{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:270px minmax(0,1fr);gap:40px;padding-block:28px 80px}
+@media (max-width:960px){.shell{grid-template-columns:minmax(0,1fr);gap:20px}}
+
+/* Navigasi */
+.sidebar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);align-self:start;max-height:calc(100vh - 32px);display:flex;flex-direction:column;gap:12px}
+@media (max-width:960px){.sidebar{display:none}}
+.back{font-size:13px;font-weight:600;text-decoration:none}
+.back-mobile{display:none;margin:0 0 8px}
+@media (max-width:960px){.back-mobile{display:block}}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}
+.brand-mark{height:30px;padding-inline:8px;border-radius:8px;background:var(--accent);color:var(--surface);display:grid;place-items:center;font-family:var(--mono);font-size:12px;font-weight:600}
+.search{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:13.5px}
+.nav{overflow-y:auto;padding-right:6px;display:flex;flex-direction:column;gap:14px}
+.nav-group p{margin:0 0 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.nav a{display:flex;gap:10px;padding:4px 8px;border-radius:6px;text-decoration:none;color:var(--ink-2);font-size:13.5px;line-height:1.4}
+.nav a span{font-family:var(--mono);font-size:11.5px;color:var(--muted);padding-top:1px;min-width:18px}
+.nav a:hover{background:var(--surface-2)}
+.nav a.active{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.nav a.active span{color:var(--accent)}
+.mobile-toc{display:none;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.mobile-toc summary{font-weight:700;cursor:pointer}
+.mobile-toc .nav{max-height:60vh;margin-top:10px}
+@media (max-width:960px){.mobile-toc{display:block}}
+
+main{min-width:0}
+
+/* Header bergaya label asset */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:end;padding-block:8px 28px;border-bottom:1px solid var(--line)}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--accent);text-transform:uppercase;margin:0 0 8px}
+.hero h1{font-size:clamp(30px,5vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;text-wrap:balance}
+.hero .lede{max-width:62ch;color:var(--ink-2);margin:0;font-size:16px}
+.hero .lede code{font-family:var(--mono);font-size:.86em;background:var(--surface-2);padding:1px 5px;border-radius:5px}
+.tag{background:var(--surface);border:1px dashed var(--muted);border-radius:12px;padding:14px 16px;min-width:250px;font-family:var(--mono);font-size:12px;box-shadow:var(--shadow);position:relative}
+@media (max-width:760px){.tag{min-width:0}}
+.tag::before{content:"";position:absolute;left:14px;top:-7px;width:12px;height:12px;border-radius:50%;background:var(--ground);border:1px dashed var(--muted)}
+.tag dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}
+.tag dt{color:var(--muted)}
+.tag dd{margin:0;color:var(--ink);font-weight:500}
+.barcode{height:26px;margin-top:10px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px,var(--ink) 8px 11px,transparent 11px 12px);opacity:.75;border-radius:2px}
+.tag .trx{margin-top:4px;text-align:center;letter-spacing:.2em;font-size:11px;color:var(--ink-2)}
+
+/* Panel ringkas */
+.overview{display:grid;gap:18px;padding-block:28px 8px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+.panel h3{margin:0 0 4px;font-size:18px}
+.panel .sub{margin:0 0 18px;color:var(--muted);font-size:14px}
+.panel code{font-family:var(--mono);font-size:.86em;background:var(--surface-2);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:760px){.three{grid-template-columns:minmax(0,1fr)}}
+.fact{border-left:3px solid var(--accent);padding:2px 0 2px 14px}
+.fact b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.fact p{margin:4px 0 0;font-size:14.5px}
+
+/* Lifecycle */
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:stretch}
+@media (max-width:760px){.flow{grid-template-columns:minmax(0,1fr)}}
+.step{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
+.step .who{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.step p{margin:0;font-size:13.5px;color:var(--ink-2)}
+.step .db{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:auto;padding-top:8px;border-top:1px dashed var(--line)}
+.loop{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--bad-bg);color:var(--ink);font-size:13.5px}
+.loop strong{color:var(--bad)}
+
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700;width:max-content}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.b-draft{background:var(--draft-bg);color:var(--draft)}
+.b-wait{background:var(--wait-bg);color:var(--wait)}
+.b-bad{background:var(--bad-bg);color:var(--bad)}
+.b-done{background:var(--done-bg);color:var(--done)}
+
+/* Peran */
+.roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.roles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.roles{grid-template-columns:minmax(0,1fr)}}
+.role{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.role h4{margin:0;font-size:14.5px}
+.role p{margin:0;font-size:13px;color:var(--muted)}
+.role .links{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.role .links a{font-family:var(--mono);font-size:11.5px;text-decoration:none;padding:2px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent-ink)}
+.role .links a:hover{background:var(--accent);color:var(--surface)}
+
+.attention{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.attention li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:start;font-size:14px}
+.sev{font-family:var(--mono);font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;margin-top:2px;text-align:center}
+.sev-h{background:var(--bad-bg);color:var(--bad)}
+.sev-m{background:var(--wait-bg);color:var(--wait)}
+.sev-ok{background:var(--done-bg);color:var(--done)}
+
+/* Konten dokumen */
+.doc{padding-top:8px}
+.group-divider{margin:64px 0 0;display:flex;align-items:center;gap:14px;color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.group-divider::after{content:"";flex:1;height:2px;background:var(--accent);opacity:.25}
+.doc h2{font-size:clamp(22px,3vw,27px);line-height:1.2;letter-spacing:-.01em;margin:40px 0 14px;display:flex;align-items:baseline;gap:14px;text-wrap:balance}
+.sec-no{font-family:var(--mono);font-size:14px;color:var(--accent);font-weight:600;padding:3px 8px;border:1px solid var(--accent);border-radius:6px;flex:none;transform:translateY(-3px)}
+.doc h3{font-size:18px;margin:30px 0 10px;text-wrap:balance}
+.doc h4{font-size:15.5px;margin:22px 0 8px}
+.doc p,.doc li{max-width:78ch;color:var(--ink-2)}
+.doc strong{color:var(--ink)}
+.doc hr{display:none}
+.doc code{font-family:var(--mono);font-size:.86em;background:var(--surface-2);padding:1px 5px;border-radius:5px;color:var(--ink);overflow-wrap:anywhere}
+.doc .chip{font-weight:600;border-radius:999px;padding:1px 8px}
+.doc .chip-draft{background:var(--draft-bg);color:var(--draft)}
+.doc .chip-wait{background:var(--wait-bg);color:var(--wait)}
+.doc .chip-bad{background:var(--bad-bg);color:var(--bad)}
+.doc .chip-done{background:var(--done-bg);color:var(--done)}
+.doc .chip-neutral{background:var(--neutral-bg);color:var(--neutral)}
+
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin:14px 0 20px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th{text-align:left;background:var(--surface-2);color:var(--ink);font-weight:700;font-size:12.5px;letter-spacing:.02em;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink-2);min-width:90px}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--accent-soft)}
+
+.code{position:relative;margin:14px 0 20px}
+.code-lang{position:absolute;top:8px;right:12px;font-family:var(--mono);font-size:10.5px;color:var(--code-muted);letter-spacing:.08em;text-transform:uppercase}
+.doc .code pre{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:18px;overflow-x:auto;margin:0;font-size:12.8px;line-height:1.6}
+.doc .code pre code{background:none;color:inherit;padding:0;font-size:inherit;overflow-wrap:normal}
+.diagram{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0 20px}
+.diagram pre{margin:0}
+.diagram pre.mermaid{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:pre;text-align:center}
+.diagram pre.mermaid[data-processed]{color:inherit;white-space:normal}
+.diagram svg{max-width:100%;height:auto}
+
+.callout{border-radius:12px;padding:12px 16px;margin:14px 0;border:1px solid var(--line);background:var(--surface)}
+.callout p{margin:4px 0}
+.callout-warn{background:var(--wait-bg);border-color:transparent}
+.doc .callout-warn p,.doc .callout-warn strong{color:var(--ink)}
+.callout-note{border-left:3px solid var(--accent)}
+
+.doc .task{list-style:none;padding-left:4px}
+.task::before{content:"";display:inline-block;width:14px;height:14px;border:1.5px solid var(--muted);border-radius:4px;margin-right:10px;vertical-align:-2px}
+.task.done::before{background:var(--done);border-color:var(--done);box-shadow:inset 0 0 0 2px var(--surface)}
+footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.to-top{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:var(--shadow);cursor:pointer;font-size:16px}
+.dl{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}.dl a{font-size:12px;font-weight:600;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--ink);background:var(--surface)}.dl a:hover{border-color:var(--accent);color:var(--accent)}.dl[hidden]{display:none}
+</style>
+
+<div class="shell">
+  <aside class="sidebar" aria-label="Daftar isi">
+    <a class="back" href="index.html">← Semua dokumen</a>
+    <div class="dl" aria-label="Unduh dokumen"><a href="dokumentasi-asset-relokasi-gudang.html" download>⬇ HTML</a><a href="dokumentasi-asset-relokasi-gudang.md" download>⬇ Markdown</a></div>
+    <div class="brand"><span class="brand-mark">GDG01</span>Relokasi Asset Gudang</div>
+    <input class="search" id="nav-search" type="search" placeholder="Cari bagian… (mis. API, status)" aria-label="Cari bagian">
+    <nav class="nav" id="nav"><div class="nav-group"><p>Gambaran &amp; Bisnis</p><a href="#s1" data-sec="s1"><span>01</span>Informasi Dokumen</a><a href="#s3" data-sec="s3"><span>03</span>Quick Overview</a><a href="#s4" data-sec="s4"><span>04</span>Ringkasan Fitur</a><a href="#s5" data-sec="s5"><span>05</span>Tujuan Fitur</a><a href="#s6" data-sec="s6"><span>06</span>Aktor</a><a href="#s7" data-sec="s7"><span>07</span>Hak Akses</a><a href="#s8" data-sec="s8"><span>08</span>Terminologi</a><a href="#s9" data-sec="s9"><span>09</span>Business Rules</a><a href="#s10" data-sec="s10"><span>10</span>Business Flow</a><a href="#s11" data-sec="s11"><span>11</span>Flow Berdasarkan Role</a><a href="#s12" data-sec="s12"><span>12</span>Flow Diagram</a><a href="#s13" data-sec="s13"><span>13</span>Sequence Diagram</a><a href="#s14" data-sec="s14"><span>14</span>Status Transaksi</a><a href="#s15" data-sec="s15"><span>15</span>State Transition</a></div><div class="nav-group"><p>Database</p><a href="#s16" data-sec="s16"><span>16</span>Struktur Database</a><a href="#s17" data-sec="s17"><span>17</span>Relasi Database</a><a href="#s18" data-sec="s18"><span>18</span>Data Dictionary</a><a href="#s19" data-sec="s19"><span>19</span>Index dan Constraint</a></div><div class="nav-group"><p>Backend &amp; API</p><a href="#s20" data-sec="s20"><span>20</span>Backend Architecture</a><a href="#s21" data-sec="s21"><span>21</span>Backend Logic</a><a href="#s22" data-sec="s22"><span>22</span>Dampak ke `asset_data`</a><a href="#s23" data-sec="s23"><span>23</span>API Documentation</a><a href="#s24" data-sec="s24"><span>24</span>Detail API</a></div><div class="nav-group"><p>Mobile</p><a href="#s25" data-sec="s25"><span>25</span>Mobile Architecture</a><a href="#s26" data-sec="s26"><span>26</span>Mobile Screen</a><a href="#s27" data-sec="s27"><span>27</span>Mobile → API</a><a href="#s28" data-sec="s28"><span>28</span>API → Mobile</a><a href="#s29" data-sec="s29"><span>29</span>Mapping Mobile → API → DB</a><a href="#s30" data-sec="s30"><span>30</span>Mapping DB → API → Mobile</a></div><div class="nav-group"><p>Validasi, Error &amp; Keamanan</p><a href="#s31" data-sec="s31"><span>31</span>Validation</a><a href="#s32" data-sec="s32"><span>32</span>Error Handling</a><a href="#s33" data-sec="s33"><span>33</span>Audit Trail</a><a href="#s34" data-sec="s34"><span>34</span>Notification</a><a href="#s35" data-sec="s35"><span>35</span>Security</a></div><div class="nav-group"><p>Manual Book</p><a href="#s36" data-sec="s36"><span>36</span>Manual Book</a><a href="#s37" data-sec="s37"><span>37</span>Kondisi Button</a></div><div class="nav-group"><p>QA &amp; Risiko</p><a href="#s38" data-sec="s38"><span>38</span>Testing Scenario</a><a href="#s39" data-sec="s39"><span>39</span>Temuan Ketidaksesuaian</a><a href="#s40" data-sec="s40"><span>40</span>Edge Case</a><a href="#s41" data-sec="s41"><span>41</span>Risk</a></div><div class="nav-group"><p>Referensi Developer</p><a href="#s42" data-sec="s42"><span>42</span>Dependency</a><a href="#s43" data-sec="s43"><span>43</span>Source Code Reference</a><a href="#s44" data-sec="s44"><span>44</span>Developer Notes</a><a href="#s45" data-sec="s45"><span>45</span>Traceability</a><a href="#s46" data-sec="s46"><span>46</span>DB Impact</a><a href="#s47" data-sec="s47"><span>47</span>Checklist</a><a href="#s48" data-sec="s48"><span>48</span>Changelog</a></div></nav>
+  </aside>
+
+  <main>
+    <p class="back-mobile"><a class="back" href="index.html">← Semua dokumen</a> <div class="dl" aria-label="Unduh dokumen"><a href="dokumentasi-asset-relokasi-gudang.html" download>⬇ HTML</a><a href="dokumentasi-asset-relokasi-gudang.md" download>⬇ Markdown</a></div></p>
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Asset Management · Dokumentasi Teknis &amp; Manual Book</p>
+        <h1>Relokasi Asset Gudang</h1>
+        <p class="lede">Admin/HR memindahkan <strong>aset utuh</strong> dari satu gudang ke gudang lain lewat satu <strong>PIC Pendamping</strong> yang mengisi dua checklist: <strong>ambil</strong> di gudang asal dan <strong>serah</strong> di gudang tujuan. Admin menyetujui di akhir dan <strong>hasil akhir mengikuti checklist serah</strong>. Seluruh isi diturunkan dari source code <code>API</code> (Lumen) dan <code>MOBILE</code> (Flutter); SQL belum dijalankan dan belum diuji di server.</p>
+      </div>
+      <div class="tag" aria-label="Identitas dokumen">
+        <dl>
+          <dt>Kode</dt><dd>GDG-01</dd>
+          <dt>Modul</dt><dd>Asset Management</dd>
+          <dt>Versi</dt><dd>1.0 · 15 Des 2026</dd>
+          <dt>Stack</dt><dd>Lumen 10 · Flutter</dd>
+          <dt>API</dt><dd>10 endpoint</dd>
+        </dl>
+        <div class="barcode" aria-hidden="true"></div>
+        <div class="trx">GDG-01-YYYYMMNNN</div>
+      </div>
+    </header>
+
+    <details class="mobile-toc">
+      <summary>Daftar isi</summary>
+      <nav class="nav"><div class="nav-group"><p>Gambaran &amp; Bisnis</p><a href="#s1" data-sec="s1"><span>01</span>Informasi Dokumen</a><a href="#s3" data-sec="s3"><span>03</span>Quick Overview</a><a href="#s4" data-sec="s4"><span>04</span>Ringkasan Fitur</a><a href="#s5" data-sec="s5"><span>05</span>Tujuan Fitur</a><a href="#s6" data-sec="s6"><span>06</span>Aktor</a><a href="#s7" data-sec="s7"><span>07</span>Hak Akses</a><a href="#s8" data-sec="s8"><span>08</span>Terminologi</a><a href="#s9" data-sec="s9"><span>09</span>Business Rules</a><a href="#s10" data-sec="s10"><span>10</span>Business Flow</a><a href="#s11" data-sec="s11"><span>11</span>Flow Berdasarkan Role</a><a href="#s12" data-sec="s12"><span>12</span>Flow Diagram</a><a href="#s13" data-sec="s13"><span>13</span>Sequence Diagram</a><a href="#s14" data-sec="s14"><span>14</span>Status Transaksi</a><a href="#s15" data-sec="s15"><span>15</span>State Transition</a></div><div class="nav-group"><p>Database</p><a href="#s16" data-sec="s16"><span>16</span>Struktur Database</a><a href="#s17" data-sec="s17"><span>17</span>Relasi Database</a><a href="#s18" data-sec="s18"><span>18</span>Data Dictionary</a><a href="#s19" data-sec="s19"><span>19</span>Index dan Constraint</a></div><div class="nav-group"><p>Backend &amp; API</p><a href="#s20" data-sec="s20"><span>20</span>Backend Architecture</a><a href="#s21" data-sec="s21"><span>21</span>Backend Logic</a><a href="#s22" data-sec="s22"><span>22</span>Dampak ke `asset_data`</a><a href="#s23" data-sec="s23"><span>23</span>API Documentation</a><a href="#s24" data-sec="s24"><span>24</span>Detail API</a></div><div class="nav-group"><p>Mobile</p><a href="#s25" data-sec="s25"><span>25</span>Mobile Architecture</a><a href="#s26" data-sec="s26"><span>26</span>Mobile Screen</a><a href="#s27" data-sec="s27"><span>27</span>Mobile → API</a><a href="#s28" data-sec="s28"><span>28</span>API → Mobile</a><a href="#s29" data-sec="s29"><span>29</span>Mapping Mobile → API → DB</a><a href="#s30" data-sec="s30"><span>30</span>Mapping DB → API → Mobile</a></div><div class="nav-group"><p>Validasi, Error &amp; Keamanan</p><a href="#s31" data-sec="s31"><span>31</span>Validation</a><a href="#s32" data-sec="s32"><span>32</span>Error Handling</a><a href="#s33" data-sec="s33"><span>33</span>Audit Trail</a><a href="#s34" data-sec="s34"><span>34</span>Notification</a><a href="#s35" data-sec="s35"><span>35</span>Security</a></div><div class="nav-group"><p>Manual Book</p><a href="#s36" data-sec="s36"><span>36</span>Manual Book</a><a href="#s37" data-sec="s37"><span>37</span>Kondisi Button</a></div><div class="nav-group"><p>QA &amp; Risiko</p><a href="#s38" data-sec="s38"><span>38</span>Testing Scenario</a><a href="#s39" data-sec="s39"><span>39</span>Temuan Ketidaksesuaian</a><a href="#s40" data-sec="s40"><span>40</span>Edge Case</a><a href="#s41" data-sec="s41"><span>41</span>Risk</a></div><div class="nav-group"><p>Referensi Developer</p><a href="#s42" data-sec="s42"><span>42</span>Dependency</a><a href="#s43" data-sec="s43"><span>43</span>Source Code Reference</a><a href="#s44" data-sec="s44"><span>44</span>Developer Notes</a><a href="#s45" data-sec="s45"><span>45</span>Traceability</a><a href="#s46" data-sec="s46"><span>46</span>DB Impact</a><a href="#s47" data-sec="s47"><span>47</span>Checklist</a><a href="#s48" data-sec="s48"><span>48</span>Changelog</a></div></nav>
+    </details>
+
+    <section class="overview" aria-label="Ringkasan">
+      <div class="panel">
+        <h3>Ringkasan dalam 1 menit</h3>
+        <p class="sub">Aset berpindah <strong>Gudang 1 → Gudang 2</strong>, 1 baris item = 1 aset utuh, <strong>satu PIC Pendamping, dua checklist, tanpa batal, tanpa tolak, tanpa ganti Pendamping</strong>. Aset terkunci sejak relokasi dibuat.</p>
+        <div class="three">
+          <div class="fact"><b>Siapa</b><p><strong>Admin/HR</strong> membuat dan menyetujui. <strong>PIC Pendamping</strong> (dari master pendamping) membawa aset dan mengisi kedua checklist. Tidak ada PIC lokasi.</p></div>
+          <div class="fact"><b>Dua checklist</b><p><code>status_item_ambil</code> (gudang asal) dan <code>status_item_serah</code> (gudang tujuan). Checklist <strong>serah menentukan hasil akhir</strong>: normal → tersedia di tujuan, rusak → rusak di tujuan, hilang → dicatat hilang.</p></div>
+          <div class="fact"><b>Aset hilang saat ambil</b><p>Langsung dilepas (status hilang) dan tidak ikut checklist serah. Bila <strong>semua</strong> hilang, relokasi langsung selesai tanpa serah dan approve.</p></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Siklus relokasi</h3>
+        <p class="sub">Status transaksi (<code>status_approval</code>) dan posisi aset di setiap langkah.</p>
+        <div class="flow">
+          <div class="step"><span class="badge b-draft">Menunggu Pengambilan</span><span class="who">Admin: Buat · Pendamping: Ambil</span><p>Seluruh aset langsung <code>dalam_relokasi</code>. Pendamping mengecek semua aset di gudang asal.</p><span class="db">terkunci · dalam_relokasi · notif</span></div>
+          <div class="step"><span class="badge b-wait">Menunggu Serah</span><span class="who">Pendamping: Serah di tujuan</span><p>Aset hilang sudah dilepas. Pendamping mengecek aset yang tersisa di gudang tujuan.</p><span class="db">menunggu_serah_tujuan</span></div>
+          <div class="step"><span class="badge b-draft">Rekonsiliasi</span><span class="who">Admin: tinjau checklist</span><p>Perbedaan ambil dan serah hanya informasi; Admin menyetujui.</p><span class="db">menunggu_rekonsiliasi</span></div>
+          <div class="step"><span class="badge b-done">Selesai</span><span class="who">Admin: Setujui</span><p>Normal → tersedia @tujuan; rusak → rusak @tujuan; hilang → hilang.</p><span class="db">tersedia / rusak @tujuan · asset_trx_log</span></div>
+        </div>
+        <div class="loop"><span class="badge b-bad">Tanpa batal</span><span>Tidak ada pembatalan, penolakan, atau penggantian Pendamping; relokasi macet hanya dapat diselesaikan lewat intervensi DB (RISK-009).</span></div>
+      </div>
+
+      <div class="panel">
+        <h3>Mulai dari sini sesuai peran</h3>
+        <p class="sub">Lompat langsung ke bagian yang paling relevan.</p>
+        <div class="roles">
+          <div class="role"><h4>Business Analyst / PM</h4><p>Aturan bisnis, siklus, dan status.</p><div class="links"><a href="#s3">§3</a><a href="#s9">§9 Rules</a><a href="#s10">§10 Flow</a><a href="#s14">§14 Status</a></div></div>
+          <div class="role"><h4>Backend Developer</h4><p>Urutan SQL, logika, dan kontrak API.</p><div class="links"><a href="#s16">§16 DB</a><a href="#s21">§21 Logic</a><a href="#s24">§24 API</a></div></div>
+          <div class="role"><h4>Mobile Developer</h4><p>Bloc, route, screen, dan mapping field.</p><div class="links"><a href="#s25">§25</a><a href="#s26">§26 Screen</a><a href="#s29">§29 Mapping</a></div></div>
+          <div class="role"><h4>QA / Tester</h4><p>26 test API, 75 deklarasi test mobile, edge case, risiko.</p><div class="links"><a href="#s38">§38 Test</a><a href="#s40">§40 Edge</a><a href="#s41">§41 Risk</a></div></div>
+          <div class="role"><h4>Technical Support</h4><p>Pesan error, audit trail, dan notifikasi.</p><div class="links"><a href="#s32">§32 Error</a><a href="#s33">§33 Audit</a><a href="#s34">§34 Notif</a></div></div>
+          <div class="role"><h4>Admin / PIC Pendamping</h4><p>Langkah membuat, mengambil, menyerahkan, dan menyetujui.</p><div class="links"><a href="#s36">§36 Manual Book</a><a href="#s37">§37 Tombol</a><a href="#s45">§45 Walkthrough</a></div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Perlu perhatian</h3>
+        <p class="sub">Temuan terpenting dari analisis source. Detail lengkap di <a href="#s39">§39</a> dan <a href="#s41">§41</a>.</p>
+        <ul class="attention">
+          <li><span class="sev sev-h">TINGGI</span><span><strong>SQL belum dijalankan</strong> dan belum diuji di MariaDB atau perangkat nyata; urutan: SQL tabel, SQL <code>jenis_log</code>, baru deploy API. <a href="#s41">RISK-001/002</a></span></li>
+          <li><span class="sev sev-h">TINGGI</span><span><strong>Tanpa batal, tolak, dan ganti Pendamping</strong>: Pendamping berhenti atau tidak aktif membuat relokasi macet dan aset tetap terkunci. <a href="#s41">RISK-009</a></span></li>
+          <li><span class="sev sev-m">SEDANG</span><span>Approve tidak memvalidasi ulang gudang tujuan (aktif atau tidak). <a href="#s41">RISK-005</a></span></li>
+          <li><span class="sev sev-m">SEDANG</span><span>Admin terbatas cabang tidak dapat merelokasi lintas cabang. <a href="#s41">RISK-010</a></span></li>
+          <li><span class="sev sev-m">SEDANG</span><span>Semua test API memakai <strong>SQLite</strong>; <code>tgl_dialokasikan = '0000-00-00'</code> bergantung <code>sql_mode</code>. <a href="#s41">RISK-003/004</a></span></li>
+        </ul>
+      </div>
+    </section>
+    <article class="doc">
+
+<div class="group-divider" id="g1"><span>Gambaran &amp; Bisnis</span></div>
+<h2 id="s1"><span class="sec-no">01</span>Informasi Dokumen</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Informasi</th>
+<th>Nilai</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nama Fitur</td>
+<td>Relokasi Asset Gudang → Gudang (UI: <strong>"Relokasi Gudang"</strong>; admin membukanya dari ikon <strong>Relokasi Gudang</strong> pada menu Kelola Aset beranda Aset dan dari panel <strong>Relokasi Gudang</strong> pada beranda admin; PIC Pendamping dari kartu "Perlu tindakan" beranda Aset, daftar <strong>Tugas Saya</strong>, atau notifikasi)</td>
+</tr>
+<tr>
+<td>Kode Fitur</td>
+<td><strong>GDG-01</strong> (nomor transaksi <code>GDG-01-YYYYMMNNN</code>)</td>
+</tr>
+<tr>
+<td>Modul</td>
+<td>Asset Management — Aset Gudang</td>
+</tr>
+<tr>
+<td>Backend</td>
+<td>Laravel <strong>Lumen ^10.0</strong>, PHP ^8.1, JWT, Query Builder</td>
+</tr>
+<tr>
+<td>Database</td>
+<td><code>API/diagram-asset.dbml</code> (bagian <code>[NEW GDG-01]</code>, baris 920–991; enum <code>status_relokasi_gudang</code> baris 1969; nilai <code>relokasi_gudang</code> pada enum <code>log_type</code> baris 1920) + dua SQL manual di <code>Claude outputs/</code>: <code>sql-gdg01-relokasi-gudang.sql</code> (dua tabel baru) dan <code>sql-gdg01-jenis-log-relokasi-gudang.sql</code> (menambah <code>relokasi_gudang</code> pada enum <code>asset_trx_log.jenis_log</code>). <strong>Keduanya belum dijalankan.</strong> Tidak ada migration Lumen untuk tabel ini. Dependensi tambahan: <code>sql-id-cabang-asset.sql</code> (kolom <code>asset_data.id_cabang</code>; header file itu menyatakan belum dijalankan)</td>
+</tr>
+<tr>
+<td>Mobile</td>
+<td>Flutter (<code>professional_flutter_3_35</code>), <code>flutter_bloc</code>, <code>dio</code></td>
+</tr>
+<tr>
+<td>Web</td>
+<td>CATATAN: Belum ditemukan: tidak ada source web di workspace</td>
+</tr>
+<tr>
+<td>Test otomatis</td>
+<td>API <code>tests/Asset/AssetRelokasiGudangTest.php</code> (<strong>26 test</strong>, 350 assertion, lulus; dijalankan 15 Des 2026, PHP 8.2.31, SQLite). Kunci lintas-flow: <strong>5 test</strong> di 5 file test flow ruangan lain (lulus), 1 test ringkasan admin di <code>AssetModelTest</code>; <code>tests/Routing</code> <strong>15 test</strong> lulus dan mengunci <strong>602 route</strong>. Mobile: <code>asset_relokasi_gudang_test.dart</code> (<strong>58 deklarasi</strong>), <code>asset_relokasi_gudang_pendamping_test.dart</code> (<strong>11 deklarasi</strong>), grup <code>Relokasi Gudang admin (GDG-01)</code> di <code>asset_beranda_test.dart</code> (<strong>6 deklarasi</strong>): <strong>tidak dijalankan ulang pada sesi dokumentasi ini</strong> (§38)</td>
+</tr>
+<tr>
+<td>Versi Dokumen</td>
+<td>1.0</td>
+</tr>
+<tr>
+<td>Tanggal Dokumentasi</td>
+<td>2026-12-15</td>
+</tr>
+<tr>
+<td>Dokumen terkait</td>
+<td>Relokasi Asset Ruangan (ALK-RGN03), Master Pendamping &amp; Tugas PIC (tabel <code>asset_pendamping_m</code>), Pemeliharaan Terjadwal Asset Gudang (PML01), Retur/Penarikan/Kerusakan/Upgrade/Pemeliharaan Asset Ruangan (kunci lintas-flow), Disposal Asset (PML04; aset hilang)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s3"><span class="sec-no">03</span>Quick Overview</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Informasi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Feature</td>
+<td>Relokasi Asset Gudang → Gudang — memindahkan aset utuh dari <strong>Gudang 1 (asal)</strong> ke <strong>Gudang 2 (tujuan)</strong> yang dibawa satu <strong>PIC Pendamping</strong>, dengan dua checklist kondisi (ambil dan serah) lalu approve Admin/HR</td>
+</tr>
+<tr>
+<td>Module</td>
+<td>Asset Management</td>
+</tr>
+<tr>
+<td>Actor</td>
+<td>Admin Asset (membuat dan approve), <strong>PIC Pendamping</strong> (checklist ambil dan checklist serah), System</td>
+</tr>
+<tr>
+<td>Main Transaction</td>
+<td><code>asset_trx_relokasi_gudang</code></td>
+</tr>
+<tr>
+<td>Detail Transaction</td>
+<td><code>asset_trx_relokasi_gudang_item</code> (satu baris = satu aset utuh)</td>
+</tr>
+<tr>
+<td>Asset Master</td>
+<td><code>asset_data</code></td>
+</tr>
+<tr>
+<td>Master PIC</td>
+<td><code>asset_pendamping_m</code> (Pendamping dipilih saat dibuat; disimpan sebagai snapshot header)</td>
+</tr>
+<tr>
+<td>Log</td>
+<td><code>asset_trx_log</code>, <code>jenis_log = relokasi_gudang</code> (posisi <code>gudang → gudang</code>; hanya untuk aset hilang dan aset yang diselesaikan saat approve)</td>
+</tr>
+<tr>
+<td>Status</td>
+<td><code>menunggu_pengambilan → menunggu_serah_tujuan → menunggu_rekonsiliasi → selesai</code> (enum <code>RelokasiGudangStatus</code>, 4 nilai)</td>
+</tr>
+<tr>
+<td>Status aset</td>
+<td><code>tersedia → dalam_relokasi</code> (sejak relokasi <strong>dibuat</strong>) <code>→ tersedia</code> @gudang tujuan (normal), <code>rusak</code> @gudang tujuan (rusak), atau <code>hilang</code> tanpa lokasi (hilang)</td>
+</tr>
+<tr>
+<td>Inisiator</td>
+<td><strong>Admin/HR</strong></td>
+</tr>
+<tr>
+<td>Penentu hasil akhir</td>
+<td><strong>Checklist serah</strong> (<code>status_item_serah</code>) untuk aset yang belum hilang saat ambil; perbedaan dengan checklist ambil hanya informasi</td>
+</tr>
+<tr>
+<td>Tanpa</td>
+<td>PIC lokasi gudang, aksi batal, tolak, ganti Pendamping, ubah jadwal, pilihan gudang per aset (seluruh aset menuju satu gudang tujuan), jenis item/<code>parent_id</code></td>
+</tr>
+<tr>
+<td>API</td>
+<td><strong>10 endpoint</strong> (6 admin + 4 Pendamping) + 3 kunci aditif (ringkasan admin, ringkasan PIC, Tugas Saya). Total route API: <strong>602</strong></td>
+</tr>
+<tr>
+<td>Mobile Screen</td>
+<td>Admin: daftar, form buat, detail (approve). Pendamping: detail (checklist ambil, checklist serah). Beranda: kartu "Perlu tindakan" (Pendamping), panel dan badge menu (Admin), kategori <strong>Relokasi</strong> pada Tugas Saya</td>
+</tr>
+</tbody>
+</table></div>
+<div class="code"><span class="code-lang">Alur</span><pre><code class="language-text">Admin/HR: Gudang Asal + aset TERSEDIA  -&gt;  Gudang Tujuan  -&gt;  PIC Pendamping  -&gt;  Jadwal Pengambilan (tgl wajib, jam opsional)  -&gt;  Simpan dan Jadwalkan
+   │   GDG-01-YYYYMMNNN  ·  menunggu_pengambilan  ·  notif Pendamping   (SEMUA aset langsung dalam_relokasi)
+   ▼
+Pendamping (gudang asal): checklist AMBIL — Normal / Rusak (+ keterangan) / Hilang untuk SEMUA aset
+   ├─ ada aset hilang ─ aset itu langsung dilepas (status hilang, tgl_ditarik terisi), tidak ikut checklist serah
+   ├─ masih ada aset tersisa ─────────────── menunggu_serah_tujuan  ·  notif Admin
+   └─ SEMUA aset hilang ──────────────────── selesai (tanpa serah, tanpa approve)  ·  notif Admin
+   ▼
+Pendamping (gudang tujuan): checklist SERAH — Normal / Rusak / Hilang untuk aset yang belum dilepas
+                                         menunggu_rekonsiliasi  ·  notif Admin
+   ▼
+Admin/HR: tinjau checklist ambil vs serah (perbedaan = informasi)  -&gt;  Setujui (tanpa body)
+          normal -&gt; tersedia @gudang tujuan  ·  rusak -&gt; rusak @gudang tujuan  ·  hilang -&gt; hilang
+                                         selesai  ·  asset_trx_log  ·  notif Pendamping
+</code></pre></div>
+<h2 id="s4"><span class="sec-no">04</span>Ringkasan Fitur</h2>
+<p>Relokasi Asset Gudang dipakai Admin/HR untuk <strong>memindahkan aset yang tersedia di satu gudang ke gudang lain</strong> (termasuk gudang di cabang lain), dengan satu <strong>PIC Pendamping</strong> sebagai pembawa fisik aset dan pencatat kondisi di kedua ujung. Admin/HR tidak membawa aset dan tidak mengisi checklist.</p>
+<ul>
+<li><strong>Dimulai Admin.</strong> Admin memilih gudang asal, gudang tujuan (harus berbeda), PIC Pendamping dari master, aset yang dipindahkan, dan jadwal pengambilan. Tidak ada status draft: transaksi langsung <code>menunggu_pengambilan</code>.</li>
+<li><strong>Hanya aset <code>tersedia</code>.</strong> Aset yang rusak, hilang, terpakai, atau sedang diproses flow lain tidak dapat dipilih.</li>
+<li><strong>Aset terkunci sejak dibuat.</strong> Saat relokasi dibuat <strong>seluruh</strong> aset langsung berstatus <code>dalam_relokasi</code>; lokasi dan pemegang belum berubah sampai approve.</li>
+<li><strong>1 baris item = 1 aset utuh.</strong> Tidak ada <code>jenis_item</code> atau <code>parent_id</code>, tidak ada penggantian aset.</li>
+<li><strong>Dua checklist oleh Pendamping.</strong> <code>status_item_ambil</code> (di gudang asal) dan <code>status_item_serah</code> (di gudang tujuan). Nilai <code>normal</code>, <code>rusak</code>, atau <code>hilang</code>; hanya <code>rusak</code> yang wajib keterangan.</li>
+<li><strong>Aset hilang saat ambil langsung dilepas.</strong> Status aset <code>hilang</code>, <code>ket_hilang</code> otomatis, <code>tgl_ditarik</code> item terisi; tidak ikut checklist serah dan tidak mengunci lagi. Bila <strong>semua</strong> aset hilang, relokasi langsung <code>selesai</code>.</li>
+<li><strong>Hasil akhir mengikuti checklist serah</strong> saat Admin menyetujui. Approve tidak meminta pilihan gudang: seluruh aset menuju satu gudang tujuan di header.</li>
+<li><strong>Perbedaan checklist hanya informasi.</strong> Tidak memblokir approve; tidak ada klarifikasi atau revisi.</li>
+<li><strong>Kunci lintas-flow dua arah.</strong> Relokasi gudang aktif mengunci aset dari enam flow ruangan, dan flow ruangan menolak aset yang sedang direlokasi. Flow gudang lain terpisah lewat <strong>status aset</strong>.</li>
+<li>Nomor transaksi <code>GDG-01-YYYYMMNNN</code>. Posisi di seri dokumen: tahap <strong>"Asset berpindah antar gudang"</strong>.</li>
+</ul>
+<p>CATATAN: Belum ditemukan: aksi batal, tolak, ganti Pendamping, ubah jadwal (keputusan desain: lihat §44.1 dan RISK-009). CATATAN: Belum ditemukan: tindak lanjut aset hilang di dalam fitur ini (aset hilang ditampilkan pada daftar Aset Hilang gudang dengan sumber "Relokasi Gudang").</p>
+<h2 id="s5"><span class="sec-no">05</span>Tujuan Fitur</h2>
+<h3>5.1 Tujuan Bisnis (diturunkan dari kode)</h3>
+<ul>
+<li>Memindahkan aset antar gudang secara terdokumentasi, dengan satu penanggung jawab fisik (Pendamping) dan bukti kondisi di gudang asal dan gudang tujuan.</li>
+<li>Mendeteksi aset yang berubah kondisi selama perjalanan (perbedaan checklist ambil vs serah) sebagai informasi bagi Admin.</li>
+<li>Memastikan aset yang hilang atau rusak tercatat dengan status yang benar saat tiba, bukan masuk stok <code>tersedia</code>.</li>
+<li>Memberi Admin keputusan akhir (approve) atas pemindahan, termasuk perpindahan cabang aset.</li>
+</ul>
+<h3>5.2 Tujuan Sistem</h3>
+<ul>
+<li>Membuat snapshot aset (nama, deskripsi, kategori), gudang (nama, cabang), dan Pendamping (nama, NIK) pada header dan item.</li>
+<li>Mengunci aset sejak relokasi dibuat (status <code>dalam_relokasi</code>) dan mencegah aset itu diproses di flow ruangan lain, sekaligus mencegah flow ruangan lain memakai aset yang sedang direlokasi.</li>
+<li>Memindahkan aset (<code>asset_data</code>) pada dua titik: saat dibuat (<code>dalam_relokasi</code>) dan saat penyelesaian (<code>tersedia</code>/<code>rusak</code> @gudang tujuan, atau <code>hilang</code>), serta mencatat <code>asset_trx_log</code>.</li>
+<li>Menjaga hak akses: hanya Pendamping yang tercatat pada header yang melihat dan bertindak di sisi Pendamping.</li>
+</ul>
+<h2 id="s6"><span class="sec-no">06</span>Aktor</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Aktor</th>
+<th>Role</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Admin Asset (Admin/HR)</td>
+<td><code>asset_admin</code></td>
+<td>Membuat relokasi (memilih gudang, Pendamping, aset, jadwal) dan menyetujui rekonsiliasi</td>
+</tr>
+<tr>
+<td>PIC Pendamping</td>
+<td>Karyawan <strong>aktif</strong> yang tercatat di <code>id_karyawan_pendamping</code> header (berasal dari master <code>asset_pendamping_m</code>)</td>
+<td>Melihat relokasinya, checklist ambil, checklist serah</td>
+</tr>
+<tr>
+<td>System</td>
+<td>Backend + FCM</td>
+<td>Validasi, lock company, penomoran, snapshot, cek lintas flow, update aset, log, notifikasi</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tidak ada PIC lokasi gudang, tidak ada approver terpisah. Satu karyawan dapat berperan ganda (admin sekaligus Pendamping); namun kepemilikan sisi Pendamping hanya mengikuti <code>id_karyawan_pendamping</code> header. Endpoint <code>asset/relokasi-gudang/*</code> memeriksa <code>asset_admin</code>; endpoint <code>asset/karyawan/relokasi-gudang/*</code> memeriksa karyawan aktif lalu kepemilikan header.</p>
+<h2 id="s7"><span class="sec-no">07</span>Hak Akses</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th style="text-align: center;">Admin Asset</th>
+<th style="text-align: center;">PIC Pendamping</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Melihat semua relokasi</td>
+<td style="text-align: center;">Ya</td>
+<td style="text-align: center;">Tidak</td>
+<td><code>GET asset/relokasi-gudang</code> (dibatasi cabang admin bila admin terbatas)</td>
+</tr>
+<tr>
+<td>Melihat relokasi sendiri</td>
+<td style="text-align: center;">–</td>
+<td style="text-align: center;">Ya</td>
+<td>Hanya header yang memuat <code>id_karyawan</code> mereka sebagai Pendamping</td>
+</tr>
+<tr>
+<td>Membuat relokasi</td>
+<td style="text-align: center;">Ya</td>
+<td style="text-align: center;">Tidak</td>
+<td>Gudang aktif, Pendamping aktif, aset tersedia</td>
+</tr>
+<tr>
+<td>Checklist ambil</td>
+<td style="text-align: center;">Tidak</td>
+<td style="text-align: center;">Ya</td>
+<td><code>menunggu_pengambilan</code>, sekali</td>
+</tr>
+<tr>
+<td>Checklist serah</td>
+<td style="text-align: center;">Tidak</td>
+<td style="text-align: center;">Ya</td>
+<td><code>menunggu_serah_tujuan</code>, sekali</td>
+</tr>
+<tr>
+<td>Approve</td>
+<td style="text-align: center;">Ya</td>
+<td style="text-align: center;">Tidak</td>
+<td><code>menunggu_rekonsiliasi</code></td>
+</tr>
+<tr>
+<td>Membatalkan / menolak relokasi</td>
+<td style="text-align: center;">Tidak</td>
+<td style="text-align: center;">Tidak</td>
+<td>CATATAN: Tidak ada fitur (RISK-009)</td>
+</tr>
+<tr>
+<td>Mengganti Pendamping</td>
+<td style="text-align: center;">Tidak</td>
+<td style="text-align: center;">Tidak</td>
+<td>CATATAN: Tidak ada fitur (RISK-009)</td>
+</tr>
+<tr>
+<td>Mengubah jadwal</td>
+<td style="text-align: center;">Tidak</td>
+<td style="text-align: center;">Tidak</td>
+<td>CATATAN: Tidak ada fitur</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s8"><span class="sec-no">08</span>Terminologi</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Istilah</th>
+<th>Arti di sistem</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Relokasi Gudang</td>
+<td>Transaksi pemindahan aset gudang → gudang (GDG-01)</td>
+</tr>
+<tr>
+<td>Gudang Asal / Tujuan</td>
+<td><code>id_asset_lokasi_m_asal</code> / <code>id_asset_lokasi_m_tujuan</code>: <code>asset_lokasi_m</code> bertipe <code>gudang</code>, <code>status_aktif = '1'</code>, dalam cabang admin pembuat</td>
+</tr>
+<tr>
+<td>PIC Pendamping</td>
+<td>Karyawan dari master <code>asset_pendamping_m</code> (<code>flag_aktif = '1'</code>, karyawan berstatus aktif 1–4) yang membawa aset; snapshot di header</td>
+</tr>
+<tr>
+<td>Checklist Ambil</td>
+<td>Checklist 1: Pendamping mengecek semua aset di gudang asal (<code>tgl_ambil</code>, <code>user_ambil</code>)</td>
+</tr>
+<tr>
+<td>Checklist Serah</td>
+<td>Checklist 2: Pendamping mengecek aset yang belum dilepas di gudang tujuan (<code>tgl_serah</code>, <code>user_serah</code>)</td>
+</tr>
+<tr>
+<td>Rekonsiliasi</td>
+<td>Admin meninjau kedua checklist lalu approve</td>
+</tr>
+<tr>
+<td>Perbedaan (<code>beda_kondisi</code>)</td>
+<td>Item belum dilepas, kedua checklist terisi <code>normal</code>/<code>rusak</code>/<code>hilang</code>, dan nilainya tidak sama (<code>isBeda</code>)</td>
+</tr>
+<tr>
+<td>Item dilepas (<code>ditarik</code>)</td>
+<td>Item dengan <code>tgl_ditarik</code> terisi: aset yang dinyatakan hilang saat ambil dan keluar dari relokasi (di fitur ini "ditarik" berarti dilepas karena hilang, bukan ditarik ke gudang)</td>
+</tr>
+<tr>
+<td>Relokasi aktif</td>
+<td>Status selain <code>selesai</code> (<code>RelokasiGudangStatus::isFinal</code>)</td>
+</tr>
+<tr>
+<td><code>dalam_relokasi</code></td>
+<td>Nilai <code>asset_data.status_asset</code> (sudah ada dari fitur Relokasi Ruangan): aset sedang dalam relokasi</td>
+</tr>
+<tr>
+<td>Dapat diproses (<code>dapat_diproses</code>)</td>
+<td>Flag payload admin: false bila transaksi berisi aset di luar cabang admin; aksi dimatikan di mobile</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s9"><span class="sec-no">09</span>Business Rules</h2>
+<h3>BR-001 — Hanya admin yang membuat dan approve; hanya Pendamping yang checklist</h3>
+<p>Aksi admin memanggil <code>requireAdmin</code> → "Pengguna tidak terdaftar sebagai admin aset." Controller admin memanggil <code>accessError</code> <strong>lebih dulu</strong> (403 "Pengguna tidak memiliki akses admin aset.") baru validasi request (422); test <code>test_controller_authorization_before_validation</code>. Aksi Pendamping memanggil <code>relokasiAccessError</code> (karyawan aktif, 403 "Karyawan tidak aktif atau tidak ditemukan."); kepemilikan dicek di model (<code>requirePendamping</code>): selain Pendamping header, termasuk Admin, mendapat 422 "Relokasi tidak ditemukan." (aksi) atau 404 (detail).</p>
+<h3>BR-002 — Gudang asal dan tujuan</h3>
+<ul>
+<li>Harus berbeda: "Gudang tujuan harus berbeda dari gudang asal." (validasi <code>different</code> di controller dan cek di model).</li>
+<li><code>findGudang</code>: bertipe <code>gudang</code>, <code>status_aktif = '1'</code>, milik company, dan (untuk admin terbatas cabang) berada di cabang admin; kalau tidak → "Gudang asal tidak ditemukan atau tidak aktif." / "Gudang tujuan tidak ditemukan atau tidak aktif." Tipe <code>ruangan</code> ditolak dengan pesan yang sama.</li>
+<li>Daftar <code>options.gudang</code> memuat gudang aktif (urut nama) dengan <code>jumlah_asset_tersedia</code>; gudang tanpa aset tetap tercantum.</li>
+</ul>
+<h3>BR-003 — PIC Pendamping wajib dan menjadi satu-satunya penerima hak akses</h3>
+<p><code>id_asset_pendamping_m</code> wajib (controller: "PIC Pendamping wajib dipilih."); harus ada di master, <code>flag_aktif = '1'</code>, dan karyawannya aktif (<code>AssetPendamping_m::findAktif</code>), kalau tidak → "PIC Pendamping wajib dipilih dari daftar pendamping aktif." Nilai disimpan sebagai snapshot (<code>id_asset_pendamping_m</code>, <code>id_karyawan_pendamping</code>, <code>nama_pendamping</code>, <code>nik_pendamping</code>). <strong>Hak akses dan notifikasi memakai <code>id_karyawan_pendamping</code> header saja.</strong> Daftar <code>options.pendamping</code> hanya memuat Pendamping yang karyawannya aktif.</p>
+<h3>BR-004 — Aset yang dapat direlokasi</h3>
+<p><code>gudangAssets</code>: <code>asset_data</code> dengan <code>pemegang_asset = gudang</code>, <strong><code>status_asset = tersedia</code></strong>, <code>id_asset_lokasi_m</code> = gudang asal, <code>tgl_delete</code> kosong, dan (admin terbatas) <code>id_cabang</code> aset di cabang admin; dikunci <code>FOR UPDATE</code> saat buat. Pelanggaran → "Aset {id} tidak berstatus tersedia di gudang asal." Wajib minimal satu aset dan tanpa duplikat: "Pilih minimal satu aset yang akan direlokasi." / "Aset yang dipilih tidak boleh duplikat." Aset yang sudah ada di relokasi gudang aktif lain sudah berstatus <code>dalam_relokasi</code>, sehingga ditolak oleh pesan status di atas (pesan "…sudah ada pada relokasi gudang aktif lain." hanya tercapai pada data tidak konsisten; INC-06). Beberapa relokasi aktif dari gudang yang sama diperbolehkan selama asetnya berbeda.</p>
+<h3>BR-005 — Aset terkunci sejak relokasi dibuat; item = satu aset utuh dengan snapshot</h3>
+<p><code>store</code> mengubah <strong>seluruh</strong> aset terpilih menjadi <code>dalam_relokasi</code> (<code>tgl_update</code>, <code>user_update</code> = admin) dalam transaksi yang sama dengan insert header dan item; <strong>tanpa baris <code>asset_trx_log</code></strong> (RISK-014). <code>insertItems</code>: tiap aset menjadi satu baris dengan <code>nama_asset</code>, <code>deskripsi_asset</code>, <code>kategori_asset</code>, <code>status_item_ambil = status_item_serah = belum_dicek</code>, <code>ket_rusak_ambil = ket_rusak_serah = ''</code>, <code>tgl_ditarik = NULL</code>.</p>
+<h3>BR-006 — Jadwal pengambilan</h3>
+<p><code>tgl_pengambilan</code> wajib (<code>Y-m-d</code>); <code>jam_pengambilan</code> <strong>opsional</strong> (<code>H:i</code>; kosong → disimpan <code>00:00:00</code> dan dibaca <code>null</code>); <code>keterangan_pengambilan</code> opsional ≤255. Pesan: "Tanggal pengambilan wajib diisi.", "Format tanggal pengambilan harus YYYY-MM-DD.", "Format jam pengambilan harus HH:mm.", "Keterangan pengambilan maksimal 255 karakter." API <strong>tidak</strong> membatasi tanggal lampau (RISK-007); picker mobile membatasi tanggal minimal hari ini. Tidak ada ubah jadwal.</p>
+<h3>BR-007 — Checklist ambil (Pendamping)</h3>
+<ul>
+<li>Hanya Pendamping header: selain itu "Relokasi tidak ditemukan."; status harus <code>menunggu_pengambilan</code> → "Pengambilan hanya dapat dilakukan saat menunggu pengambilan." (sekali saja).</li>
+<li>Checklist <strong>semua</strong> item wajib (<code>normalizeChecklist</code>): "Checklist kondisi aset wajib diisi." (kosong), "Kondisi setiap aset wajib diisi." (kurang), "Aset pada checklist tidak boleh duplikat.", "Aset pada checklist tidak termasuk relokasi ini atau sudah dilepas." (id asing), "Kondisi aset harus normal, rusak, atau hilang."; <code>rusak</code> wajib keterangan ≤255 ("Keterangan kerusakan wajib diisi." / "Keterangan kerusakan maksimal 255 karakter."); <code>normal</code> dan <code>hilang</code> menyimpan keterangan <code>''</code>.</li>
+<li>Aset harus masih <code>dalam_relokasi</code>, <code>pemegang_asset = gudang</code>, di gudang asal (<code>assertAssetsHeld</code>): "Status aset {nama} sudah berubah atau tidak lagi dalam relokasi."</li>
+<li>Efek: <code>status_item_ambil</code>/<code>ket_rusak_ambil</code> per item; item <code>hilang</code> langsung dilepas (BR-010); header <code>tgl_ambil</code>, <code>user_ambil</code>. Aset normal/rusak <strong>tetap</strong> <code>dalam_relokasi</code> di gudang asal.</li>
+<li>Status: ada item tersisa → <code>menunggu_serah_tujuan</code>; semua item hilang → <code>selesai</code> + <code>tgl_selesai</code> (tanpa <code>user_approval</code>). Tidak ada baris log untuk aset normal/rusak pada langkah ini.</li>
+</ul>
+<h3>BR-008 — Checklist serah (Pendamping)</h3>
+<ul>
+<li>Hanya Pendamping header; status <code>menunggu_serah_tujuan</code> → "Serah hanya dapat dilakukan saat menunggu serah di gudang tujuan." (sekali saja).</li>
+<li>Checklist wajib untuk <strong>semua item yang belum dilepas</strong> (<code>tgl_ditarik</code> kosong); item yang sudah dilepas ditolak sebagai id asing. Aturan nilai dan keterangan sama dengan BR-007. Nilai <code>hilang</code> pada serah <strong>tidak</strong> melepas aset saat itu; aset baru dicatat hilang saat approve.</li>
+<li>Efek: <code>status_item_serah</code>/<code>ket_rusak_serah</code>; header → <code>menunggu_rekonsiliasi</code>, <code>tgl_serah</code>, <code>user_serah</code>. Aset <strong>tidak</strong> berubah.</li>
+</ul>
+<h3>BR-009 — Approve mengikuti checklist serah</h3>
+<ul>
+<li>Admin; status <code>menunggu_rekonsiliasi</code> → "Approve hanya dapat dilakukan saat menunggu rekonsiliasi."; semua item belum dilepas wajib sudah dinilai serah → "Checklist serah belum lengkap."; aset harus masih <code>dalam_relokasi</code> di gudang asal (<code>assertAssetsHeld</code>).</li>
+<li>Tanpa body: tidak ada pilihan gudang. Per item belum dilepas: <code>normal</code> → <code>tersedia</code>, <code>rusak</code> → <code>rusak</code> dengan <code>ket_rusak = ket_rusak_serah</code>, <code>hilang</code> → dicatat hilang (BR-010). Aset normal/rusak diarahkan ke <code>id_asset_lokasi_m_tujuan</code> header.</li>
+<li>Seluruh approve dalam satu transaksi (<code>test_approve_rolls_back_fully_when_a_later_item_fails</code>). Header: <code>selesai</code>, <code>user_approval</code>, <code>tgl_approval</code>, <code>tgl_selesai</code>.</li>
+<li>CATATAN: Approve <strong>tidak memvalidasi ulang</strong> gudang tujuan (aktif/tipe/cabang admin): RISK-005.</li>
+</ul>
+<h3>BR-010 — Aset hilang</h3>
+<p><code>markHilang</code> (dipakai saat ambil dan saat approve) memakai <code>lostAssetFields</code>: <code>status_asset = hilang</code>, <code>pemegang_asset = gudang</code>, <code>id_pemegang_asset = ''</code>, <code>id_asset_lokasi_m = NULL</code>, <code>tgl_dialokasikan = '0000-00-00'</code>, <code>ket_hilang = "Hilang pada transaksi relokasi gudang no {no_trx}"</code>; item <code>tgl_ditarik</code> = sekarang; satu baris <code>asset_trx_log</code> (<code>kondisi_akhir = hilang</code>). <strong><code>id_cabang</code> aset tidak diubah</strong> (RISK-008). Aset hilang bukan stok gudang (status <code>hilang</code>).</p>
+<h3>BR-011 — Perbedaan checklist hanya informasi</h3>
+<p><code>isBeda(item)</code>: item belum dilepas, kedua checklist <code>normal</code>/<code>rusak</code>/<code>hilang</code>, nilai tidak sama. <code>ada_perbedaan</code> pada detail = ada minimal satu item beda. Perbedaan <strong>tidak</strong> memblokir approve.</p>
+<h3>BR-012 — Efek ke <code>asset_data</code> dan cabang</h3>
+<p>Lihat §22. Aset normal/rusak pada approve: <code>pemegang_asset = gudang</code>, <code>id_pemegang_asset = ''</code>, <code>id_asset_lokasi_m</code> = gudang tujuan, <code>tgl_dialokasikan = '0000-00-00'</code>, dan <strong><code>id_cabang</code> = <code>asset_lokasi_m.id_cabang</code> gudang tujuan bila tidak kosong</strong> (tidak diubah bila kosong). Bila kedua gudang berada di cabang yang sama nilainya tetap sama (<code>test_approve_keeps_cabang_when_warehouses_share_the_branch</code>).</p>
+<h3>BR-013 — Relokasi aktif mengunci aset di flow lain (dua arah)</h3>
+<ul>
+<li><strong>Arah 1</strong> (relokasi gudang menolak aset di flow lain, hanya saat <strong>buat</strong>): <code>assertNoCrossFlow</code> memeriksa relokasi ruangan, penarikan ruangan, retur ruangan, penambahan aset ruangan (request), upgrade ruangan, kerusakan ruangan, dan pemeliharaan ruangan aktif → "Satu atau beberapa aset sedang diproses pada relokasi ruangan." / "…penarikan ruangan." / "…retur ruangan." / "…penambahan aset ruangan." / "…upgrade ruangan." / "…laporan kerusakan ruangan." / "…pemeliharaan ruangan."</li>
+<li><strong>Arah 2</strong> (flow ruangan menolak aset yang sedang direlokasi gudang): <code>AssetRelokasiGudang_m::hasActiveRelokasiGudangAsset</code> / <code>activeAssetIds</code> dipanggil oleh <strong>enam</strong> flow: Relokasi Ruangan, Penarikan, Retur ("Satu atau beberapa aset sedang diproses pada relokasi gudang."), Kerusakan, Upgrade, Pemeliharaan ("Aset sedang dalam proses relokasi gudang."), dan oleh daftar pilihan flow-flow itu agar aset tidak ditawarkan.</li>
+<li>Status aktif = semua selain <code>selesai</code>; <code>selesai</code> melepas kunci. Item yang sudah dilepas karena hilang (<code>tgl_ditarik</code> terisi) tidak lagi mengunci.</li>
+<li>Flow <strong>gudang</strong> lain (pemeliharaan gudang, perbaikan, klaim garansi, disposal) tidak memanggil kunci ini; keterpisahannya bergantung pada <strong>status aset</strong> (aset <code>dalam_relokasi</code> tidak <code>tersedia</code>, dan relokasi hanya menerima <code>tersedia</code>).</li>
+</ul>
+<h3>BR-014 — Tanpa batal, tolak, ganti Pendamping, ubah jadwal; Pendamping aktif tidak dapat dinonaktifkan</h3>
+<p><code>AssetPendamping_m::setAktif</code> menolak menonaktifkan Pendamping yang masih memegang relokasi gudang berstatus selain <code>selesai</code> ("Pendamping masih menjadi PIC pemeliharaan gudang yang berjalan. Ganti PIC terlebih dahulu."; INC-03). Route <code>batal</code>, <code>tolak</code>, <code>pendamping</code>, <code>konfirmasi-ambil</code> tidak ada (<code>test_routes_are_registered_with_expected_handlers</code>).</p>
+<h3>BR-015 — Transaksi, lock, dan penomoran</h3>
+<p>Semua tulis di <code>DB::transaction</code> (retry 3) dengan <code>lockCompany</code>. Header dan item: <code>id_company + YYYYMM + 3 digit</code> (tabel terpisah); <code>no_trx = GDG-01-YYYYMMNNN</code> (unik per company, indeks <code>uq_relokasi_gdg_company_no_trx</code>); log dan notifikasi 5 digit. Kapasitas 3 digit/bulan/company (<code>ensureSequenceCapacity</code>); item memakan satu nomor per aset.</p>
+<h3>BR-016 — Status tak dikenal dibaca <code>menunggu_pengambilan</code></h3>
+<p><code>statusOf</code> memakai <code>RelokasiGudangStatus::tryFrom(...) ?? MENUNGGU_PENGAMBILAN</code>.</p>
+<h3>BR-017 — Aset terhapus dan cabang admin</h3>
+<p>Transaksi yang <strong>seluruh</strong> asetnya terhapus (<code>tgl_delete</code> terisi) disembunyikan dari list, detail, kunci, dan hitungan (<code>transaksiPunyaAsetAktif</code>); item yang asetnya terhapus tidak dimuat. Admin terbatas cabang hanya melihat transaksi yang seluruh asetnya berada di cabangnya; transaksi lain memberi <code>dapat_diproses = false</code> atau dianggap tidak ditemukan (<code>pastikanBolehMutasi</code>).</p>
+<h3>BR-018 — Notifikasi best-effort</h3>
+<p>Dikirim sesudah commit oleh controller (<code>AssetNotification::send</code> menelan semua exception ke log). Penerima: Pendamping snapshot header dan semua admin. Lihat §34.</p>
+<h3>BR-019 — Tabel belum ada tidak menjatuhkan ringkasan</h3>
+<p>Jalur ringkasan dan kunci (<code>getPendingForPic</code>, <code>getPendingForAdmin</code>, <code>countPendingForAdmin</code>, <code>countByTabForPic</code>, <code>sumberTugas</code>, <code>activeAssetIds</code>, <code>hasActivePic</code>) memeriksa <code>relokasiTablesExist()</code> (memo per koneksi) dan mengembalikan <code>[]</code>/<code>0</code>/<code>null</code>/<code>false</code> bila tabel belum ada (<code>test_lock_checks_are_safe_before_the_tables_exist</code>, <code>test_pendamping_task_sources_are_safe_before_the_tables_exist</code>).</p>
+<h3>BR-020 — Log aset</h3>
+<p><code>asset_trx_log</code> ditulis hanya untuk aset hilang (ambil atau approve) dan untuk aset normal/rusak saat approve: <code>jenis_log = relokasi_gudang</code>, <code>posisi_awal = posisi_akhir = gudang</code>, <code>id_pemegang</code>/<code>nama_pemegang</code> kosong. Pembuatan relokasi dan checklist ambil/serah untuk aset normal/rusak tidak menulis log.</p>
+<h2 id="s10"><span class="sec-no">10</span>Business Flow</h2>
+<div class="code"><span class="code-lang">Alur</span><pre><code class="language-text">1. Admin: menu Relokasi Gudang (Kelola Aset) -&gt; (+) Buat Relokasi Gudang
+   -&gt; Pilih Gudang Asal -&gt; centang Aset (tersedia) -&gt; Pilih Gudang Tujuan -&gt; Pilih PIC Pendamping
+   -&gt; Jadwal Pengambilan (tanggal wajib, jam opsional, keterangan opsional) -&gt; Catatan -&gt; Simpan dan Jadwalkan
+                                          [menunggu_pengambilan · semua aset dalam_relokasi · notif Pendamping]
+2. Pendamping: kartu &quot;Ambil Aset&quot; / Tugas Saya / notifikasi -&gt; Detail
+   -&gt; tiap aset Normal / Rusak (+ keterangan) / Hilang -&gt; Kirim Hasil Ambil
+        aset Hilang dilepas saat itu juga (status hilang)
+                                          [menunggu_serah_tujuan · notif Admin]   atau  [selesai bila semua hilang]
+3. Pendamping (di gudang tujuan): kartu &quot;Serah ke Tujuan&quot; -&gt; Detail
+   -&gt; tiap aset yang belum dilepas Normal / Rusak (+ keterangan) / Hilang -&gt; Kirim Hasil Serah
+                                          [menunggu_rekonsiliasi · notif Admin]
+4. Admin: Detail (perbedaan ditandai &quot;Kondisi berbeda&quot;, hanya informasi)
+   -&gt; Setujui (dialog konfirmasi, tanpa pilihan gudang)
+        normal -&gt; tersedia @gudang tujuan;  rusak -&gt; rusak @gudang tujuan;  hilang -&gt; hilang
+                                          [selesai · asset_trx_log · notif Pendamping]
+</code></pre></div>
+<h2 id="s11"><span class="sec-no">11</span>Flow Berdasarkan Role</h2>
+<h3>11.1 Admin Asset</h3>
+<ol>
+<li>Beranda Aset → grup <strong>Kelola Aset</strong> → ikon <strong>Relokasi Gudang</strong> (badge = <code>gudang_relokasi_perlu_proses</code>), atau panel <strong>Relokasi Gudang</strong> pada beranda admin (3 teratas yang menunggu rekonsiliasi; <strong>Lihat semua</strong> membuka daftar).</li>
+<li><strong>+</strong> → <strong>Buat Relokasi Gudang</strong>: gudang asal, aset, gudang tujuan, PIC Pendamping, jadwal pengambilan, catatan → <strong>Simpan dan Jadwalkan</strong>.</li>
+<li>Detail: <strong>Setujui</strong> saat <code>menunggu_rekonsiliasi</code>. Pada status lain admin hanya melihat.</li>
+</ol>
+<h3>11.2 PIC Pendamping</h3>
+<ol>
+<li>Kartu <strong>Ambil Aset</strong> atau <strong>Serah ke Tujuan</strong> pada "Perlu tindakan" beranda Aset (maks 20), tab <strong>Jadwal</strong> pada <strong>Tugas Saya</strong> (kategori <strong>Relokasi</strong>), atau notifikasi.</li>
+<li>Detail → tiap aset <strong>Normal/Rusak/Hilang</strong> → <strong>Kirim Hasil Ambil</strong> (di gudang asal), lalu <strong>Kirim Hasil Serah</strong> (di gudang tujuan).</li>
+</ol>
+<h3>11.3 Approver</h3>
+<p>Tidak ada approver terpisah: <strong>Admin</strong> melakukan approve.</p>
+<h3>11.4 System</h3>
+<p>Snapshot aset, gudang, dan Pendamping, cek lintas flow, kunci aset, update aset dan log, notifikasi, ringkasan beranda.</p>
+<h2 id="s12"><span class="sec-no">12</span>Flow Diagram</h2>
+<div class="diagram"><pre class="mermaid">flowchart TD
+    A[Admin pilih gudang asal, aset tersedia, gudang tujuan, Pendamping, jadwal] --&gt; B{Validasi}
+    B --&gt;|Gagal| X[Pesan error 422]
+    B --&gt;|OK| C[menunggu_pengambilan, semua aset dalam_relokasi, notif Pendamping]
+    C --&gt; D[Pendamping checklist ambil: semua aset]
+    D --&gt; E{Ada aset hilang}
+    E --&gt;|Ya| H[Aset hilang dilepas: status hilang, tgl_ditarik]
+    E --&gt;|Tidak| F
+    H --&gt; F{Masih ada aset tersisa}
+    F --&gt;|Tidak, semua hilang| Z[selesai tanpa serah dan approve, notif Admin]
+    F --&gt;|Ya| G[menunggu_serah_tujuan, notif Admin]
+    G --&gt; I[Pendamping checklist serah: aset yang belum dilepas]
+    I --&gt; J[menunggu_rekonsiliasi, notif Admin]
+    J --&gt; K[Admin setujui]
+    K --&gt; L{Kondisi serah per aset}
+    L --&gt;|normal| M[tersedia di gudang tujuan]
+    L --&gt;|rusak| N[rusak di gudang tujuan, ket_rusak serah]
+    L --&gt;|hilang| O[hilang tanpa lokasi]
+    M --&gt; S[selesai, notif Pendamping]
+    N --&gt; S
+    O --&gt; S
+</pre></div>
+<h2 id="s13"><span class="sec-no">13</span>Sequence Diagram</h2>
+<div class="diagram"><pre class="mermaid">sequenceDiagram
+    actor A as Admin
+    actor P as PIC Pendamping
+    participant M as Mobile
+    participant CA as AssetAdminRelokasiGudang_c
+    participant CP as AssetKaryawanRelokasiGudang_c
+    participant R as AssetRelokasiGudang_m
+    participant DB
+    participant N as AssetNotification
+
+    A-&gt;&gt;M: Pilih gudang asal, aset, gudang tujuan, Pendamping, jadwal, Simpan dan Jadwalkan
+    M-&gt;&gt;CA: POST /asset/relokasi-gudang
+    CA-&gt;&gt;R: store()
+    R-&gt;&gt;DB: lock company, admin, gudang aktif, Pendamping aktif, aset tersedia FOR UPDATE, cek relokasi aktif dan flow ruangan
+    R-&gt;&gt;DB: INSERT header menunggu_pengambilan + item belum_dicek, UPDATE aset dalam_relokasi
+    CA-&gt;&gt;N: relokasi_gudang.diajukan (Pendamping)
+    P-&gt;&gt;M: Checklist ambil semua aset, Kirim Hasil Ambil
+    M-&gt;&gt;CP: POST /asset/karyawan/relokasi-gudang/{id}/ambil
+    CP-&gt;&gt;R: ambil()
+    R-&gt;&gt;DB: UPDATE item status_item_ambil, aset hilang dilepas + log, header menunggu_serah_tujuan (atau selesai)
+    CP-&gt;&gt;N: relokasi_gudang.diambil (Admin) / selesai_hilang (Admin)
+    P-&gt;&gt;M: Checklist serah aset tersisa, Kirim Hasil Serah
+    M-&gt;&gt;CP: POST /asset/karyawan/relokasi-gudang/{id}/serah
+    CP-&gt;&gt;R: serah()
+    R-&gt;&gt;DB: UPDATE item status_item_serah, header menunggu_rekonsiliasi
+    CP-&gt;&gt;N: relokasi_gudang.diserahkan (Admin)
+    A-&gt;&gt;M: Setujui
+    M-&gt;&gt;CA: POST /asset/relokasi-gudang/{id}/approve
+    CA-&gt;&gt;R: approve()
+    R-&gt;&gt;DB: UPDATE asset_data (tersedia / rusak @tujuan, atau hilang), INSERT asset_trx_log, header selesai
+    CA-&gt;&gt;N: relokasi_gudang.selesai (Pendamping)
+</pre></div>
+<h2 id="s14"><span class="sec-no">14</span>Status Transaksi</h2>
+<p>Enum PHP <code>App\Models\Asset\RelokasiGudangStatus</code> (kolom <code>status_approval</code>; enum DB <code>status_relokasi_gudang</code>, <strong>4 nilai</strong>). Tidak ada <code>draft</code>, <code>ditolak</code>, <code>dibatalkan</code>, maupun status legacy.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Label API</th>
+<th>Tab</th>
+<th>Arti</th>
+<th>Aksi berikutnya</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>menunggu_pengambilan</code></td>
+<td>Menunggu Pengambilan</td>
+<td>berjalan</td>
+<td>Transaksi dibuat; aset sudah <code>dalam_relokasi</code>; Pendamping belum mengisi checklist ambil</td>
+<td>Pendamping: ambil</td>
+</tr>
+<tr>
+<td><code>menunggu_serah_tujuan</code></td>
+<td>Menunggu Serah di Gudang Tujuan</td>
+<td>berjalan</td>
+<td>Checklist ambil masuk; aset di tangan Pendamping</td>
+<td>Pendamping: serah</td>
+</tr>
+<tr>
+<td><code>menunggu_rekonsiliasi</code></td>
+<td>Menunggu Rekonsiliasi</td>
+<td>berjalan</td>
+<td>Checklist serah masuk; Admin meninjau</td>
+<td>Admin: approve</td>
+</tr>
+<tr>
+<td><code>selesai</code></td>
+<td>Selesai</td>
+<td>selesai</td>
+<td>Approve, atau semua aset hilang saat ambil</td>
+<td>–</td>
+</tr>
+</tbody>
+</table></div>
+<p>Label mobile (kunci <code>status_*</code> di <code>asset.json</code>) berbeda untuk <code>menunggu_serah_tujuan</code>: "Menunggu Serah ke Tujuan" (INC-05).</p>
+<p>Status item: <code>status_item_ambil</code>, <code>status_item_serah</code> ∈ <code>belum_dicek</code> → <code>normal</code>/<code>rusak</code>/<code>hilang</code>. Status aset: lihat §22.</p>
+<h2 id="s15"><span class="sec-no">15</span>State Transition</h2>
+<div class="diagram"><pre class="mermaid">stateDiagram-v2
+    [*] --&gt; menunggu_pengambilan: Buat relokasi (Admin), aset dalam_relokasi
+    menunggu_pengambilan --&gt; menunggu_serah_tujuan: Checklist ambil (Pendamping), masih ada aset tersisa
+    menunggu_pengambilan --&gt; selesai: Checklist ambil, semua aset hilang
+    menunggu_serah_tujuan --&gt; menunggu_rekonsiliasi: Checklist serah (Pendamping)
+    menunggu_rekonsiliasi --&gt; selesai: Approve (Admin)
+    selesai --&gt; [*]
+</pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Status Awal</th>
+<th>Action</th>
+<th>Status Akhir</th>
+<th>Actor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>–</td>
+<td>Buat relokasi</td>
+<td>menunggu_pengambilan</td>
+<td>Admin</td>
+</tr>
+<tr>
+<td>menunggu_pengambilan</td>
+<td>Checklist ambil (ada item tersisa)</td>
+<td>menunggu_serah_tujuan</td>
+<td>Pendamping</td>
+</tr>
+<tr>
+<td>menunggu_pengambilan</td>
+<td>Checklist ambil (semua item hilang)</td>
+<td>selesai</td>
+<td>Pendamping</td>
+</tr>
+<tr>
+<td>menunggu_serah_tujuan</td>
+<td>Checklist serah</td>
+<td>menunggu_rekonsiliasi</td>
+<td>Pendamping</td>
+</tr>
+<tr>
+<td>menunggu_rekonsiliasi</td>
+<td>Approve</td>
+<td>selesai</td>
+<td>Admin</td>
+</tr>
+</tbody>
+</table></div>
+<p>Status <code>asset_data</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Aset</th>
+<th>Dari</th>
+<th>Ke</th>
+<th>Trigger</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Semua aset terpilih</td>
+<td><code>tersedia</code> @gudang asal</td>
+<td><code>dalam_relokasi</code> (lokasi dan pemegang tidak berubah)</td>
+<td>Buat relokasi</td>
+</tr>
+<tr>
+<td>Aset hilang menurut checklist ambil</td>
+<td><code>dalam_relokasi</code></td>
+<td><code>hilang</code> (pemegang <code>gudang</code>, tanpa lokasi)</td>
+<td>Checklist ambil</td>
+</tr>
+<tr>
+<td>Aset normal (checklist serah)</td>
+<td><code>dalam_relokasi</code></td>
+<td><code>tersedia</code> @gudang tujuan</td>
+<td>Approve</td>
+</tr>
+<tr>
+<td>Aset rusak (checklist serah)</td>
+<td><code>dalam_relokasi</code></td>
+<td><code>rusak</code> @gudang tujuan</td>
+<td>Approve</td>
+</tr>
+<tr>
+<td>Aset hilang (checklist serah)</td>
+<td><code>dalam_relokasi</code></td>
+<td><code>hilang</code> (pemegang <code>gudang</code>, tanpa lokasi)</td>
+<td>Approve</td>
+</tr>
+</tbody>
+</table></div>
+
+<div class="group-divider" id="g16"><span>Database</span></div>
+<h2 id="s16"><span class="sec-no">16</span>Struktur Database</h2>
+<p>Dua tabel baru (DBML <code>[NEW GDG-01]</code>, SQL manual), satu nilai enum baru pada tabel log, dan satu kolom dari fitur lain.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tabel</th>
+<th>Fungsi</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>asset_trx_relokasi_gudang</code></td>
+<td>Header relokasi (gudang asal/tujuan, Pendamping, jadwal, status, jejak waktu)</td>
+<td>Baru; SQL belum dijalankan</td>
+</tr>
+<tr>
+<td><code>asset_trx_relokasi_gudang_item</code></td>
+<td>Satu baris = satu aset utuh (snapshot, checklist ambil/serah, <code>tgl_ditarik</code>)</td>
+<td>Baru; SQL belum dijalankan</td>
+</tr>
+<tr>
+<td><code>asset_trx_log</code></td>
+<td>Kolom <code>jenis_log</code> mendapat nilai <code>relokasi_gudang</code></td>
+<td>Diubah lewat SQL kedua; belum dijalankan</td>
+</tr>
+<tr>
+<td><code>asset_data</code></td>
+<td>Status, lokasi, pemegang, <code>id_cabang</code> aset berubah (§22)</td>
+<td>Ada; <code>id_cabang</code> berasal dari <code>sql-id-cabang-asset.sql</code></td>
+</tr>
+<tr>
+<td><code>asset_lokasi_m</code>, <code>asset_pendamping_m</code>, <code>asset_trx_relokasi_ruangan</code></td>
+<td>Dirujuk (FK atau guard SQL)</td>
+<td>Ada</td>
+</tr>
+</tbody>
+</table></div>
+<h3>16.1 Prasyarat dan urutan SQL (belum dijalankan)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Urutan</th>
+<th>File</th>
+<th>Isi</th>
+<th>Catatan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>sql-id-cabang-asset.sql</code></td>
+<td>Kolom <code>asset_data.id_cabang</code> dan backfill</td>
+<td>Dependensi fitur lain; header file menyatakan belum dijalankan</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>sql-gdg01-relokasi-gudang.sql</code></td>
+<td>Guard, <code>CREATE TABLE IF NOT EXISTS</code> header dan item, verifikasi <code>SHOW CREATE TABLE</code>, rollback (DROP item lalu header) terkomentar</td>
+<td>Guard: tabel baru harus belum ada (0), tabel referensi harus 4 (<code>asset_lokasi_m</code>, <code>asset_pendamping_m</code>, <code>asset_data</code>, <code>asset_trx_relokasi_ruangan</code>), nilai <code>dalam_relokasi</code> pada <code>status_asset</code> harus ada</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>sql-gdg01-jenis-log-relokasi-gudang.sql</code></td>
+<td><code>ALTER TABLE asset_trx_log MODIFY COLUMN jenis_log</code> lewat <code>PREPARE</code> dinamis dari <code>information_schema</code>, menambah <code>relokasi_gudang</code></td>
+<td>Guard: kolom bertipe enum NOT NULL, nilai belum ada. ALTER bersifat auto-commit dan membangun ulang tabel log: jalankan di luar jam sibuk. Versi statis dan rollback dinamis terkomentar</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Deploy API</td>
+<td>Kode memakai tabel dan nilai enum baru</td>
+<td>Bila API lebih dulu dari SQL kedua: approve dan checklist ambil dengan aset hilang gagal (nilai enum tak dikenal; pada mode strict menjadi 500). Bila tabel belum ada, jalur ringkasan dan kunci tetap aman (BR-019), tetapi fitur utama tidak berfungsi</td>
+</tr>
+</tbody>
+</table></div>
+<p>Guard SQL berhenti bila kondisi tidak terpenuhi. Pernyataan <code>MODIFY COLUMN</code> pada SQL kedua hanya menegaskan <code>NOT NULL</code>; atribut kolom lain (DEFAULT, COMMENT, charset) tidak ikut dibawa (RISK-006).</p>
+<h2 id="s17"><span class="sec-no">17</span>Relasi Database</h2>
+<div class="diagram"><pre class="mermaid">erDiagram
+    asset_lokasi_m ||--o{ asset_trx_relokasi_gudang : &quot;asal&quot;
+    asset_lokasi_m ||--o{ asset_trx_relokasi_gudang : &quot;tujuan&quot;
+    asset_pendamping_m ||--o{ asset_trx_relokasi_gudang : &quot;dipilih&quot;
+    asset_trx_relokasi_gudang ||--|{ asset_trx_relokasi_gudang_item : &quot;memiliki&quot;
+    asset_data ||--o{ asset_trx_relokasi_gudang_item : &quot;direlokasi&quot;
+    asset_data ||--o{ asset_trx_log : &quot;dicatat&quot;
+    asset_trx_relokasi_gudang {
+        varchar id_asset_trx_relokasi_gudang PK
+        varchar no_trx
+        varchar id_asset_lokasi_m_asal FK
+        varchar id_asset_lokasi_m_tujuan FK
+        varchar id_asset_pendamping_m FK
+        varchar id_karyawan_pendamping
+        enum status_approval
+    }
+    asset_trx_relokasi_gudang_item {
+        varchar id_asset_trx_relokasi_gudang_item PK
+        varchar id_asset_trx_relokasi_gudang FK
+        varchar id_asset_data FK
+        enum status_item_ambil
+        enum status_item_serah
+        datetime tgl_ditarik
+    }
+</pre></div>
+<p>FK di SQL: <code>fk_atrg_lokasi_asal</code>, <code>fk_atrg_lokasi_tujuan</code>, <code>fk_atrg_pendamping_m</code>, <code>fk_atrgi_relokasi_gudang</code>, <code>fk_atrgi_asset_data</code>. Header dan item dihubungkan lewat <code>id_asset_trx_relokasi_gudang</code>; item ke aset lewat <code>id_asset_data</code>. Log aset merujuk transaksi lewat <code>nama_tabel_transaksi = asset_trx_relokasi_gudang</code>.</p>
+<h2 id="s18"><span class="sec-no">18</span>Data Dictionary</h2>
+<h3>18.1 <code>asset_trx_relokasi_gudang</code> (header)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kolom</th>
+<th>Tipe</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id_asset_trx_relokasi_gudang</code></td>
+<td>varchar PK</td>
+<td><code>id_company + YYYYMM + 3 digit</code></td>
+</tr>
+<tr>
+<td><code>no_trx</code></td>
+<td>varchar</td>
+<td><code>GDG-01-YYYYMMNNN</code>; unik per company</td>
+</tr>
+<tr>
+<td><code>id_asset_lokasi_m_asal</code>, <code>nama_gudang_asal</code>, <code>nama_cabang_asal</code></td>
+<td>varchar</td>
+<td>Gudang asal dan snapshot nama</td>
+</tr>
+<tr>
+<td><code>id_asset_lokasi_m_tujuan</code>, <code>nama_gudang_tujuan</code>, <code>nama_cabang_tujuan</code></td>
+<td>varchar</td>
+<td>Gudang tujuan dan snapshot nama</td>
+</tr>
+<tr>
+<td><code>id_asset_pendamping_m</code></td>
+<td>varchar</td>
+<td>Master Pendamping yang dipilih</td>
+</tr>
+<tr>
+<td><code>id_karyawan_pendamping</code></td>
+<td>varchar(150) NOT NULL default <code>''</code></td>
+<td><strong>Kunci hak akses sisi Pendamping</strong></td>
+</tr>
+<tr>
+<td><code>nama_pendamping</code>, <code>nik_pendamping</code></td>
+<td>varchar</td>
+<td>Snapshot</td>
+</tr>
+<tr>
+<td><code>keterangan</code></td>
+<td>text</td>
+<td>Catatan Admin (opsional)</td>
+</tr>
+<tr>
+<td><code>id_karyawan</code>, <code>nik_karyawan</code>, <code>nama_karyawan</code></td>
+<td>varchar</td>
+<td>Admin/HR pembuat</td>
+</tr>
+<tr>
+<td><code>tgl_pengajuan</code></td>
+<td>datetime</td>
+<td>Waktu dibuat</td>
+</tr>
+<tr>
+<td><code>tgl_pengambilan</code>, <code>jam_pengambilan</code>, <code>keterangan_pengambilan</code></td>
+<td>date, time, varchar(255)</td>
+<td>Jadwal; jam kosong disimpan <code>00:00:00</code></td>
+</tr>
+<tr>
+<td><code>status_approval</code></td>
+<td>enum <code>status_relokasi_gudang</code></td>
+<td>4 nilai (§14)</td>
+</tr>
+<tr>
+<td><code>tgl_ambil</code>, <code>user_ambil</code></td>
+<td>datetime, varchar</td>
+<td>Checklist ambil (<code>user_ambil</code> = "NIK - Nama")</td>
+</tr>
+<tr>
+<td><code>tgl_serah</code>, <code>user_serah</code></td>
+<td>datetime, varchar</td>
+<td>Checklist serah</td>
+</tr>
+<tr>
+<td><code>user_approval</code>, <code>tgl_approval</code></td>
+<td>varchar, datetime</td>
+<td>Approve Admin; kosong bila selesai karena semua hilang</td>
+</tr>
+<tr>
+<td><code>tgl_selesai</code></td>
+<td>datetime</td>
+<td>Waktu selesai</td>
+</tr>
+<tr>
+<td><code>id_company</code>, <code>tgl_input</code>, <code>user_input</code>, <code>tgl_update</code>, <code>user_update</code></td>
+<td></td>
+<td>Audit baris</td>
+</tr>
+</tbody>
+</table></div>
+<h3>18.2 <code>asset_trx_relokasi_gudang_item</code></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kolom</th>
+<th>Tipe</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id_asset_trx_relokasi_gudang_item</code></td>
+<td>varchar PK</td>
+<td><code>id_company + YYYYMM + 3 digit</code></td>
+</tr>
+<tr>
+<td><code>id_asset_trx_relokasi_gudang</code></td>
+<td>varchar FK</td>
+<td>Header</td>
+</tr>
+<tr>
+<td><code>id_asset_data</code></td>
+<td>varchar FK</td>
+<td>Aset utuh</td>
+</tr>
+<tr>
+<td><code>nama_asset</code>, <code>deskripsi_asset</code>, <code>kategori_asset</code></td>
+<td>varchar</td>
+<td>Snapshot</td>
+</tr>
+<tr>
+<td><code>status_item_ambil</code>, <code>status_item_serah</code></td>
+<td>enum <code>kondisi_item_relokasi</code> (nilai <code>normal</code>, <code>rusak</code>, <code>belum_dicek</code>, <code>hilang</code>)</td>
+<td>Default kolom NULL; API mengisi <code>belum_dicek</code> saat membuat item</td>
+</tr>
+<tr>
+<td><code>ket_rusak_ambil</code>, <code>ket_rusak_serah</code></td>
+<td>varchar</td>
+<td>Keterangan bila rusak, selain itu <code>''</code></td>
+</tr>
+<tr>
+<td><code>tgl_ditarik</code></td>
+<td>datetime NULL</td>
+<td>Terisi bila aset dilepas karena hilang saat ambil</td>
+</tr>
+<tr>
+<td><code>id_company</code>, <code>tgl_input</code>, <code>user_input</code></td>
+<td></td>
+<td>Audit baris</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tidak ada kolom lokasi gudang per item (berbeda dengan relokasi ruangan): seluruh aset menuju gudang tujuan header.</p>
+<h3>18.3 Enum</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Enum</th>
+<th>Nilai</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>status_relokasi_gudang</code></td>
+<td><code>menunggu_pengambilan</code>, <code>menunggu_serah_tujuan</code>, <code>menunggu_rekonsiliasi</code>, <code>selesai</code></td>
+</tr>
+<tr>
+<td><code>kondisi_item_relokasi</code> (dipakai bersama relokasi ruangan)</td>
+<td><code>normal</code>, <code>rusak</code>, <code>belum_dicek</code>, <code>hilang</code></td>
+</tr>
+<tr>
+<td><code>asset_trx_log.jenis_log</code></td>
+<td>ditambah <code>relokasi_gudang</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s19"><span class="sec-no">19</span>Index dan Constraint</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tabel</th>
+<th>Index</th>
+<th>Kolom</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>header</td>
+<td><code>uq_relokasi_gdg_company_no_trx</code> UNIQUE</td>
+<td><code>id_company, no_trx</code></td>
+<td>Mencegah nomor ganda</td>
+</tr>
+<tr>
+<td>header</td>
+<td><code>atrg_admin_list_idx</code></td>
+<td><code>id_company, status_approval, tgl_input</code></td>
+<td>Daftar admin</td>
+</tr>
+<tr>
+<td>header</td>
+<td><code>atrg_pendamping_idx</code></td>
+<td><code>id_company, id_karyawan_pendamping, status_approval</code></td>
+<td>Daftar dan ringkasan Pendamping</td>
+</tr>
+<tr>
+<td>header</td>
+<td><code>atrg_lokasi_asal_idx</code>, <code>atrg_lokasi_tujuan_idx</code>, <code>atrg_pendamping_m_idx</code></td>
+<td>kolom FK</td>
+<td>Pendukung FK</td>
+</tr>
+<tr>
+<td>item</td>
+<td><code>atrgi_trx_asset_uq</code> UNIQUE</td>
+<td><code>id_asset_trx_relokasi_gudang, id_asset_data</code></td>
+<td>Satu aset satu kali per transaksi</td>
+</tr>
+<tr>
+<td>item</td>
+<td><code>atrgi_asset_idx</code></td>
+<td><code>id_asset_data, id_company</code></td>
+<td>Cek kunci lintas flow</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tidak ada UNIQUE yang mencegah satu aset muncul di dua relokasi aktif; pencegahannya adalah status <code>dalam_relokasi</code> pada <code>asset_data</code> di dalam transaksi dengan <code>FOR UPDATE</code> (§21).</p>
+
+<div class="group-divider" id="g20"><span>Backend &amp; API</span></div>
+<h2 id="s20"><span class="sec-no">20</span>Backend Architecture</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Lapisan</th>
+<th>File</th>
+<th>Peran</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Route</td>
+<td><code>API/routes/modules/asset/RouteAsset.php</code></td>
+<td>Grup admin <code>relokasi-gudang</code> (baris 96–102) dan grup Pendamping di bawah <code>karyawan</code> (baris 341–346); middleware <code>localization</code>, <code>jwt.api</code>, <code>jwt.ctx</code></td>
+</tr>
+<tr>
+<td>Controller admin</td>
+<td><code>API/app/Http/Controllers/Asset/Admin/AssetAdminRelokasiGudang_c.php</code></td>
+<td><code>accessError</code> dulu, lalu validasi, panggil model, kirim notifikasi sesudah commit</td>
+</tr>
+<tr>
+<td>Controller Pendamping</td>
+<td><code>API/app/Http/Controllers/Asset/Karyawan/AssetKaryawanRelokasiGudang_c.php</code></td>
+<td><code>relokasiAccessError</code> (karyawan aktif), validasi checklist, notifikasi</td>
+</tr>
+<tr>
+<td>Model</td>
+<td><code>API/app/Models/Asset/AssetRelokasiGudang_m.php</code> (1326 baris)</td>
+<td>Seluruh logika: opsi, daftar, detail, store, ambil, serah, approve, kunci, ringkasan</td>
+</tr>
+<tr>
+<td>Enum status</td>
+<td><code>API/app/Models/Asset/RelokasiGudangStatus.php</code></td>
+<td>4 status, label, tab, <code>isFinal</code></td>
+</tr>
+<tr>
+<td>Notifikasi</td>
+<td><code>API/app/Support/Asset/AssetNotification.php</code></td>
+<td>5 event, penerima, penggantian placeholder</td>
+</tr>
+<tr>
+<td>Pihak lain</td>
+<td><code>AssetRelokasiRuangan_m</code>, <code>AssetReturRuangan_m</code>, <code>AssetKerusakanRuangan_m</code>, <code>AssetPemeliharaanRuangan_m</code>, <code>AssetUpgradeRuangan_m</code>, <code>AssetPenarikanRuangan_m</code>, <code>AssetPendamping_m</code>, <code>AssetAdmin_m</code>, <code>AssetTugasPic_m</code>, <code>AssetKaryawanPic_c</code>, <code>AssetHilangGudang_m</code>, <code>AssetRusakGudang_m</code></td>
+<td>Kunci lintas flow, ringkasan, daftar aset hilang/rusak</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>API/tests/Asset/AssetRelokasiGudangTest.php</code> + <code>RelokasiGudangLockSchema.php</code></td>
+<td>26 test</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s21"><span class="sec-no">21</span>Backend Logic</h2>
+<h3>21.1 <code>store</code> (buat relokasi)</h3>
+<ol>
+<li><code>requireAdmin</code>; validasi gudang berbeda; <code>lockCompany</code>.</li>
+<li><code>findGudang</code> asal dan tujuan (aktif, bertipe gudang, dalam cabang admin); <code>findAktif</code> Pendamping.</li>
+<li><code>resolveAssets</code>: aset <code>tersedia</code> pemegang gudang di gudang asal, <code>FOR UPDATE</code>, tanpa duplikat; <code>assertNoCrossFlow</code> ke tujuh flow ruangan.</li>
+<li>Cek kapasitas nomor (<code>ensureSequenceCapacity</code>); buat <code>no_trx</code>.</li>
+<li>Insert header (<code>menunggu_pengambilan</code>), <code>insertItems</code> (snapshot), update seluruh aset ke <code>dalam_relokasi</code>. Semua dalam <code>DB::transaction</code> (retry 3).</li>
+<li>Controller mengirim notifikasi <code>diajukan</code> sesudah commit.</li>
+</ol>
+<h3>21.2 <code>ambil</code></h3>
+<p><code>lockHeader</code> → <code>requirePendamping</code> → status <code>menunggu_pengambilan</code> → <code>normalizeChecklist</code> (semua item) → <code>assertAssetsHeld</code> → simpan checklist per item → item hilang: <code>markHilang</code> + <code>tgl_ditarik</code> + log → bila item tersisa, header <code>menunggu_serah_tujuan</code> (<code>tgl_ambil</code>, <code>user_ambil</code>), bila tidak, <code>selesai</code> + <code>tgl_selesai</code>.</p>
+<h3>21.3 <code>serah</code></h3>
+<p><code>lockHeader</code> → <code>requirePendamping</code> → status <code>menunggu_serah_tujuan</code> → <code>normalizeChecklist</code> hanya untuk item belum dilepas → simpan → header <code>menunggu_rekonsiliasi</code> (<code>tgl_serah</code>, <code>user_serah</code>). Aset tidak berubah.</p>
+<h3>21.4 <code>approve</code></h3>
+<p><code>lockHeader</code> (cek status), <code>lockItems</code> (item belum dilepas), pastikan semua <code>status_item_serah</code> terisi, <code>lockAssets</code> + <code>assertAssetsHeld</code>, cari <code>id_cabang</code> gudang tujuan, lalu per item: <code>normal</code> → <code>tersedia</code>, <code>rusak</code> → <code>rusak</code>, <code>hilang</code> → <code>markHilang</code>; tulis log; header <code>selesai</code>. Satu transaksi; kegagalan satu item membatalkan semuanya.</p>
+<h3>21.5 Membaca</h3>
+<ul>
+<li><code>getOptions</code>: gudang aktif (<code>jumlah_asset_tersedia</code>) dan Pendamping aktif.</li>
+<li><code>getGudangAssets</code>: aset tersedia di satu gudang asal.</li>
+<li><code>getPage</code>: filter status, <code>q</code> (no trx, nama gudang, nama Pendamping, nama aset), <code>limit</code> ≤ 50, <code>offset</code>; urut terbaru; untuk Pendamping hanya transaksinya sendiri.</li>
+<li><code>getDetail</code>: header + <code>items</code> + <code>aksi</code> + <code>jejak</code> + <code>ada_perbedaan</code> + <code>dapat_diproses</code>; Pendamping non-pemilik mendapat null (404).</li>
+<li>Ringkasan: <code>getPendingForAdmin</code> (3 teratas, tertua dahulu), <code>countPendingForAdmin</code>, <code>getPendingForPic</code> (maks 20), <code>countByTabForPic</code>, <code>sumberTugas</code>.</li>
+</ul>
+<h3>21.6 Aksi yang tersedia (<code>buildAksi</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Aksi</th>
+<th>Syarat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>approve</code></td>
+<td>Status <code>menunggu_rekonsiliasi</code> (admin)</td>
+</tr>
+<tr>
+<td><code>ambil</code></td>
+<td>Status <code>menunggu_pengambilan</code> dan pemanggil Pendamping header</td>
+</tr>
+<tr>
+<td><code>serah</code></td>
+<td>Status <code>menunggu_serah_tujuan</code> dan pemanggil Pendamping header</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s22"><span class="sec-no">22</span>Dampak ke `asset_data`</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Momen</th>
+<th>Kolom berubah</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Buat relokasi</td>
+<td><code>status_asset = dalam_relokasi</code>, <code>tgl_update</code>, <code>user_update</code></td>
+</tr>
+<tr>
+<td>Aset hilang (ambil atau approve)</td>
+<td><code>status_asset = hilang</code>, <code>pemegang_asset = gudang</code>, <code>id_pemegang_asset = ''</code>, <code>id_asset_lokasi_m = NULL</code>, <code>tgl_dialokasikan = '0000-00-00'</code>, <code>ket_hilang = "Hilang pada transaksi relokasi gudang no GDG-01-..."</code> ; <code>id_cabang</code> tetap</td>
+</tr>
+<tr>
+<td>Approve, normal</td>
+<td><code>status_asset = tersedia</code>, <code>pemegang_asset = gudang</code>, <code>id_pemegang_asset = ''</code>, <code>id_asset_lokasi_m = tujuan</code>, <code>tgl_dialokasikan = '0000-00-00'</code>, <code>id_cabang = cabang gudang tujuan</code> (bila tidak kosong)</td>
+</tr>
+<tr>
+<td>Approve, rusak</td>
+<td>Sama dengan normal, tetapi <code>status_asset = rusak</code> dan <code>ket_rusak = ket_rusak_serah</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Catatan: <code>tgl_dialokasikan = '0000-00-00'</code> memakai pola yang sama dengan pengembalian aset ke gudang di flow lain; pada MariaDB dengan <code>sql_mode</code> yang memuat <code>NO_ZERO_DATE</code> strict, nilai ini dapat ditolak (belum diuji di server; RISK-004). Aset yang dilepas karena hilang muncul pada daftar Aset Hilang gudang dengan sumber <code>relokasi_gudang</code>.</p>
+<h2 id="s23"><span class="sec-no">23</span>API Documentation</h2>
+<p>Base path admin <code>/asset/relokasi-gudang</code>, Pendamping <code>/asset/karyawan/relokasi-gudang</code>. Total <strong>10 endpoint</strong>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Method</th>
+<th>Path</th>
+<th>Role</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>API-001</td>
+<td>GET</td>
+<td><code>/asset/relokasi-gudang/options</code></td>
+<td>Admin</td>
+<td>Gudang aktif dan Pendamping aktif</td>
+</tr>
+<tr>
+<td>API-002</td>
+<td>GET</td>
+<td><code>/asset/relokasi-gudang/aset-gudang?id_asset_lokasi_m=</code></td>
+<td>Admin</td>
+<td>Aset tersedia di gudang asal</td>
+</tr>
+<tr>
+<td>API-003</td>
+<td>GET</td>
+<td><code>/asset/relokasi-gudang?status=&amp;q=&amp;limit=&amp;offset=</code></td>
+<td>Admin</td>
+<td>Daftar relokasi</td>
+</tr>
+<tr>
+<td>API-004</td>
+<td>POST</td>
+<td><code>/asset/relokasi-gudang</code></td>
+<td>Admin</td>
+<td>Buat relokasi (201)</td>
+</tr>
+<tr>
+<td>API-005</td>
+<td>GET</td>
+<td><code>/asset/relokasi-gudang/{id}</code></td>
+<td>Admin</td>
+<td>Detail</td>
+</tr>
+<tr>
+<td>API-006</td>
+<td>POST</td>
+<td><code>/asset/relokasi-gudang/{id}/approve</code></td>
+<td>Admin</td>
+<td>Approve (tanpa body)</td>
+</tr>
+<tr>
+<td>API-007</td>
+<td>GET</td>
+<td><code>/asset/karyawan/relokasi-gudang?status=&amp;q=&amp;limit=&amp;offset=</code></td>
+<td>Pendamping</td>
+<td>Daftar relokasi milik Pendamping</td>
+</tr>
+<tr>
+<td>API-008</td>
+<td>GET</td>
+<td><code>/asset/karyawan/relokasi-gudang/{id}</code></td>
+<td>Pendamping</td>
+<td>Detail</td>
+</tr>
+<tr>
+<td>API-009</td>
+<td>POST</td>
+<td><code>/asset/karyawan/relokasi-gudang/{id}/ambil</code></td>
+<td>Pendamping</td>
+<td>Checklist ambil</td>
+</tr>
+<tr>
+<td>API-010</td>
+<td>POST</td>
+<td><code>/asset/karyawan/relokasi-gudang/{id}/serah</code></td>
+<td>Pendamping</td>
+<td>Checklist serah</td>
+</tr>
+</tbody>
+</table></div>
+<p>Kunci aditif pada endpoint yang sudah ada:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Kunci</th>
+<th>Isi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /asset/summary</code> (<code>AssetAdmin_m::getSummary</code>)</td>
+<td><code>gudang_relokasi_perlu_proses</code>, <code>gudang_relokasi_pending</code></td>
+<td>Jumlah <code>menunggu_rekonsiliasi</code> dan 3 teratas (<code>aksi = approve</code>, <code>dapat_diproses</code>)</td>
+</tr>
+<tr>
+<td><code>GET /asset/karyawan/pic/ringkasan</code></td>
+<td><code>relokasi_gudang</code></td>
+<td><code>jumlah</code> {<code>jadwal</code>, <code>proses</code>, <code>selesai</code>}, <code>perlu_tindakan</code> (maks 20, <code>aksi</code> ambil atau serah); ikut dihitung di <code>gabungan</code></td>
+</tr>
+<tr>
+<td><code>GET /asset/karyawan/pic/tugas</code></td>
+<td>jenis <code>relokasi_gudang</code></td>
+<td>Kategori <code>relokasi</code> (relokasi ruangan + gudang); judul "Gudang Satu → Gudang Dua"</td>
+</tr>
+</tbody>
+</table></div>
+<p>Pemetaan tab Pendamping: ambil dan serah → <code>jadwal</code>; rekonsiliasi → <code>proses</code>; selesai → <code>selesai</code>. Urutan kunci pada respons Tugas Saya dikunci test: <code>pemeliharaan_gudang</code>, <code>pemeliharaan_ruangan</code>, <code>garansi</code>, <code>perbaikan</code>, <code>relokasi_gudang</code>, <code>gabungan</code>.</p>
+<h2 id="s24"><span class="sec-no">24</span>Detail API</h2>
+<h3>API-001 — Opsi</h3>
+<p>Respons: <code>gudang[]</code> {<code>id_asset_lokasi_m</code>, <code>nama_gudang</code>, <code>nama_cabang</code>, <code>jumlah_asset_tersedia</code>} (urut nama), <code>pendamping[]</code> {<code>id_asset_pendamping_m</code>, <code>id_karyawan</code>, <code>nik</code>, <code>nama_karyawan</code>}. Pesan sukses: "Opsi relokasi aset gudang berhasil ditemukan."</p>
+<h3>API-002 — Aset gudang</h3>
+<p>Query <code>id_asset_lokasi_m</code> wajib ("Gudang asal wajib dipilih."; parameter tak valid: "Parameter aset gudang tidak valid."). Respons: array {<code>id_asset_data</code>, <code>nama_asset</code>, <code>deskripsi_asset</code>, <code>kategori_asset</code>}. Sukses: "Aset gudang berhasil ditemukan."</p>
+<h3>API-003 / API-007 — Daftar</h3>
+<p>Query <code>status</code> (salah satu 4 status atau kosong; selain itu "Filter status relokasi tidak valid."), <code>q</code>, <code>limit</code> (maks 50: "Limit maksimal adalah 50 data."), <code>offset</code> ("Parameter daftar relokasi tidak valid."). Respons: <code>relokasis[]</code>, <code>filters[]</code> (4 status), <code>pagination</code> {<code>offset</code>, <code>next_offset</code>, <code>has_more</code>}. Setiap elemen memuat <code>id</code>, <code>no_trx</code>, <code>status</code>, <code>status_label</code>, <code>tab</code>, gudang asal/tujuan, Pendamping, jadwal, <code>jumlah_asset</code>, <code>peran</code> (<code>['pendamping']</code> atau <code>[]</code>), <code>aksi</code>, <code>dapat_diproses</code>. Sukses: "Data relokasi aset gudang berhasil ditemukan."</p>
+<h3>API-004 — Buat</h3>
+<div class="code"><span class="code-lang">HTTP</span><pre><code class="language-http">POST /asset/relokasi-gudang
+Content-Type: application/json
+</code></pre></div>
+<div class="code"><span class="code-lang">JSON</span><pre><code class="language-json">{
+  &quot;id_asset_lokasi_m_asal&quot;: &quot;GDG-1&quot;,
+  &quot;id_asset_lokasi_m_tujuan&quot;: &quot;GDG-2&quot;,
+  &quot;id_asset_pendamping_m&quot;: &quot;PND-1&quot;,
+  &quot;id_asset_data&quot;: [&quot;AST-001&quot;, &quot;AST-002&quot;],
+  &quot;tgl_pengambilan&quot;: &quot;2026-12-20&quot;,
+  &quot;jam_pengambilan&quot;: &quot;09:30&quot;,
+  &quot;keterangan_pengambilan&quot;: &quot;Ambil di gerbang.&quot;,
+  &quot;keterangan&quot;: &quot;Pindah stok akhir tahun&quot;
+}
+</code></pre></div>
+<p>Aturan validasi: lihat §31. Respons 201 "Relokasi aset gudang berhasil diajukan." dengan <code>id</code>, <code>no_trx</code>, <code>status = menunggu_pengambilan</code>. Kegagalan sistem: 500 "Terjadi kesalahan saat menyimpan relokasi aset gudang."</p>
+<h3>API-005 / API-008 — Detail</h3>
+<p>Memuat header, <code>items[]</code> {<code>id_asset_trx_relokasi_gudang_item</code>, <code>id_asset_data</code>, nama/deskripsi/kategori, <code>status_item_ambil</code>, <code>status_item_serah</code>, <code>ket_rusak_ambil</code>, <code>ket_rusak_serah</code>, <code>beda_kondisi</code>, <code>ditarik</code>, <code>tgl_ditarik</code>}, <code>ada_perbedaan</code>, <code>aksi</code> {<code>approve</code>, <code>ambil</code>, <code>serah</code>}, <code>jejak</code> {<code>pengajuan</code>, <code>ambil</code>, <code>serah</code>, <code>approval</code>}, <code>dapat_diproses</code>, <code>jumlah_asset</code>. Tidak ditemukan atau bukan milik Pendamping: 404 "Relokasi aset gudang tidak ditemukan." Sukses: "Detail relokasi aset gudang berhasil ditemukan."</p>
+<h3>API-006 — Approve</h3>
+<p>Tanpa body. Sukses: "Relokasi aset gudang berhasil disetujui." Kegagalan bisnis 422 (lihat BR-009); sistem 500 "Terjadi kesalahan saat menyetujui relokasi aset gudang."</p>
+<h3>API-009 / API-010 — Checklist</h3>
+<div class="code"><span class="code-lang">JSON</span><pre><code class="language-json">{
+  &quot;items&quot;: [
+    {&quot;id_asset_trx_relokasi_gudang_item&quot;: &quot;COMP202612001&quot;, &quot;status_item&quot;: &quot;normal&quot;},
+    {&quot;id_asset_trx_relokasi_gudang_item&quot;: &quot;COMP202612002&quot;, &quot;status_item&quot;: &quot;rusak&quot;, &quot;ket_rusak&quot;: &quot;Layar retak&quot;},
+    {&quot;id_asset_trx_relokasi_gudang_item&quot;: &quot;COMP202612003&quot;, &quot;status_item&quot;: &quot;hilang&quot;}
+  ]
+}
+</code></pre></div>
+<p>Sukses: "Pengambilan aset berhasil dicatat." / "Penyerahan aset berhasil dicatat." Sistem 500: "Terjadi kesalahan saat mencatat pengambilan aset." / "…penyerahan aset." Pada ambil, aset hilang langsung dilepas; bila semua hilang, respons menunjukkan status <code>selesai</code>.</p>
+<p>Urutan pemeriksaan: autentikasi → akses (admin atau karyawan aktif) → validasi bentuk request (422 "Data relokasi belum lengkap." / "Data checklist relokasi belum lengkap.") → aturan bisnis di model (422).</p>
+
+<div class="group-divider" id="g25"><span>Mobile</span></div>
+<h2 id="s25"><span class="sec-no">25</span>Mobile Architecture</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Lapisan</th>
+<th>File</th>
+<th>Peran</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>API service</td>
+<td><code>MOBILE/lib/Repository/Service/assetRelokasiGudangApi.dart</code> (<code>AssetRelokasiGudangApi</code>)</td>
+<td><code>getOptions</code>, <code>getWarehouseAssets</code>, <code>getAdminList</code>, <code>getPendampingList</code>, <code>store</code>, <code>getAdminDetail</code>, <code>getPendampingDetail</code>, <code>approve</code>, <code>pickup</code> (<code>/ambil</code>), <code>handover</code> (<code>/serah</code>); id di-encode dengan <code>Uri.encodeComponent</code></td>
+</tr>
+<tr>
+<td>Model</td>
+<td><code>MOBILE/lib/Repository/Model/Asset/mAssetRelokasiGudang.dart</code></td>
+<td>Status, opsi gudang dan Pendamping, item, aksi, record, halaman, request buat, request checklist, tugas ringkasan admin</td>
+</tr>
+<tr>
+<td>BLoC</td>
+<td><code>MOBILE/lib/Bloc/Asset/AssetRelokasiGudangBloc.dart</code></td>
+<td>Mode <code>admin</code>/<code>pendamping</code>; 9 event: muat daftar, muat lagi, muat opsi, muat aset gudang, muat detail, simpan, approve, pickup, handover</td>
+</tr>
+<tr>
+<td>UI</td>
+<td><code>MOBILE/lib/UI/Modul/Asset/Relokasi/Gudang/</code></td>
+<td><code>HalamanAssetRelokasiGudang.dart</code> (daftar), <code>HalamanAssetRelokasiGudangDetail.dart</code> (detail dan checklist), <code>HalamanAssetRelokasiGudangForm.dart</code> (buat), <code>AssetRelokasiGudangWidgets.dart</code></td>
+</tr>
+<tr>
+<td>Router dan navigasi</td>
+<td><code>MOBILE/lib/Setting/router.dart</code>, <code>MOBILE/lib/Bloc/NavigatorBloc.dart</code></td>
+<td>5 konstanta rute; aksi navigasi yang menyegarkan beranda sesuai asal</td>
+</tr>
+<tr>
+<td>Beranda</td>
+<td><code>Beranda/AssetBerandaData.dart</code>, <code>Beranda/AssetAdminRuanganSections.dart</code>, <code>Beranda/AssetAdminBeranda.dart</code>, <code>HalamanTugasSaya.dart</code></td>
+<td>Kartu Pendamping, panel dan badge admin, Tugas Saya</td>
+</tr>
+<tr>
+<td>Stepper alur</td>
+<td><code>AssetAlurWidgets.dart</code></td>
+<td><code>AssetAlurStepper.relokasiGudang</code></td>
+</tr>
+<tr>
+<td>Bahasa</td>
+<td><code>assets/id/asset.json</code>, <code>assets/en/asset.json</code></td>
+<td>Grup <code>menu_asset.relokasi_gudang</code> (86 kunci, sama di ID dan EN)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Rute (<code>router.dart</code> baris 690–697): <code>/asset_admin_relokasi_gudang</code>, <code>/asset_admin_add_relokasi_gudang</code>, <code>/asset_admin_detail_relokasi_gudang</code>, <code>/asset_pendamping_relokasi_gudang</code>, <code>/asset_detail_relokasi_gudang</code>. Rute notifikasi (<code>assetNotifRoutes</code>) mencakup detail Pendamping dan detail admin.</p>
+<h2 id="s26"><span class="sec-no">26</span>Mobile Screen</h2>
+<h3>26.1 Daftar (<code>HalamanAssetRelokasiGudang</code>)</h3>
+<p>Filter status (Semua + 4 status dari API), pencarian, tarik untuk segarkan, muat lagi saat sisa gulir kurang dari 240 piksel, tombol <strong>+</strong> (hanya admin) membuka form. Kartu membuka detail sesuai mode.</p>
+<h3>26.2 Form buat (<code>HalamanAssetRelokasiGudangForm</code>)</h3>
+<p>Urutan bidang: <strong>Gudang Asal</strong> (pilihan dengan pencarian) → daftar <strong>Aset</strong> gudang asal (centang; pesan "Pilih gudang asal dulu" bila belum dipilih) → <strong>Gudang Tujuan</strong> (tanpa gudang asal; validasi "gudang sama") → <strong>PIC Pendamping</strong> → <strong>Jadwal pengambilan di gudang asal</strong> (tanggal wajib, jam opsional, keterangan) → <strong>Catatan</strong> → kotak info "setelah disimpan" → tombol <strong>Simpan dan Jadwalkan</strong>. Galat server per bidang (<code>tgl_pengambilan</code>, <code>jam_pengambilan</code>, <code>keterangan_pengambilan</code>, dan lainnya) ditampilkan di bidangnya. Picker tanggal membatasi mulai hari ini sampai 5 tahun ke depan (widget bersama <code>AssetRelokasiJadwalFields</code>); batas ini hanya di mobile (RISK-007).</p>
+<h3>26.3 Detail (<code>HalamanAssetRelokasiGudangDetail</code>)</h3>
+<p>Urutan: banner lintas cabang (admin, <code>dapat_diproses = false</code>), kartu header, <strong>stepper alur</strong> (4 langkah: Pengambilan, Serah di Tujuan, Rekonsiliasi, Selesai), kartu <strong>Data Relokasi</strong> (gudang asal, gudang tujuan, jadwal, Pendamping), judul <strong>Aset</strong> dengan teks info sesuai fase, <strong>kartu per aset</strong>, pesan galat checklist, kartu <strong>Jejak</strong> (pengajuan, ambil, serah, approval). Daftar memakai <code>cacheExtent: 100000</code> agar isian checklist tidak hilang saat kartu keluar layar. Pada kartu aset: pilihan <strong>Normal / Rusak / Hilang</strong> dan kolom keterangan (muncul bila Rusak) di fase yang sesuai; di fase lain tampil <strong>Kondisi saat diambil</strong> dan <strong>Kondisi saat diserahkan</strong>, chip <strong>Kondisi berbeda</strong>, dan teks "Aset dicatat hilang saat pengambilan" untuk item yang dilepas. Item yang sudah dilepas tidak ikut checklist serah.</p>
+<h3>26.4 Beranda dan Tugas Saya</h3>
+<ul>
+<li>Pendamping: kartu <strong>Perlu tindakan</strong> (ikon gudang) dengan subjudul "Relokasi Gudang · asal → tujuan · tanggal jam · N aset"; tombol <strong>Ambil Aset</strong> atau <strong>Serah ke Tujuan</strong>; Tugas Saya mencantumkan jenis <code>relokasi_gudang</code> di kategori <strong>Relokasi</strong>.</li>
+<li>Admin: panel <strong>Relokasi Gudang</strong> (3 teratas yang menunggu rekonsiliasi, aksi <strong>Setujui</strong>, <strong>Lihat semua</strong>), ikon menu <strong>Relokasi Gudang</strong> (warna <code>0xFF7C4DDB</code>) dengan badge <code>gudang_relokasi_perlu_proses</code>. Untuk transaksi lintas cabang (<code>dapat_diproses = false</code>) panel menampilkan status, bukan aksi.</li>
+</ul>
+<p>CATATAN: Rute <code>/asset_pendamping_relokasi_gudang</code> (daftar Pendamping) terdaftar dan teruji, tetapi tidak ada pemanggil UI (RISK-011): Pendamping masuk lewat kartu beranda, Tugas Saya, atau notifikasi.</p>
+<h2 id="s27"><span class="sec-no">27</span>Mobile → API</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Aksi mobile</th>
+<th>Event BLoC</th>
+<th>Method service</th>
+<th>API</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Buka form</td>
+<td><code>LoadAssetRelokasiGudangOptions</code></td>
+<td><code>getOptions</code></td>
+<td>API-001</td>
+</tr>
+<tr>
+<td>Pilih gudang asal</td>
+<td><code>LoadAssetRelokasiGudangAssets</code></td>
+<td><code>getWarehouseAssets</code></td>
+<td>API-002</td>
+</tr>
+<tr>
+<td>Muat daftar (admin)</td>
+<td><code>LoadAssetRelokasiGudangList</code> / <code>LoadMore…</code></td>
+<td><code>getAdminList</code></td>
+<td>API-003</td>
+</tr>
+<tr>
+<td>Muat daftar (Pendamping)</td>
+<td>sama</td>
+<td><code>getPendampingList</code></td>
+<td>API-007</td>
+</tr>
+<tr>
+<td>Simpan dan Jadwalkan</td>
+<td><code>SaveAssetRelokasiGudang</code></td>
+<td><code>store</code></td>
+<td>API-004</td>
+</tr>
+<tr>
+<td>Buka detail</td>
+<td><code>LoadAssetRelokasiGudangDetail</code></td>
+<td><code>getAdminDetail</code> / <code>getPendampingDetail</code></td>
+<td>API-005 / API-008</td>
+</tr>
+<tr>
+<td>Setujui</td>
+<td><code>ApproveAssetRelokasiGudang</code></td>
+<td><code>approve</code></td>
+<td>API-006</td>
+</tr>
+<tr>
+<td>Kirim Hasil Ambil</td>
+<td><code>PickupAssetRelokasiGudang</code></td>
+<td><code>pickup</code></td>
+<td>API-009</td>
+</tr>
+<tr>
+<td>Kirim Hasil Serah</td>
+<td><code>HandoverAssetRelokasiGudang</code></td>
+<td><code>handover</code></td>
+<td>API-010</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>AssetRelokasiGudangRequest.toJson</code> mengirim <code>id_asset_lokasi_m_asal</code>, <code>id_asset_lokasi_m_tujuan</code>, <code>id_asset_pendamping_m</code>, <code>id_asset_data</code>, <code>tgl_pengambilan</code>, dan (bila tidak kosong) <code>jam_pengambilan</code>, <code>keterangan_pengambilan</code>, <code>keterangan</code>. <code>AssetRelokasiGudangChecklistItem</code> mengirim <code>ket_rusak</code> hanya bila <code>rusak</code> (selain itu <code>''</code>).</p>
+<h2 id="s28"><span class="sec-no">28</span>API → Mobile</h2>
+<ul>
+<li>Status tak dikenal pada kondisi item dibaca <code>belum_dicek</code>; kunci <code>aksi</code> yang hilang dibaca <code>false</code>.</li>
+<li><code>dapat_diproses</code> dibaca dengan default <code>true</code> (respons lama aman). Bila <code>false</code>, seluruh <code>aksi</code> pada record dimatikan di sisi model mobile.</li>
+<li><code>tab</code> kosong dihitung dari status (selesai → <code>selesai</code>, selain itu <code>berjalan</code>).</li>
+<li><code>jam_pengambilan</code> dan <code>tgl_pengambilan</code> kosong dibaca null; jam <code>00:00:00</code> dari API dikirim sebagai null (jam tidak diisi).</li>
+<li>Ringkasan: <code>AssetSummary.gudangRelokasiPerluProses</code> (int) dan <code>gudangRelokasiPending</code>; <code>AssetPic.relokasiGudang</code>; respons lama tanpa kunci dibaca kosong.</li>
+<li>Galat API dipetakan lewat <code>resolveAssetRelokasiGudangMessage</code> (pesan server dipakai langsung bila ada).</li>
+</ul>
+<h2 id="s29"><span class="sec-no">29</span>Mapping Mobile → API → DB</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bidang UI</th>
+<th>Request</th>
+<th>Kolom</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gudang Asal</td>
+<td><code>id_asset_lokasi_m_asal</code></td>
+<td><code>asset_trx_relokasi_gudang.id_asset_lokasi_m_asal</code> (+ snapshot nama gudang dan cabang)</td>
+</tr>
+<tr>
+<td>Gudang Tujuan</td>
+<td><code>id_asset_lokasi_m_tujuan</code></td>
+<td><code>…_tujuan</code> (+ snapshot)</td>
+</tr>
+<tr>
+<td>PIC Pendamping</td>
+<td><code>id_asset_pendamping_m</code></td>
+<td><code>id_asset_pendamping_m</code>, <code>id_karyawan_pendamping</code>, <code>nama_pendamping</code>, <code>nik_pendamping</code></td>
+</tr>
+<tr>
+<td>Aset (centang)</td>
+<td><code>id_asset_data[]</code></td>
+<td><code>asset_trx_relokasi_gudang_item.id_asset_data</code> (+ snapshot) dan <code>asset_data.status_asset</code></td>
+</tr>
+<tr>
+<td>Tanggal / Jam / Keterangan pengambilan</td>
+<td><code>tgl_pengambilan</code>, <code>jam_pengambilan</code>, <code>keterangan_pengambilan</code></td>
+<td>kolom sama di header</td>
+</tr>
+<tr>
+<td>Catatan</td>
+<td><code>keterangan</code></td>
+<td><code>keterangan</code></td>
+</tr>
+<tr>
+<td>Checklist ambil</td>
+<td><code>items[].status_item</code>, <code>ket_rusak</code></td>
+<td><code>status_item_ambil</code>, <code>ket_rusak_ambil</code></td>
+</tr>
+<tr>
+<td>Checklist serah</td>
+<td>sama</td>
+<td><code>status_item_serah</code>, <code>ket_rusak_serah</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s30"><span class="sec-no">30</span>Mapping DB → API → Mobile</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kolom</th>
+<th>Kunci API</th>
+<th>Tampil</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>no_trx</code></td>
+<td><code>no_trx</code></td>
+<td>Judul kartu dan detail</td>
+</tr>
+<tr>
+<td><code>status_approval</code></td>
+<td><code>status</code>, <code>status_label</code>, <code>tab</code></td>
+<td>Chip status, filter, stepper</td>
+</tr>
+<tr>
+<td><code>nama_gudang_asal</code>, <code>nama_cabang_asal</code></td>
+<td>sama</td>
+<td>Kartu Data Relokasi (blok asal)</td>
+</tr>
+<tr>
+<td><code>nama_gudang_tujuan</code>, <code>nama_cabang_tujuan</code></td>
+<td>sama</td>
+<td>Blok tujuan</td>
+</tr>
+<tr>
+<td><code>nik_pendamping</code>, <code>nama_pendamping</code></td>
+<td>sama</td>
+<td>"NIK - Nama"</td>
+</tr>
+<tr>
+<td><code>tgl_pengambilan</code>, <code>jam_pengambilan</code></td>
+<td>sama</td>
+<td>Jadwal pengambilan</td>
+</tr>
+<tr>
+<td><code>status_item_ambil/serah</code>, <code>ket_rusak_*</code></td>
+<td>sama</td>
+<td>Kondisi saat diambil / diserahkan</td>
+</tr>
+<tr>
+<td><code>tgl_ditarik</code></td>
+<td><code>ditarik</code>, <code>tgl_ditarik</code></td>
+<td>Teks aset hilang saat pengambilan</td>
+</tr>
+<tr>
+<td>(hitung)</td>
+<td><code>beda_kondisi</code>, <code>ada_perbedaan</code></td>
+<td>Chip <strong>Kondisi berbeda</strong></td>
+</tr>
+<tr>
+<td><code>tgl_pengajuan</code>, <code>tgl_ambil</code>, <code>tgl_serah</code>, <code>tgl_approval</code> + user</td>
+<td><code>jejak</code></td>
+<td>Kartu Jejak dan stepper</td>
+</tr>
+<tr>
+<td>(hitung)</td>
+<td><code>aksi</code>, <code>dapat_diproses</code></td>
+<td>Tombol dan banner lintas cabang</td>
+</tr>
+</tbody>
+</table></div>
+
+<div class="group-divider" id="g31"><span>Validasi, Error &amp; Keamanan</span></div>
+<h2 id="s31"><span class="sec-no">31</span>Validation</h2>
+<h3>31.1 Request buat (controller)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bidang</th>
+<th>Aturan</th>
+<th>Pesan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id_asset_lokasi_m_asal</code></td>
+<td>required, string, max 50</td>
+<td>"Gudang asal wajib dipilih."</td>
+</tr>
+<tr>
+<td><code>id_asset_lokasi_m_tujuan</code></td>
+<td>required, string, max 50, different</td>
+<td>"Gudang tujuan wajib dipilih." / "Gudang tujuan harus berbeda dari gudang asal."</td>
+</tr>
+<tr>
+<td><code>id_asset_pendamping_m</code></td>
+<td>required</td>
+<td>"PIC Pendamping wajib dipilih."</td>
+</tr>
+<tr>
+<td><code>id_asset_data</code></td>
+<td>required, array, min 1; elemen required, string, max 50, distinct</td>
+<td>"Pilih minimal satu aset yang akan direlokasi." / "Aset yang dipilih tidak boleh duplikat."</td>
+</tr>
+<tr>
+<td><code>keterangan</code></td>
+<td>nullable</td>
+<td>–</td>
+</tr>
+<tr>
+<td><code>tgl_pengambilan</code></td>
+<td>required, <code>Y-m-d</code></td>
+<td>"Tanggal pengambilan wajib diisi." / "Format tanggal pengambilan harus YYYY-MM-DD."</td>
+</tr>
+<tr>
+<td><code>jam_pengambilan</code></td>
+<td>nullable, <code>H:i</code></td>
+<td>"Format jam pengambilan harus HH:mm."</td>
+</tr>
+<tr>
+<td><code>keterangan_pengambilan</code></td>
+<td>nullable, max 255</td>
+<td>"Keterangan pengambilan maksimal 255 karakter."</td>
+</tr>
+<tr>
+<td>(umum)</td>
+<td>–</td>
+<td>"Data relokasi belum lengkap."</td>
+</tr>
+</tbody>
+</table></div>
+<h3>31.2 Checklist (controller Pendamping)</h3>
+<p><code>items</code> required, array, min 1; tiap elemen array; <code>id_asset_trx_relokasi_gudang_item</code> required, string, max 50, distinct; <code>status_item</code> required, in <code>normal,rusak,hilang</code>; <code>ket_rusak</code> diabaikan bila hilang, nullable max 255, wajib bila rusak. Pesan: "Kondisi aset wajib diisi.", "Kondisi aset wajib dipilih.", "Kondisi aset harus normal, rusak, atau hilang.", "Keterangan kerusakan wajib diisi.", umum "Data checklist relokasi belum lengkap."</p>
+<h3>31.3 Model</h3>
+<p>Pesan bisnis lengkap ada di BR-002 sampai BR-009. Validasi sisi mobile: gudang asal/tujuan wajib, gudang berbeda, Pendamping wajib, minimal satu aset, kondisi setiap aset wajib dipilih, keterangan wajib saat rusak.</p>
+<h2 id="s32"><span class="sec-no">32</span>Error Handling</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kondisi</th>
+<th>HTTP</th>
+<th>Pesan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tanpa token</td>
+<td>401</td>
+<td>Bawaan middleware / <code>UNAUTHORIZED</code></td>
+</tr>
+<tr>
+<td>Bukan admin (endpoint admin)</td>
+<td>403</td>
+<td>"Pengguna tidak memiliki akses admin aset."</td>
+</tr>
+<tr>
+<td>Karyawan tidak aktif (endpoint Pendamping)</td>
+<td>403</td>
+<td>"Karyawan tidak aktif atau tidak ditemukan."</td>
+</tr>
+<tr>
+<td>Validasi request</td>
+<td>422</td>
+<td>Pesan bidang (§31)</td>
+</tr>
+<tr>
+<td>Aturan bisnis</td>
+<td>422</td>
+<td>Pesan model (BR)</td>
+</tr>
+<tr>
+<td>Detail tidak ditemukan atau bukan milik</td>
+<td>404</td>
+<td>"Relokasi aset gudang tidak ditemukan."</td>
+</tr>
+<tr>
+<td>Aksi pada transaksi bukan milik / tidak ada</td>
+<td>422</td>
+<td>"Relokasi tidak ditemukan."</td>
+</tr>
+<tr>
+<td>Kegagalan sistem</td>
+<td>500</td>
+<td>"Terjadi kesalahan saat …" (menyimpan, menyetujui, mencatat pengambilan, mencatat penyerahan)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Notifikasi tidak pernah menggagalkan respons. Kegagalan sistem di dalam transaksi membatalkan seluruh perubahan.</p>
+<h2 id="s33"><span class="sec-no">33</span>Audit Trail</h2>
+<ul>
+<li>Header: <code>user_input</code>, <code>tgl_pengajuan</code>, <code>user_ambil</code>/<code>tgl_ambil</code>, <code>user_serah</code>/<code>tgl_serah</code>, <code>user_approval</code>/<code>tgl_approval</code>, <code>tgl_selesai</code>. Format <code>user_*</code> = "NIK - Nama".</li>
+<li>Item: <code>status_item_ambil/serah</code>, <code>ket_rusak_*</code>, <code>tgl_ditarik</code>.</li>
+<li><code>asset_trx_log</code>: <code>jenis_log = relokasi_gudang</code>, <code>nama_tabel_transaksi = asset_trx_relokasi_gudang</code>, posisi awal dan akhir <code>gudang</code>, <code>kondisi_akhir</code> (normal/rusak/hilang). Ditulis untuk aset hilang saat ambil dan untuk semua aset yang diselesaikan saat approve. Tidak ada log pada pembuatan (<code>dalam_relokasi</code>) dan checklist normal/rusak (RISK-014).</li>
+<li><code>asset_data.ket_hilang</code> memuat nomor transaksi untuk aset hilang.</li>
+<li><code>AssetAdmin_m::LOG_TRANSAKSI_TABLES</code>, <code>AssetHilangGudang_m::SUMBER</code>, dan <code>AssetRusakGudang_m::SUMBER_PENCATAT</code> memuat <code>asset_trx_relokasi_gudang</code> agar riwayat aset menautkan ke transaksi ini.</li>
+</ul>
+<h2 id="s34"><span class="sec-no">34</span>Notification</h2>
+<p>Kirim sesudah commit, best-effort (kegagalan hanya dicatat di log).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Penerima</th>
+<th>Rute mobile</th>
+<th>Judul</th>
+<th>Isi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>relokasi_gudang.diajukan</code></td>
+<td>Pendamping header (<code>pendamping_relokasi_gudang</code>)</td>
+<td><code>asset_detail_relokasi_gudang</code></td>
+<td>Relokasi Aset Gudang</td>
+<td>"Relokasi {no_trx} dari {asal} ke {tujuan}: {daftar_aset}. Silakan ambil aset dan lakukan checklist pengambilan."</td>
+</tr>
+<tr>
+<td><code>relokasi_gudang.diambil</code></td>
+<td>Semua admin</td>
+<td><code>asset_admin_detail_relokasi_gudang</code></td>
+<td>Aset Relokasi Gudang Diambil</td>
+<td>"{pendamping} telah mengambil aset relokasi {no_trx} dari {asal}."</td>
+</tr>
+<tr>
+<td><code>relokasi_gudang.selesai_hilang</code></td>
+<td>Semua admin</td>
+<td>sama</td>
+<td>Relokasi Gudang Selesai</td>
+<td>"Semua aset relokasi {no_trx} dinyatakan hilang saat pengambilan sehingga tidak ada yang dipindahkan. Relokasi dinyatakan selesai."</td>
+</tr>
+<tr>
+<td><code>relokasi_gudang.diserahkan</code></td>
+<td>Semua admin</td>
+<td>sama</td>
+<td>Rekonsiliasi Relokasi Gudang</td>
+<td>"{pendamping} telah menyerahkan aset relokasi {no_trx} di {tujuan}. {ringkasan}"</td>
+</tr>
+<tr>
+<td><code>relokasi_gudang.selesai</code></td>
+<td>Pendamping header</td>
+<td><code>asset_detail_relokasi_gudang</code></td>
+<td>Relokasi Gudang Selesai</td>
+<td>"Relokasi {no_trx} dari {asal} ke {tujuan} telah disetujui dan selesai."</td>
+</tr>
+</tbody>
+</table></div>
+<p>Placeholder: <code>{asal}</code>, <code>{tujuan}</code>, <code>{pendamping}</code>, <code>{daftar_aset}</code> (maksimal 3 nama, lalu "dan N aset lain"), <code>{ringkasan}</code> ("N dari M aset berbeda kondisi antara checklist ambil dan serah." atau "Tidak ada perbedaan kondisi antara checklist ambil dan serah."). Teks di atas adalah versi Indonesia; versi Inggris ada di kode yang sama.</p>
+<h2 id="s35"><span class="sec-no">35</span>Security</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Aspek</th>
+<th>Penerapan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Autentikasi</td>
+<td>JWT (<code>jwt.api</code>, <code>jwt.ctx</code>); semua endpoint wajib token (<code>test_endpoints_require_authentication</code>)</td>
+</tr>
+<tr>
+<td>Otorisasi admin</td>
+<td><code>accessError</code> sebelum validasi; non-admin 403</td>
+</tr>
+<tr>
+<td>Otorisasi Pendamping</td>
+<td>Karyawan aktif + kepemilikan header (<code>id_karyawan_pendamping</code>); admin pun tidak dapat bertindak sebagai Pendamping bila bukan Pendamping header</td>
+</tr>
+<tr>
+<td>Isolasi company</td>
+<td>Semua query memakai <code>id_company</code>; company lain tidak melihat dan tidak dapat memproses (<code>test_other_company_cannot_see_or_process_relokasi</code>)</td>
+</tr>
+<tr>
+<td>Cabang admin</td>
+<td>Gudang dan aset dibatasi cabang admin; transaksi lintas cabang <code>dapat_diproses = false</code> (§40)</td>
+</tr>
+<tr>
+<td>Konkurensi</td>
+<td><code>lockCompany</code>, <code>FOR UPDATE</code> pada header, item, dan aset; <code>assertAssetsHeld</code> sebelum tiap langkah; transaksi atomik</td>
+</tr>
+<tr>
+<td>Injeksi</td>
+<td>Query Builder berparameter; id di mobile di-encode</td>
+</tr>
+<tr>
+<td>Data sensitif</td>
+<td>Tidak ada; snapshot NIK dan nama Pendamping tampil ke admin dan Pendamping terkait</td>
+</tr>
+</tbody>
+</table></div>
+
+<div class="group-divider" id="g36"><span>Manual Book</span></div>
+<h2 id="s36"><span class="sec-no">36</span>Manual Book</h2>
+<h3>36.1 Admin: membuat relokasi</h3>
+<ol>
+<li>Beranda Aset → <strong>Relokasi Gudang</strong> → tombol <strong>+</strong>.</li>
+<li>Pilih <strong>Gudang Asal</strong>, lalu centang aset yang akan dipindah (hanya aset tersedia yang muncul).</li>
+<li>Pilih <strong>Gudang Tujuan</strong> (harus berbeda), <strong>PIC Pendamping</strong>, tanggal pengambilan (jam dan keterangan opsional), dan catatan.</li>
+<li>Ketuk <strong>Simpan dan Jadwalkan</strong>. Aset langsung berstatus dalam relokasi dan tidak dapat dipakai di proses lain; Pendamping menerima notifikasi.</li>
+</ol>
+<h3>36.2 Pendamping: ambil dan serah</h3>
+<ol>
+<li>Buka kartu <strong>Ambil Aset</strong> (atau notifikasi) → pada tiap aset pilih <strong>Normal</strong>, <strong>Rusak</strong> (isi keterangan), atau <strong>Hilang</strong> → <strong>Kirim Hasil Ambil</strong> → konfirmasi.</li>
+<li>Setelah tiba di gudang tujuan, buka kartu <strong>Serah ke Tujuan</strong> → nilai ulang aset yang masih dibawa → <strong>Kirim Hasil Serah</strong> → konfirmasi. Checklist hanya dapat dikirim sekali per tahap.</li>
+<li>Aset yang dinyatakan hilang saat ambil tidak muncul lagi di checklist serah.</li>
+</ol>
+<h3>36.3 Admin: menyetujui</h3>
+<ol>
+<li>Buka relokasi berstatus <strong>Menunggu Rekonsiliasi</strong> (dari panel beranda atau daftar).</li>
+<li>Periksa kondisi saat diambil dan diserahkan; aset ber-chip <strong>Kondisi berbeda</strong> perlu perhatian, tetapi tidak memblokir.</li>
+<li>Ketuk <strong>Setujui</strong> dan konfirmasi. Aset normal menjadi tersedia di gudang tujuan, aset rusak menjadi rusak di gudang tujuan, aset hilang tercatat hilang.</li>
+</ol>
+<h3>36.4 Hal yang tidak dapat dilakukan</h3>
+<p>Membatalkan, menolak, mengganti Pendamping, atau mengubah jadwal tidak tersedia. Bila Pendamping tidak dapat melanjutkan, minta pengembang/DBA menindaklanjuti (RISK-009).</p>
+<h2 id="s37"><span class="sec-no">37</span>Kondisi Button</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Layar</th>
+<th>Tombol</th>
+<th>Tampil bila</th>
+<th>Aksi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Daftar</td>
+<td><strong>+</strong></td>
+<td>Mode admin</td>
+<td>Form buat</td>
+</tr>
+<tr>
+<td>Form</td>
+<td><strong>Simpan dan Jadwalkan</strong></td>
+<td>Selalu; nonaktif saat menyimpan</td>
+<td><code>SaveAssetRelokasiGudang</code></td>
+</tr>
+<tr>
+<td>Detail (admin)</td>
+<td><strong>Setujui</strong></td>
+<td><code>aksi.approve</code> (status <code>menunggu_rekonsiliasi</code>, <code>dapat_diproses</code>)</td>
+<td>Dialog konfirmasi → approve</td>
+</tr>
+<tr>
+<td>Detail (Pendamping)</td>
+<td><strong>Kirim Hasil Ambil</strong></td>
+<td><code>aksi.ambil</code></td>
+<td>Validasi lokal → dialog → <code>pickup</code></td>
+</tr>
+<tr>
+<td>Detail (Pendamping)</td>
+<td><strong>Kirim Hasil Serah</strong></td>
+<td><code>aksi.serah</code></td>
+<td>Validasi lokal → dialog → <code>handover</code></td>
+</tr>
+<tr>
+<td>Detail</td>
+<td>(tanpa tombol)</td>
+<td>Tidak ada aksi bagi pemanggil</td>
+<td>Teks info menunggu atau keputusan</td>
+</tr>
+<tr>
+<td>Beranda Pendamping</td>
+<td><strong>Ambil Aset</strong> / <strong>Serah ke Tujuan</strong></td>
+<td>Item <code>perlu_tindakan</code></td>
+<td>Buka detail</td>
+</tr>
+<tr>
+<td>Beranda admin</td>
+<td><strong>Setujui</strong> (aksi panel)</td>
+<td><code>dapat_diproses</code> true</td>
+<td>Buka detail</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tombol disembunyikan sepenuhnya bila <code>adaAksi</code> false; tombol diganti indikator selama pengiriman.</p>
+
+<div class="group-divider" id="g38"><span>QA &amp; Risiko</span></div>
+<h2 id="s38"><span class="sec-no">38</span>Testing Scenario</h2>
+<h3>38.1 Test otomatis (hasil nyata)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Cakupan</th>
+<th>Perintah (dari <code>API/</code>)</th>
+<th>Hasil 15 Des 2026</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>File relokasi gudang</td>
+<td><code>php -d memory_limit=1G vendor/bin/phpunit tests/Asset/AssetRelokasiGudangTest.php</code></td>
+<td>OK, <strong>26 test, 350 assertion</strong></td>
+</tr>
+<tr>
+<td>Semua test relokasi gudang di <code>tests/Asset</code> (26 + 5 kunci lintas flow di Penarikan, Kerusakan, Retur, Upgrade, Pemeliharaan Ruangan)</td>
+<td><code>phpunit --filter 'relokasi_gudang\|RelokasiGudang\|relokasi gudang' tests/Asset</code></td>
+<td>OK, 31 test, 370 assertion</td>
+</tr>
+<tr>
+<td>Ringkasan admin</td>
+<td><code>phpunit --filter test_summary_lists_gudang_relokasi_waiting_for_reconciliation tests/Asset</code></td>
+<td>OK, 1 test, 2 assertion</td>
+</tr>
+<tr>
+<td>Seluruh <code>tests/Asset</code></td>
+<td><code>php -d memory_limit=2G vendor/bin/phpunit tests/Asset</code></td>
+<td>OK, <strong>931 test, 9165 assertion</strong></td>
+</tr>
+<tr>
+<td>Kontrak rute</td>
+<td><code>phpunit tests/Routing</code></td>
+<td>OK, 15 test, 37 assertion (mengunci 602 route)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Seluruh test API memakai <strong>SQLite</strong>, bukan MariaDB. Test Flutter <strong>tidak dijalankan</strong> pada penyusunan dokumen ini; angka berikut adalah jumlah deklarasi hasil hitung langsung dari file:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File mobile</th>
+<th>Deklarasi <code>test(</code> / <code>testWidgets(</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MOBILE/test/asset/asset_relokasi_gudang_test.dart</code></td>
+<td>58 (grup: model, api, bloc, navigasi dan lokalisasi, list, detail admin, detail pendamping, form, rute GDG-01, reset form checklist, jam opsional, load more, ambil semua hilang, locale EN 320px, kunci lokalisasi)</td>
+</tr>
+<tr>
+<td><code>MOBILE/test/asset/asset_relokasi_gudang_pendamping_test.dart</code></td>
+<td>11 (model ringkasan PIC, kartu Perlu tindakan, Tugas Saya)</td>
+</tr>
+<tr>
+<td><code>MOBILE/test/asset/asset_beranda_test.dart</code>, grup "Relokasi Gudang admin (GDG-01)"</td>
+<td>6</td>
+</tr>
+</tbody>
+</table></div>
+<p>Beberapa deklarasi berada di dalam perulangan bahasa atau ukuran layar sehingga jumlah eksekusi lebih besar. Lima test lama di <code>test/asset</code> gagal sebelum fitur ini dan tidak terkait (<code>asset_data_test</code>, dua di <code>asset_beranda_test</code> untuk menu PM Ruangan PIC, <code>asset_retur_ruangan_test</code>, <code>asset_peminjaman_test</code>); status itu berasal dari catatan sebelumnya, <strong>tidak dijalankan ulang di sesi ini</strong>.</p>
+<h3>38.2 Skenario uji manual (TC)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Skenario</th>
+<th>Hasil yang diharapkan</th>
+<th>Test otomatis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TC-01</td>
+<td>Rute terdaftar, rute batal/tolak/ganti tidak ada</td>
+<td>10 rute; rute lain tidak ada</td>
+<td><code>test_routes_are_registered_with_expected_handlers</code></td>
+</tr>
+<tr>
+<td>TC-02</td>
+<td>Semua endpoint tanpa token</td>
+<td>401</td>
+<td><code>test_endpoints_require_authentication</code></td>
+</tr>
+<tr>
+<td>TC-03</td>
+<td>Opsi: hanya gudang aktif dan Pendamping aktif</td>
+<td>Daftar sesuai, gudang urut nama</td>
+<td><code>test_options_list_active_warehouses_and_active_pendamping_only</code></td>
+</tr>
+<tr>
+<td>TC-04</td>
+<td>Buat relokasi valid</td>
+<td>Header, item <code>belum_dicek</code>, aset <code>dalam_relokasi</code></td>
+<td><code>test_store_creates_header_items_and_locks_assets</code></td>
+</tr>
+<tr>
+<td>TC-05</td>
+<td>Buat dengan input salah atau aset tidak tersedia</td>
+<td>422 dengan pesan tepat</td>
+<td><code>test_store_rejects_invalid_input_and_unavailable_assets</code></td>
+</tr>
+<tr>
+<td>TC-06</td>
+<td>Siklus penuh normal, rusak, hilang</td>
+<td>Normal tersedia @tujuan, rusak rusak @tujuan, hilang hilang</td>
+<td><code>test_full_lifecycle_normal_rusak_and_hilang_follow_serah_checklist</code></td>
+</tr>
+<tr>
+<td>TC-07</td>
+<td>Approve, gudang sama cabang</td>
+<td><code>id_cabang</code> tetap</td>
+<td><code>test_approve_keeps_cabang_when_warehouses_share_the_branch</code></td>
+</tr>
+<tr>
+<td>TC-08</td>
+<td>Checklist serah berbeda dari ambil</td>
+<td>Hasil mengikuti serah</td>
+<td><code>test_approve_follows_serah_checklist_even_when_it_differs_from_ambil</code></td>
+</tr>
+<tr>
+<td>TC-09</td>
+<td>Aset hilang saat ambil</td>
+<td>Dilepas, dilewati di serah</td>
+<td><code>test_item_lost_at_ambil_is_released_and_skipped_in_serah</code></td>
+</tr>
+<tr>
+<td>TC-10</td>
+<td>Semua aset hilang saat ambil</td>
+<td><code>selesai</code> langsung</td>
+<td><code>test_all_items_lost_at_ambil_complete_relokasi_immediately</code></td>
+</tr>
+<tr>
+<td>TC-11</td>
+<td>Bukan Pendamping, status salah, checklist salah</td>
+<td>422 sesuai pesan</td>
+<td><code>test_pendamping_actions_reject_wrong_user_wrong_state_and_bad_checklist</code></td>
+</tr>
+<tr>
+<td>TC-12</td>
+<td>Aset berubah di luar flow</td>
+<td>Langkah ditolak tanpa efek samping</td>
+<td><code>test_asset_changed_outside_the_flow_blocks_the_step_without_side_effects</code></td>
+</tr>
+<tr>
+<td>TC-13</td>
+<td>Item kedua gagal saat approve</td>
+<td>Rollback penuh</td>
+<td><code>test_approve_rolls_back_fully_when_a_later_item_fails</code></td>
+</tr>
+<tr>
+<td>TC-14</td>
+<td>Daftar: filter, cari, paginasi, visibilitas Pendamping</td>
+<td>Sesuai</td>
+<td><code>test_list_filters_search_pagination_and_pendamping_visibility</code></td>
+</tr>
+<tr>
+<td>TC-15</td>
+<td>Kunci lintas flow dua arah</td>
+<td>Saling menolak; selesai melepas</td>
+<td><code>test_cross_flow_lock_in_both_directions</code> + 5 test di flow ruangan</td>
+</tr>
+<tr>
+<td>TC-16</td>
+<td>Tabel belum ada</td>
+<td>Pemeriksaan kunci aman</td>
+<td><code>test_lock_checks_are_safe_before_the_tables_exist</code></td>
+</tr>
+<tr>
+<td>TC-17</td>
+<td>Nonaktifkan Pendamping yang punya relokasi aktif</td>
+<td>Ditolak</td>
+<td><code>test_active_relokasi_blocks_deactivating_the_pendamping</code></td>
+</tr>
+<tr>
+<td>TC-18</td>
+<td>Admin terbatas cabang</td>
+<td>Hanya gudang dan aset cabangnya</td>
+<td><code>test_branch_restricted_admin_only_uses_warehouses_in_own_branches</code></td>
+</tr>
+<tr>
+<td>TC-19</td>
+<td>Company lain</td>
+<td>Tidak terlihat, tidak bisa diproses</td>
+<td><code>test_other_company_cannot_see_or_process_relokasi</code></td>
+</tr>
+<tr>
+<td>TC-20</td>
+<td>Hitungan, feed, Tugas Saya Pendamping</td>
+<td>Sesuai fase</td>
+<td><code>test_pendamping_task_counts_pending_feed_and_tugas_saya_follow_phases</code></td>
+</tr>
+<tr>
+<td>TC-21</td>
+<td>Ringkasan admin hanya rekonsiliasi; batas, cabang, tabel hilang</td>
+<td>Sesuai</td>
+<td><code>test_admin_pending_lists_only_rekonsiliasi</code>, <code>test_admin_pending_respects_limit_branch_scope_and_missing_tables</code>, <code>AssetModelTest::test_summary_lists_gudang_relokasi_waiting_for_reconciliation</code></td>
+</tr>
+<tr>
+<td>TC-22</td>
+<td>Sumber tugas aman sebelum tabel ada</td>
+<td>Aman</td>
+<td><code>test_pendamping_task_sources_are_safe_before_the_tables_exist</code></td>
+</tr>
+<tr>
+<td>TC-23</td>
+<td>Otorisasi sebelum validasi</td>
+<td>403 sebelum 422</td>
+<td><code>test_controller_authorization_before_validation</code></td>
+</tr>
+<tr>
+<td>TC-24</td>
+<td>Alur controller, payload, pesan bisnis, notifikasi</td>
+<td>Sesuai</td>
+<td><code>test_controller_flow_returns_payloads_business_errors_and_notifications</code></td>
+</tr>
+<tr>
+<td>TC-25</td>
+<td>Semua hilang saat ambil: notifikasi</td>
+<td><code>selesai_hilang</code> ke admin</td>
+<td><code>test_all_items_lost_at_ambil_sends_completion_notification_to_admin</code></td>
+</tr>
+<tr>
+<td>TC-26</td>
+<td>Di perangkat: jalankan SQL, lalu alur A di §45.4 pada MariaDB dan aplikasi nyata</td>
+<td>Sama dengan test API</td>
+<td><strong>Belum dilakukan</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s39"><span class="sec-no">39</span>Temuan Ketidaksesuaian</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Temuan</th>
+<th>Dampak</th>
+<th>Saran</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>INC-01</td>
+<td>Komentar di atas konstanta <code>LOG_TYPE</code> pada <code>AssetRelokasiGudang_m.php</code> menyatakan enum belum memuat <code>relokasi_gudang</code> dan menyuruh memakai nilai yang ada, padahal kode memakai <code>'relokasi_gudang'</code> dan SQL kedua menambahkannya</td>
+<td>Menyesatkan pembaca; urutan deploy SQL jadi tidak jelas</td>
+<td>Sudah diperbaiki 15 Des 2026: komentar kini menyebut bahwa deploy API harus setelah SQL jenis_log</td>
+</tr>
+<tr>
+<td>INC-02</td>
+<td>Istilah <code>ditarik</code>/<code>tgl_ditarik</code> dipakai untuk aset yang dilepas karena hilang saat ambil, padahal di flow lain "ditarik" berarti penarikan ke gudang</td>
+<td>Salah paham saat membaca kolom</td>
+<td>Pahami sebagai "dilepas dari relokasi"</td>
+</tr>
+<tr>
+<td>INC-03</td>
+<td>Pesan saat menonaktifkan Pendamping yang memegang relokasi aktif adalah pesan generik "…PIC pemeliharaan gudang yang berjalan…" (satu pesan untuk PM gudang, garansi, perbaikan, dan relokasi gudang)</td>
+<td>Pesan tidak menyebut relokasi</td>
+<td>Pesan terpisah bila diperlukan</td>
+</tr>
+<tr>
+<td>INC-04</td>
+<td>Kolom <code>status_item_ambil/serah</code> pada DBML dan SQL berstandar NULL, sedangkan API mengisi <code>belum_dicek</code> saat membuat item; pembacaan memetakan NULL ke <code>belum_dicek</code></td>
+<td>Aman, tetapi dua representasi</td>
+<td>Tidak ada tindakan</td>
+</tr>
+<tr>
+<td>INC-05</td>
+<td>Label status <code>menunggu_serah_tujuan</code>: API "Menunggu Serah di Gudang Tujuan", mobile "Menunggu Serah ke Tujuan"</td>
+<td>Beda kata untuk status yang sama</td>
+<td>Seragamkan bila perlu</td>
+</tr>
+<tr>
+<td>INC-06</td>
+<td>Pesan "…sudah ada pada relokasi gudang aktif lain." praktis tidak tercapai karena aset aktif sudah <code>dalam_relokasi</code> dan ditolak lebih dulu dengan pesan status</td>
+<td>Kode pelindung kedua</td>
+<td>Tidak ada tindakan</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s40"><span class="sec-no">40</span>Edge Case</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Kasus</th>
+<th>Perilaku</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Semua aset hilang saat ambil</td>
+<td><code>selesai</code> tanpa serah dan approve; <code>user_approval</code> kosong; notifikasi ke admin</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Sebagian aset hilang saat ambil</td>
+<td>Dilepas langsung; checklist serah hanya untuk sisa</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Aset dinyatakan hilang saat serah</td>
+<td>Baru berstatus hilang saat approve</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Checklist serah berbeda dari ambil</td>
+<td>Hasil mengikuti serah; perbedaan hanya informasi</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Gudang tujuan di cabang lain</td>
+<td><code>id_cabang</code> aset ikut cabang tujuan saat approve (normal/rusak)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Aset hilang</td>
+<td><code>id_cabang</code> tidak berubah</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Admin terbatas cabang</td>
+<td>Hanya gudang dan aset di cabangnya; relokasi lintas cabang tidak dapat dibuat oleh admin ini</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Transaksi berisi aset cabang lain (data lain)</td>
+<td>Detail dapat dilihat bila terlihat, tetapi <code>dapat_diproses = false</code> dan aksi dimatikan</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Dua admin approve bersamaan</td>
+<td>Lock header; yang kedua gagal status</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Pendamping mengirim checklist dua kali</td>
+<td>Kedua ditolak status</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Aset berubah di luar flow</td>
+<td>"Status aset {nama} sudah berubah atau tidak lagi dalam relokasi."</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Semua aset di transaksi terhapus (soft delete)</td>
+<td>Transaksi disembunyikan</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Kapasitas nomor 3 digit habis dalam sebulan</td>
+<td>Ditolak oleh <code>ensureSequenceCapacity</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td>Pendamping berhenti kerja atau dinonaktifkan</td>
+<td>Relokasi macet (RISK-009)</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Jam pengambilan tidak diisi</td>
+<td>Dibaca null</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Gudang tujuan dinonaktifkan sesudah dibuat</td>
+<td>Approve tetap berjalan (RISK-005)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s41"><span class="sec-no">41</span>Risk</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Risiko</th>
+<th>Dampak</th>
+<th>Saran</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RISK-001</td>
+<td>SQL belum dijalankan; belum diuji di MariaDB maupun perangkat nyata (test API di SQLite, test mobile tidak dijalankan di sesi ini)</td>
+<td>Tinggi</td>
+<td>Jalankan di staging, lakukan TC-26</td>
+</tr>
+<tr>
+<td>RISK-002</td>
+<td>Urutan deploy: SQL 1, SQL 2, baru API</td>
+<td>Tinggi</td>
+<td>API lebih dulu membuat approve dan hilang gagal (500 pada mode strict); ikuti §16.1</td>
+</tr>
+<tr>
+<td>RISK-003</td>
+<td><code>FOR UPDATE</code>, penomoran, dan query gabungan hanya diuji di SQLite</td>
+<td>Sedang</td>
+<td>Uji konkurensi di MariaDB</td>
+</tr>
+<tr>
+<td>RISK-004</td>
+<td><code>tgl_dialokasikan = '0000-00-00'</code> dapat ditolak <code>sql_mode</code> strict tanpa <code>NO_ZERO_DATE</code> longgar</td>
+<td>Sedang</td>
+<td>Cek <code>sql_mode</code> server; pola sama dengan flow lain</td>
+</tr>
+<tr>
+<td>RISK-005</td>
+<td>Approve tidak memvalidasi ulang gudang tujuan (aktif atau tidak); gudang yang dinonaktifkan sesudah dibuat tetap menerima aset</td>
+<td>Sedang</td>
+<td>Tambahkan cek saat approve bila diperlukan</td>
+</tr>
+<tr>
+<td>RISK-006</td>
+<td>SQL jenis_log dinamis belum diuji di MariaDB; ALTER hanya menegaskan <code>NOT NULL</code> sehingga DEFAULT/COMMENT/charset kolom tidak dibawa; ALTER auto-commit dan membangun ulang tabel log</td>
+<td>Sedang</td>
+<td>Periksa <code>SHOW CREATE TABLE</code> sebelum dan sesudah; jalankan di luar jam sibuk</td>
+</tr>
+<tr>
+<td>RISK-007</td>
+<td><code>tgl_pengambilan</code> boleh tanggal lampau di API (hanya picker mobile yang membatasi); jam 00:00 terbaca null</td>
+<td>Rendah</td>
+<td>Tambahkan batas di API bila perlu</td>
+</tr>
+<tr>
+<td>RISK-008</td>
+<td>Aset hilang tidak mengubah <code>id_cabang</code> (tetap cabang asal)</td>
+<td>Rendah</td>
+<td>Keputusan desain; terdokumentasi di test</td>
+</tr>
+<tr>
+<td>RISK-009</td>
+<td>Tidak ada batal, tolak, ganti Pendamping, atau ubah jadwal; Pendamping berhenti atau tidak aktif membuat relokasi macet dan admin tidak punya aksi darurat; aset tetap <code>dalam_relokasi</code></td>
+<td>Tinggi</td>
+<td>Tambah aksi batal/ganti pada rilis berikut atau prosedur DBA</td>
+</tr>
+<tr>
+<td>RISK-010</td>
+<td>Admin terbatas cabang tidak dapat merelokasi lintas cabang (kedua gudang dibatasi cabang admin)</td>
+<td>Sedang</td>
+<td>Keputusan desain; admin tanpa batas cabang diperlukan untuk lintas cabang</td>
+</tr>
+<tr>
+<td>RISK-011</td>
+<td>Rute daftar Pendamping <code>/asset_pendamping_relokasi_gudang</code> tanpa pemanggil UI</td>
+<td>Rendah</td>
+<td>Hapus atau tambahkan pintu masuk</td>
+</tr>
+<tr>
+<td>RISK-012</td>
+<td>Beranda admin hanya menampilkan 3 teratas yang menunggu rekonsiliasi (badge menghitung semua); relokasi <code>menunggu_pengambilan</code> dan <code>menunggu_serah_tujuan</code> tidak muncul di panel admin; feed Pendamping maksimal 20</td>
+<td>Rendah</td>
+<td>Pakai daftar penuh untuk pemantauan</td>
+</tr>
+<tr>
+<td>RISK-013</td>
+<td>Subjudul panel admin "asal → tujuan" tanpa fallback bila nama gudang kosong</td>
+<td>Rendah</td>
+<td>Tambahkan fallback</td>
+</tr>
+<tr>
+<td>RISK-014</td>
+<td>Pembuatan (<code>dalam_relokasi</code>) dan checklist normal/rusak tidak menulis <code>asset_trx_log</code>; log hanya saat hilang dan approve</td>
+<td>Rendah</td>
+<td>Riwayat aset selama transit hanya lewat transaksi</td>
+</tr>
+<tr>
+<td>RISK-015</td>
+<td>Arah kunci dari Relokasi Ruangan ke gudang tidak punya test khusus di <code>AssetRelokasiRuanganTest</code> (arah gudang menolak relokasi ruangan teruji)</td>
+<td>Rendah</td>
+<td>Tambahkan test</td>
+</tr>
+<tr>
+<td>RISK-016</td>
+<td>Admin tidak dapat mengoreksi checklist serah; hasil akhir sepenuhnya bergantung pada Pendamping</td>
+<td>Sedang</td>
+<td>Tinjau perbedaan sebelum menyetujui</td>
+</tr>
+<tr>
+<td>RISK-017</td>
+<td>Lima test mobile lama gagal (tidak terkait)</td>
+<td>Rendah</td>
+<td>Perbaiki terpisah</td>
+</tr>
+</tbody>
+</table></div>
+
+<div class="group-divider" id="g42"><span>Referensi Developer</span></div>
+<h2 id="s42"><span class="sec-no">42</span>Dependency</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Dependensi</th>
+<th>Alasan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>asset_lokasi_m</code> (gudang aktif, <code>id_cabang</code>)</td>
+<td>Gudang asal dan tujuan, cabang aset</td>
+</tr>
+<tr>
+<td><code>asset_pendamping_m</code> + <code>data_karyawan</code></td>
+<td>PIC Pendamping dan statusnya</td>
+</tr>
+<tr>
+<td><code>asset_data</code> (+ <code>id_cabang</code>, <code>tgl_delete</code>, <code>tgl_dialokasikan</code>)</td>
+<td>Aset dan dampaknya</td>
+</tr>
+<tr>
+<td><code>asset_trx_relokasi_ruangan</code></td>
+<td>Guard SQL dan kunci lintas flow</td>
+</tr>
+<tr>
+<td><code>asset_trx_log</code></td>
+<td>Log; enum <code>jenis_log</code></td>
+</tr>
+<tr>
+<td>Status <code>dalam_relokasi</code> pada <code>asset_data.status_asset</code></td>
+<td>Dari SQL ALK-RGN03</td>
+</tr>
+<tr>
+<td><code>AssetAdmin_m</code>, <code>AssetAdminRuangan_m</code></td>
+<td>Admin, cabang admin</td>
+</tr>
+<tr>
+<td><code>AssetNotification</code>, FCM</td>
+<td>Notifikasi</td>
+</tr>
+<tr>
+<td><code>AssetPendamping_m::setAktif</code></td>
+<td>Pencegahan nonaktif</td>
+</tr>
+<tr>
+<td><code>AssetTugasPic_m</code>, <code>AssetKaryawanPic_c</code></td>
+<td>Ringkasan Pendamping</td>
+</tr>
+<tr>
+<td><code>AssetHilangGudang_m</code>, <code>AssetRusakGudang_m</code></td>
+<td>Daftar aset hilang dan rusak gudang</td>
+</tr>
+<tr>
+<td>Enam flow ruangan</td>
+<td>Kunci lintas flow</td>
+</tr>
+<tr>
+<td>Mobile: <code>AssetAlurWidgets</code>, <code>AssetRelokasiJadwalFields</code>, <code>AssetLintasCabangBanner</code>, <code>showAssetConfirmDialog</code></td>
+<td>Komponen bersama</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s43"><span class="sec-no">43</span>Source Code Reference</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Route</td>
+<td><code>API/routes/modules/asset/RouteAsset.php</code> (96–102, 341–346)</td>
+</tr>
+<tr>
+<td>Controller</td>
+<td><code>API/app/Http/Controllers/Asset/Admin/AssetAdminRelokasiGudang_c.php</code>, <code>API/app/Http/Controllers/Asset/Karyawan/AssetKaryawanRelokasiGudang_c.php</code></td>
+</tr>
+<tr>
+<td>Model dan enum</td>
+<td><code>API/app/Models/Asset/AssetRelokasiGudang_m.php</code>, <code>API/app/Models/Asset/RelokasiGudangStatus.php</code></td>
+</tr>
+<tr>
+<td>Notifikasi</td>
+<td><code>API/app/Support/Asset/AssetNotification.php</code></td>
+</tr>
+<tr>
+<td>Test API</td>
+<td><code>API/tests/Asset/AssetRelokasiGudangTest.php</code>, <code>API/tests/Asset/RelokasiGudangLockSchema.php</code></td>
+</tr>
+<tr>
+<td>DBML</td>
+<td><code>API/diagram-asset.dbml</code></td>
+</tr>
+<tr>
+<td>SQL</td>
+<td><code>Claude outputs/sql-gdg01-relokasi-gudang.sql</code>, <code>Claude outputs/sql-gdg01-jenis-log-relokasi-gudang.sql</code>, <code>Claude outputs/sql-id-cabang-asset.sql</code></td>
+</tr>
+<tr>
+<td>Mobile service dan model</td>
+<td><code>MOBILE/lib/Repository/Service/assetRelokasiGudangApi.dart</code>, <code>MOBILE/lib/Repository/Model/Asset/mAssetRelokasiGudang.dart</code></td>
+</tr>
+<tr>
+<td>Mobile BLoC</td>
+<td><code>MOBILE/lib/Bloc/Asset/AssetRelokasiGudangBloc.dart</code></td>
+</tr>
+<tr>
+<td>Mobile UI</td>
+<td><code>MOBILE/lib/UI/Modul/Asset/Relokasi/Gudang/*.dart</code>, <code>Beranda/AssetBerandaData.dart</code>, <code>Beranda/AssetAdminRuanganSections.dart</code>, <code>Beranda/AssetAdminBeranda.dart</code>, <code>HalamanTugasSaya.dart</code>, <code>AssetAlurWidgets.dart</code></td>
+</tr>
+<tr>
+<td>Router</td>
+<td><code>MOBILE/lib/Setting/router.dart</code>, <code>MOBILE/lib/Bloc/NavigatorBloc.dart</code></td>
+</tr>
+<tr>
+<td>Bahasa</td>
+<td><code>MOBILE/assets/id/asset.json</code>, <code>MOBILE/assets/en/asset.json</code></td>
+</tr>
+<tr>
+<td>Test mobile</td>
+<td><code>MOBILE/test/asset/asset_relokasi_gudang_test.dart</code>, <code>asset_relokasi_gudang_pendamping_test.dart</code>, <code>asset_beranda_test.dart</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s44"><span class="sec-no">44</span>Developer Notes</h2>
+<h3>44.1 Keputusan desain (dari pemilik produk)</h3>
+<ul>
+<li>Tanpa batal, tolak, ganti Pendamping, ubah jadwal (rute-rute itu sengaja tidak ada dan test memastikannya).</li>
+<li>Hasil akhir mengikuti checklist serah; perbedaan hanya informasi.</li>
+<li>Aset hilang saat ambil langsung dilepas; semua hilang menyelesaikan relokasi tanpa approve.</li>
+<li>Tidak ada PIC lokasi gudang; Pendamping adalah satu-satunya pelaksana.</li>
+</ul>
+<h3>44.2 Catatan teknis</h3>
+<ul>
+<li>Seluruh logika di satu model besar (1326 baris); perubahan status wajib lewat <code>lockHeader</code> agar aman dari balapan.</li>
+<li>Jangan memeriksa status relokasi memakai <code>asset_data</code> saja: kunci lintas flow memakai tabel relokasi (<code>activeAssetIds</code>) dan status aset sekaligus.</li>
+<li>Saat menambah flow baru yang memakai aset gudang atau ruangan, panggil <code>AssetRelokasiGudang_m::hasActiveRelokasiGudangAsset</code>, dan daftarkan flow itu di <code>assertNoCrossFlow</code>.</li>
+<li>Pastikan SQL dijalankan sebelum API; jalur ringkasan tahan terhadap tabel yang belum ada, jalur utama tidak.</li>
+<li>Menambah nilai pada <code>RelokasiGudangStatus</code> memerlukan perubahan enum DB, filter daftar, label mobile, stepper, dan ringkasan.</li>
+</ul>
+<h2 id="s45"><span class="sec-no">45</span>Traceability</h2>
+<h3>45.1 Jejak keputusan ke kode</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Keputusan</th>
+<th>Kode</th>
+<th>Test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tanpa batal/tolak/ganti</td>
+<td><code>RouteAsset.php</code> tidak memuat rute itu</td>
+<td><code>test_routes_are_registered_with_expected_handlers</code></td>
+</tr>
+<tr>
+<td>Aset terkunci sejak dibuat</td>
+<td><code>AssetRelokasiGudang_m::store</code></td>
+<td><code>test_store_creates_header_items_and_locks_assets</code></td>
+</tr>
+<tr>
+<td>Hasil mengikuti serah</td>
+<td><code>approve</code></td>
+<td><code>test_approve_follows_serah_checklist_even_when_it_differs_from_ambil</code></td>
+</tr>
+<tr>
+<td>Hilang saat ambil dilepas</td>
+<td><code>ambil</code>, <code>markHilang</code></td>
+<td><code>test_item_lost_at_ambil_is_released_and_skipped_in_serah</code></td>
+</tr>
+<tr>
+<td>Semua hilang selesai langsung</td>
+<td><code>ambil</code></td>
+<td><code>test_all_items_lost_at_ambil_complete_relokasi_immediately</code></td>
+</tr>
+<tr>
+<td>Kunci dua arah</td>
+<td><code>assertNoCrossFlow</code>, <code>hasActiveRelokasiGudangAsset</code></td>
+<td><code>test_cross_flow_lock_in_both_directions</code></td>
+</tr>
+<tr>
+<td>Pendamping tak dapat dinonaktifkan</td>
+<td><code>AssetPendamping_m::setAktif</code></td>
+<td><code>test_active_relokasi_blocks_deactivating_the_pendamping</code></td>
+</tr>
+<tr>
+<td>Cabang ikut tujuan</td>
+<td><code>approve</code></td>
+<td><code>test_full_lifecycle_normal_rusak_and_hilang_follow_serah_checklist</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3>45.2 Penentu hasil per aset</h3>
+<p>Hasil akhir aset ditentukan oleh <code>status_item_ambil</code> hanya untuk satu keputusan: <code>hilang</code> melepas aset saat itu juga. Untuk aset yang masih dibawa, hasil ditentukan <strong>sepenuhnya</strong> oleh <code>status_item_serah</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Ambil</th>
+<th>Serah</th>
+<th>Hasil akhir</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>hilang</td>
+<td>(tidak dinilai)</td>
+<td>hilang (saat ambil)</td>
+</tr>
+<tr>
+<td>normal / rusak</td>
+<td>normal</td>
+<td>tersedia @tujuan</td>
+</tr>
+<tr>
+<td>normal / rusak</td>
+<td>rusak</td>
+<td>rusak @tujuan</td>
+</tr>
+<tr>
+<td>normal / rusak</td>
+<td>hilang</td>
+<td>hilang (saat approve)</td>
+</tr>
+</tbody>
+</table></div>
+<h3>45.3 Kunci lintas flow</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flow</th>
+<th>Menolak aset relokasi gudang aktif</th>
+<th>Ditolak oleh relokasi gudang</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Relokasi Ruangan</td>
+<td>Ya</td>
+<td>Ya</td>
+</tr>
+<tr>
+<td>Penarikan Ruangan</td>
+<td>Ya</td>
+<td>Ya</td>
+</tr>
+<tr>
+<td>Retur Ruangan</td>
+<td>Ya</td>
+<td>Ya</td>
+</tr>
+<tr>
+<td>Penambahan Aset Ruangan</td>
+<td>– (tidak memanggil kunci ini)</td>
+<td>Ya</td>
+</tr>
+<tr>
+<td>Upgrade Ruangan</td>
+<td>Ya</td>
+<td>Ya</td>
+</tr>
+<tr>
+<td>Kerusakan Ruangan</td>
+<td>Ya</td>
+<td>Ya</td>
+</tr>
+<tr>
+<td>Pemeliharaan Ruangan</td>
+<td>Ya</td>
+<td>Ya</td>
+</tr>
+<tr>
+<td>Flow gudang (PM, garansi, perbaikan, disposal)</td>
+<td>Terpisah lewat status aset</td>
+<td>Terpisah lewat status aset</td>
+</tr>
+</tbody>
+</table></div>
+<h3>45.4 Walkthrough (data sintetis)</h3>
+<p>Data: Gudang Satu (<code>GDG-1</code>, cabang <code>CAB-1</code>) ke Gudang Tiga (<code>GDG-3</code>, cabang <code>CAB-2</code>); aset <code>G-1</code> Laptop, <code>G-2</code> Printer, <code>G-3</code> Monitor (semua <code>tersedia</code> di <code>GDG-1</code>); Pendamping <code>PEND-1</code> ("111 - Pendamping Satu"); admin "900 - Admin Aset". Nomor contoh: header <code>COMP202612001</code>, <code>no_trx</code> <code>GDG-01-202612001</code>.</p>
+<h4>Skenario A: semua normal</h4>
+<ol>
+<li>Admin membuat relokasi (jadwal 2026-12-20 09:30, "Ambil di gerbang."): header <code>menunggu_pengambilan</code>, tiga item <code>belum_dicek</code>, ketiga aset <code>dalam_relokasi</code> (lokasi masih <code>GDG-1</code>).</li>
+<li>Pendamping checklist ambil: ketiganya normal → <code>menunggu_serah_tujuan</code>, <code>tgl_ambil</code>, <code>user_ambil = "111 - Pendamping Satu"</code>.</li>
+<li>Pendamping checklist serah: ketiganya normal → <code>menunggu_rekonsiliasi</code>.</li>
+<li>Admin menyetujui: ketiga aset <code>tersedia</code>, lokasi <code>GDG-3</code>, <code>id_cabang = CAB-2</code>, 3 baris log (<code>relokasi_gudang</code>, <code>kondisi_akhir = normal</code>), header <code>selesai</code>, <code>user_approval = "900 - Admin Aset"</code>.</li>
+</ol>
+<h4>Skenario B: sebagian rusak</h4>
+<p>Langkah 1–2 sama. Saat serah: <code>G-1</code> normal, <code>G-2</code> rusak ("Layar retak"), <code>G-3</code> normal. Approve: <code>G-1</code>, <code>G-3</code> tersedia @<code>GDG-3</code>; <code>G-2</code> berstatus <code>rusak</code> @<code>GDG-3</code> dengan <code>ket_rusak = "Layar retak"</code>; log <code>kondisi_akhir</code> normal, rusak, normal.</p>
+<h4>Skenario C: satu hilang saat ambil</h4>
+<p>Saat ambil: <code>G-3</code> hilang. Seketika: <code>G-3</code> berstatus <code>hilang</code>, pemegang <code>gudang</code>, tanpa lokasi, <code>ket_hilang = "Hilang pada transaksi relokasi gudang no GDG-01-202612001"</code>, <code>id_cabang</code> tetap <code>CAB-1</code>, item <code>G-3</code> memiliki <code>tgl_ditarik</code>, satu baris log hilang. Header <code>menunggu_serah_tujuan</code>. Checklist serah hanya memuat <code>G-1</code> dan <code>G-2</code>; mengirim id item <code>G-3</code> ditolak ("Aset pada checklist tidak termasuk relokasi ini atau sudah dilepas."). Approve hanya memproses <code>G-1</code> dan <code>G-2</code>.</p>
+<h4>Skenario D: semua hilang saat ambil</h4>
+<p>Saat ambil: ketiganya hilang. Ketiga aset hilang dan dilepas, header langsung <code>selesai</code> dengan <code>tgl_selesai</code>, tanpa serah dan approve (<code>user_approval</code> kosong); notifikasi <code>selesai_hilang</code> hanya ke admin.</p>
+<h4>Kasus gagal (pesan nyata)</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Langkah</th>
+<th>Kondisi</th>
+<th>Pesan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Buat</td>
+<td>Tujuan sama dengan asal</td>
+<td>"Gudang tujuan harus berbeda dari gudang asal."</td>
+</tr>
+<tr>
+<td>Buat</td>
+<td>Aset tidak tersedia di gudang asal</td>
+<td>"Aset {id} tidak berstatus tersedia di gudang asal."</td>
+</tr>
+<tr>
+<td>Buat</td>
+<td>Aset sedang direlokasi ruangan</td>
+<td>"Satu atau beberapa aset sedang diproses pada relokasi ruangan."</td>
+</tr>
+<tr>
+<td>Ambil</td>
+<td>Status bukan menunggu pengambilan</td>
+<td>"Pengambilan hanya dapat dilakukan saat menunggu pengambilan."</td>
+</tr>
+<tr>
+<td>Ambil</td>
+<td>Aset rusak tanpa keterangan</td>
+<td>"Keterangan kerusakan wajib diisi."</td>
+</tr>
+<tr>
+<td>Ambil/serah</td>
+<td>Bukan Pendamping</td>
+<td>"Relokasi tidak ditemukan."</td>
+</tr>
+<tr>
+<td>Serah</td>
+<td>Status salah</td>
+<td>"Serah hanya dapat dilakukan saat menunggu serah di gudang tujuan."</td>
+</tr>
+<tr>
+<td>Approve</td>
+<td>Status bukan rekonsiliasi</td>
+<td>"Approve hanya dapat dilakukan saat menunggu rekonsiliasi."</td>
+</tr>
+<tr>
+<td>Approve</td>
+<td>Checklist serah kosong</td>
+<td>"Checklist serah belum lengkap."</td>
+</tr>
+<tr>
+<td>Semua</td>
+<td>Aset diubah di luar flow</td>
+<td>"Status aset {nama} sudah berubah atau tidak lagi dalam relokasi."</td>
+</tr>
+</tbody>
+</table></div>
+<h3>45.5 Variasi</h3>
+<ul>
+<li>Admin terbatas cabang: hanya gudang dan aset di cabangnya.</li>
+<li>Satu aset: sama dengan skenario A atau D dengan satu item.</li>
+<li>Gudang tujuan di cabang sama: <code>id_cabang</code> tidak berubah.</li>
+</ul>
+<h2 id="s46"><span class="sec-no">46</span>DB Impact</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Operasi</th>
+<th>Tabel</th>
+<th>Dampak</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Buat</td>
+<td>header +1, item +N, <code>asset_data</code> N baris diubah</td>
+<td>Tulis</td>
+</tr>
+<tr>
+<td>Ambil</td>
+<td>item N baris diubah, header 1 baris, aset hilang + log</td>
+<td>Tulis</td>
+</tr>
+<tr>
+<td>Serah</td>
+<td>item N baris diubah, header 1 baris</td>
+<td>Tulis</td>
+</tr>
+<tr>
+<td>Approve</td>
+<td><code>asset_data</code> N baris, <code>asset_trx_log</code> +N, header 1 baris</td>
+<td>Tulis</td>
+</tr>
+<tr>
+<td>Daftar dan detail</td>
+<td>header, item</td>
+<td>Baca (indeks §19)</td>
+</tr>
+<tr>
+<td>Ringkasan</td>
+<td>header</td>
+<td>Baca; aman bila tabel belum ada</td>
+</tr>
+<tr>
+<td>SQL deploy</td>
+<td>2 tabel baru, 1 <code>ALTER</code> pada <code>asset_trx_log</code></td>
+<td>Tidak ada migrasi data; <code>ALTER</code> membangun ulang tabel log</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tidak ada backfill. Rollback: DROP item lalu header (terkomentar di SQL pertama) dan <code>MODIFY COLUMN</code> kebalikan (terkomentar di SQL kedua); rollback hanya aman bila belum ada data yang memakai nilai <code>relokasi_gudang</code>.</p>
+<h2 id="s47"><span class="sec-no">47</span>Checklist</h2>
+<ul>
+<li class="task done">Kode API (route, controller, model, enum, notifikasi) selesai</li>
+<li class="task done">Kode mobile (service, model, BLoC, UI, rute, beranda, bahasa ID dan EN) selesai</li>
+<li class="task done">DBML diperbarui</li>
+<li class="task done">SQL ditulis (dua file) dengan guard dan rollback</li>
+<li class="task done">Test API relokasi gudang lulus (26 test, 350 assertion) dan seluruh <code>tests/Asset</code> lulus (931 test)</li>
+<li class="task done">Test routing lulus (602 route)</li>
+<li class="task done">Dokumentasi v1.0 (MD dan HTML)</li>
+<li class="task">SQL <code>sql-id-cabang-asset.sql</code> dijalankan (dependensi)</li>
+<li class="task">SQL <code>sql-gdg01-relokasi-gudang.sql</code> dijalankan</li>
+<li class="task">SQL <code>sql-gdg01-jenis-log-relokasi-gudang.sql</code> dijalankan (setelah SQL pertama, sebelum deploy API)</li>
+<li class="task">Deploy API</li>
+<li class="task">Alur A (§45.4) diuji di MariaDB dan perangkat nyata</li>
+<li class="task">Test mobile relokasi gudang dijalankan ulang</li>
+<li class="task">Keputusan RISK-005, RISK-009, RISK-010 ditinjau</li>
+<li class="task">Artifact diterbitkan (belum; <code>data-online</code> di indeks masih PENDING)</li>
+</ul>
+<h2 id="s48"><span class="sec-no">48</span>Changelog</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Versi</th>
+<th>Tanggal</th>
+<th>Perubahan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.0</td>
+<td>2026-12-15</td>
+<td>Dokumen pertama: Relokasi Asset Gudang → Gudang (GDG-01). 10 endpoint, 4 status, dua checklist oleh PIC Pendamping, hasil mengikuti checklist serah, aset hilang dilepas saat ambil, kunci lintas flow dua arah, 17 risiko, 6 temuan, 26 skenario uji. Seluruh SQL belum dijalankan dan belum diuji di server</td>
+</tr>
+</tbody>
+</table></div>
+</article>
+
+    <footer>Dokumentasi Relokasi Asset Gudang v1.0 · 15 Desember 2026 · Disusun dari source lokal API (Lumen) &amp; MOBILE (Flutter). Contoh ID dan nama pada payload adalah data sintetis.</footer>
+  </main>
+</div>
+<button class="to-top" id="to-top" type="button" aria-label="Kembali ke atas">↑</button>
+
+<script>
+(function(){
+  var search=document.getElementById('nav-search');
+  var navs=document.querySelectorAll('.nav');
+  search.addEventListener('input',function(){
+    var q=search.value.trim().toLowerCase();
+    navs.forEach(function(nav){
+      nav.querySelectorAll('.nav-group').forEach(function(g){
+        var any=false;
+        g.querySelectorAll('a').forEach(function(a){
+          var hit=!q||a.textContent.toLowerCase().indexOf(q)>-1;
+          a.hidden=!hit; if(hit) any=true;
+        });
+        g.hidden=!any;
+      });
+    });
+  });
+  var links={};
+  document.querySelectorAll('#nav a').forEach(function(a){links[a.dataset.sec]=a;});
+  var current=null;
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          if(current) current.classList.remove('active');
+          current=links[e.target.id];
+          if(current){current.classList.add('active');var nav=current.closest('.nav');var top=current.offsetTop-nav.offsetTop;if(top<nav.scrollTop||top>nav.scrollTop+nav.clientHeight-30){nav.scrollTop=top-nav.clientHeight/2;}}
+        }
+      });
+    },{rootMargin:'0px 0px -75% 0px'});
+    document.querySelectorAll('.doc h2[id]').forEach(function(h){io.observe(h);});
+  }
+  document.querySelectorAll('.mobile-toc a').forEach(function(a){
+    a.addEventListener('click',function(){a.closest('details').open=false;});
+  });
+  document.getElementById('to-top').addEventListener('click',function(){window.scrollTo({top:0});});
+})();
+</script>
+<script type="module">
+// Fallback renderer: hanya jalan bila viewer belum merender diagram (mis. file dibuka langsung).
+const blocks=[...document.querySelectorAll('pre.mermaid')].filter(function(el){return !el.hasAttribute('data-claude-mermaid-claimed');});
+if(blocks.length){
+  blocks.forEach(function(el){el.setAttribute('data-claude-mermaid-claimed','1');el.dataset.src=el.textContent;});
+  const {default:mermaid}=await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+  const media=window.matchMedia('(prefers-color-scheme: dark)');
+  const render=async function(){
+    const css=getComputedStyle(document.documentElement);
+    const v=function(n){return css.getPropertyValue(n).trim();};
+    mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:'base',fontFamily:'inherit',
+      themeVariables:{background:v('--surface'),primaryColor:v('--accent-soft'),primaryTextColor:v('--ink'),
+        primaryBorderColor:v('--accent'),lineColor:v('--muted'),secondaryColor:v('--surface-2'),tertiaryColor:v('--surface'),
+        textColor:v('--ink'),mainBkg:v('--accent-soft'),nodeBorder:v('--accent'),clusterBkg:v('--surface-2'),
+        noteBkgColor:v('--surface-2'),noteTextColor:v('--ink'),noteBorderColor:v('--line'),
+        actorBkg:v('--accent-soft'),actorBorder:v('--accent'),actorTextColor:v('--ink'),actorLineColor:v('--muted'),
+        signalColor:v('--ink-2'),signalTextColor:v('--ink'),labelBoxBkgColor:v('--surface-2'),labelTextColor:v('--ink'),
+        edgeLabelBackground:v('--surface'),attributeBackgroundColorOdd:v('--surface'),attributeBackgroundColorEven:v('--surface-2')}});
+    blocks.forEach(function(el){el.removeAttribute('data-processed');el.textContent=el.dataset.src;});
+    try{await mermaid.run({nodes:blocks});}catch(e){console.error(e);}
+  };
+  render();
+  if(media.addEventListener) media.addEventListener('change',render);
+}
+</script>
+<script>
+// Kembali ke index lokal bila dibuka dari komputer, ke index artifact bila dibuka dari claude.ai.
+(function(){var h=location.hostname;var art=location.protocol!=='file:'&&/claude/i.test(h);
+if(art){document.querySelectorAll('a.back').forEach(function(a){a.href='https://claude.ai/artifact/X39UeaJRpBKwqFjswGNqip';a.target='_blank';a.rel='noopener';});
+document.querySelectorAll('.dl').forEach(function(d){d.hidden=true;});}})();
+</script>
