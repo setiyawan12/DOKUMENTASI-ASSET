@@ -115,11 +115,11 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
     <div>
       <p class="eyebrow">Asset Management · Dokumentasi Teknis &amp; Manual Book</p>
       <h1>Dokumentasi Asset Karyawan</h1>
-      <p class="lede">Satu roadmap peta kode, dua puluh dua fitur, dan satu dokumen infrastruktur penyimpanan foto yang mengatur perjalanan asset — di tangan karyawan (diterima, dipakai, dikembalikan), di ruangan (dialokasikan, diupgrade, dilaporkan rusak, direlokasi, diretur, dan ditarik lewat PIC), dan di gudang (dirawat, diperbaiki, diklaim, dihapus, dipindah antar gudang). Setiap dokumen disusun dari source code <code>API</code> (Lumen) dan <code>MOBILE</code> (Flutter) dengan 48 bagian yang sama.</p>
+      <p class="lede">Satu roadmap peta kode, dua puluh tiga fitur, dan satu dokumen infrastruktur penyimpanan foto yang mengatur perjalanan asset — di tangan karyawan (diterima, dipakai, dikembalikan), di ruangan (dialokasikan, diupgrade, dilaporkan rusak, direlokasi, diretur, dan ditarik lewat PIC), dan di gudang (dirawat, diperbaiki, diklaim, dihapus, dipindah antar gudang). Setiap dokumen disusun dari source code <code>API</code> (Lumen) dan <code>MOBILE</code> (Flutter) dengan 48 bagian yang sama.</p>
     </div>
     <div class="stats" aria-label="Ringkasan">
-      <div><b>24</b>dokumen</div>
-      <div><b>272</b>endpoint</div>
+      <div><b>25</b>dokumen</div>
+      <div><b>275</b>endpoint</div>
       <div><b>48</b>bagian/dok</div>
     </div>
   </header>
@@ -328,6 +328,25 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
     </div>
   </section>
 
+  <section class="stage" aria-labelledby="st-label">
+    <div class="stage-head">
+      <span class="stage-arrow">label · penandaan asset</span>
+      <h2 id="st-label">Menandai asset dengan label</h2>
+      <p>Label dicetak di web, lalu dipasang pada asset lewat mobile dengan bukti foto.</p>
+    </div>
+    <div class="cards">
+      <a class="card" href="dokumentasi-asset-pasang-label.html" data-local="dokumentasi-asset-pasang-label.html" data-online="https://claude.ai/artifact/1Tx2qhh1GhrYt83E7uEauK" data-search="pasang label lbl cetak label qr kode asset foto label foto aset pakai foto sebelumnya foto ulang belum dipasang terpasang">
+        <div class="tagline"><span class="code">LBL</span><span class="ver">v1.0</span></div>
+        <h3>Pasang Label Asset</h3>
+        <p>Admin memindai QR label yang sudah ditempel, memotret label dan aset, lalu menandai cetakan itu terpasang. Saat pasang ulang bisa memakai foto sebelumnya atau foto ulang.</p>
+        <div class="flow">tercetak → terpasang</div>
+        <div class="meta"><span>3 endpoint</span><span>13 test API</span><span>16 test mobile</span></div>
+        <div class="risk"><span class="sev sev-h">TINGGI</span><span>SQL belum dijalankan; belum dicoba di server atau perangkat; modul cetak web belum ada.</span></div>
+        <span class="open">Buka dokumen →</span>
+      </a>
+    </div>
+  </section>
+
   <section class="stage" aria-labelledby="st-ruangan">
     <div class="stage-head">
       <span class="stage-arrow">gudang → ruangan</span>
@@ -526,6 +545,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
       <tr><td>Dokumentasi Teknis & Manual Book — Retur Asset Ruangan (ALK-RGN06)</td><td><a href="dokumentasi-asset-retur-ruangan.html" download>HTML</a></td><td><a href="dokumentasi-asset-retur-ruangan.md" download>Markdown</a></td></tr>
       <tr><td>Dokumentasi Teknis & Manual Book — Upgrade Asset Karyawan</td><td><a href="dokumentasi-asset-upgrade-karyawan.html" download>HTML</a></td><td><a href="dokumentasi-asset-upgrade-karyawan.md" download>Markdown</a></td></tr>
       <tr><td>Dokumentasi Teknis & Manual Book — Upgrade Komponen Aset Ruangan (ALK-RGN07)</td><td><a href="dokumentasi-asset-upgrade-ruangan.html" download>HTML</a></td><td><a href="dokumentasi-asset-upgrade-ruangan.md" download>Markdown</a></td></tr>
+      <tr><td>Dokumentasi Teknis & Manual Book — Pasang Label Asset (LBL)</td><td><a href="dokumentasi-asset-pasang-label.html" download>HTML</a></td><td><a href="dokumentasi-asset-pasang-label.md" download>Markdown</a></td></tr>
       <tr><td>Dokumentasi Teknis — MinIO Object Storage (API)</td><td><a href="dokumentasi-minio-object-storage.html" download>HTML</a></td><td><a href="dokumentasi-minio-object-storage.md" download>Markdown</a></td></tr>
     </tbody></table>
   </section>

@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pasang Label Asset</title>
+<meta name="claude:search" content="Dokumentasi teknis dan panduan pengguna fitur Pasang Label aset. Berisi aturan bisnis, API, database, layar mobile, pengujian, dan contoh langkah, dengan daftar isi yang bisa dicari.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --ground:#F3F5F9; --surface:#FFFFFF; --surface-2:#EAEEF5; --ink:#162033; --ink-2:#3A4559; --muted:#657089;
+  --line:#D9DFEA; --accent:#1F5AA6; --accent-soft:#E3ECF8; --accent-ink:#163F75;
+  --wait:#B45F00; --wait-bg:#FFE9C7; --draft:#0078A8; --draft-bg:#D6F1FA;
+  --bad:#C22F2F; --bad-bg:#FDE1E1; --done:#157A41; --done-bg:#D9F2E3; --neutral:#4E5A70; --neutral-bg:#E6EAF1;
+  --code-bg:#0F1A2C; --code-ink:#DCE6F5; --code-muted:#8FA3C2;
+  --shadow:0 1px 2px rgba(22,32,51,.06),0 8px 24px rgba(22,32,51,.06);
+  --font:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --ground:#0E1420; --surface:#151D2C; --surface-2:#1C2638; --ink:#E7ECF5; --ink-2:#C3CBDA; --muted:#8E99AF;
+  --line:#28334A; --accent:#7FAEF0; --accent-soft:#1B2A45; --accent-ink:#B8D2F7;
+  --wait:#FFB861; --wait-bg:#3A2A12; --draft:#6CD3F5; --draft-bg:#113442; --bad:#FF8A8A; --bad-bg:#3D1C1F;
+  --done:#6FD69C; --done-bg:#15321F; --neutral:#B7C1D3; --neutral-bg:#243047;
+  --code-bg:#0A101B; --code-ink:#DCE6F5; --code-muted:#7F93B3; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#0E1420; --surface:#151D2C; --surface-2:#1C2638; --ink:#E7ECF5; --ink-2:#C3CBDA; --muted:#8E99AF;
+  --line:#28334A; --accent:#7FAEF0; --accent-soft:#1B2A45; --accent-ink:#B8D2F7;
+  --wait:#FFB861; --wait-bg:#3A2A12; --draft:#6CD3F5; --draft-bg:#113442; --bad:#FF8A8A; --bad-bg:#3D1C1F;
+  --done:#6FD69C; --done-bg:#15321F; --neutral:#B7C1D3; --neutral-bg:#243047;
+  --code-bg:#0A101B; --code-ink:#DCE6F5; --code-muted:#7F93B3; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--ground);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.65;padding-inline:16px}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+.shell{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:270px minmax(0,1fr);gap:40px;padding-block:28px 80px}
+@media (max-width:960px){.shell{grid-template-columns:minmax(0,1fr);gap:20px}}
+
+/* Navigasi */
+.sidebar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);align-self:start;max-height:calc(100vh - 32px);display:flex;flex-direction:column;gap:12px}
+@media (max-width:960px){.sidebar{display:none}}
+.back{font-size:13px;font-weight:600;text-decoration:none}
+.back-mobile{display:none;margin:0 0 8px}
+@media (max-width:960px){.back-mobile{display:block}}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}
+.brand-mark{height:30px;padding-inline:8px;border-radius:8px;background:var(--accent);color:var(--surface);display:grid;place-items:center;font-family:var(--mono);font-size:12px;font-weight:600}
+.search{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:13.5px}
+.nav{overflow-y:auto;padding-right:6px;display:flex;flex-direction:column;gap:14px}
+.nav-group p{margin:0 0 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.nav a{display:flex;gap:10px;padding:4px 8px;border-radius:6px;text-decoration:none;color:var(--ink-2);font-size:13.5px;line-height:1.4}
+.nav a span{font-family:var(--mono);font-size:11.5px;color:var(--muted);padding-top:1px;min-width:18px}
+.nav a:hover{background:var(--surface-2)}
+.nav a.active{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.nav a.active span{color:var(--accent)}
+.mobile-toc{display:none;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.mobile-toc summary{font-weight:700;cursor:pointer}
+.mobile-toc .nav{max-height:60vh;margin-top:10px}
+@media (max-width:960px){.mobile-toc{display:block}}
+
+main{min-width:0}
+
+/* Header bergaya label asset */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:end;padding-block:8px 28px;border-bottom:1px solid var(--line)}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--accent);text-transform:uppercase;margin:0 0 8px}
+.hero h1{font-size:clamp(30px,5vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;text-wrap:balance}
+.hero .lede{max-width:62ch;color:var(--ink-2);margin:0;font-size:16px}
+.hero .lede code{font-family:var(--mono);font-size:.86em;background:var(--surface-2);padding:1px 5px;border-radius:5px}
+.tag{background:var(--surface);border:1px dashed var(--muted);border-radius:12px;padding:14px 16px;min-width:250px;font-family:var(--mono);font-size:12px;box-shadow:var(--shadow);position:relative}
+@media (max-width:760px){.tag{min-width:0}}
+.tag::before{content:"";position:absolute;left:14px;top:-7px;width:12px;height:12px;border-radius:50%;background:var(--ground);border:1px dashed var(--muted)}
+.tag dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}
+.tag dt{color:var(--muted)}
+.tag dd{margin:0;color:var(--ink);font-weight:500}
+.barcode{height:26px;margin-top:10px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px,var(--ink) 8px 11px,transparent 11px 12px);opacity:.75;border-radius:2px}
+.tag .trx{margin-top:4px;text-align:center;letter-spacing:.2em;font-size:11px;color:var(--ink-2)}
+
+/* Panel ringkas */
+.overview{display:grid;gap:18px;padding-block:28px 8px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+.panel h3{margin:0 0 4px;font-size:18px}
+.panel .sub{margin:0 0 18px;color:var(--muted);font-size:14px}
+.panel code{font-family:var(--mono);font-size:.86em;background:var(--surface-2);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:760px){.three{grid-template-columns:minmax(0,1fr)}}
+.fact{border-left:3px solid var(--accent);padding:2px 0 2px 14px}
+.fact b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.fact p{margin:4px 0 0;font-size:14.5px}
+
+/* Lifecycle */
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:stretch}
+@media (max-width:760px){.flow{grid-template-columns:minmax(0,1fr)}}
+.step{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
+.step .who{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.step p{margin:0;font-size:13.5px;color:var(--ink-2)}
+.step .db{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:auto;padding-top:8px;border-top:1px dashed var(--line)}
+.loop{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--bad-bg);color:var(--ink);font-size:13.5px}
+.loop strong{color:var(--bad)}
+
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700;width:max-content}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.b-draft{background:var(--draft-bg);color:var(--draft)}
+.b-wait{background:var(--wait-bg);color:var(--wait)}
+.b-bad{background:var(--bad-bg);color:var(--bad)}
+.b-done{background:var(--done-bg);color:var(--done)}
+
+/* Peran */
+.roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.roles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.roles{grid-template-columns:minmax(0,1fr)}}
+.role{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.role h4{margin:0;font-size:14.5px}
+.role p{margin:0;font-size:13px;color:var(--muted)}
+.role .links{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.role .links a{font-family:var(--mono);font-size:11.5px;text-decoration:none;padding:2px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent-ink)}
+.role .links a:hover{background:var(--accent);color:var(--surface)}
+
+.attention{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.attention li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:start;font-size:14px}
+.sev{font-family:var(--mono);font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;margin-top:2px;text-align:center}
+.sev-h{background:var(--bad-bg);color:var(--bad)}
+.sev-m{background:var(--wait-bg);color:var(--wait)}
+.sev-ok{background:var(--done-bg);color:var(--done)}
+
+/* Konten dokumen */
+.doc{padding-top:8px}
+.group-divider{margin:64px 0 0;display:flex;align-items:center;gap:14px;color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.group-divider::after{content:"";flex:1;height:2px;background:var(--accent);opacity:.25}
+.doc h2{font-size:clamp(22px,3vw,27px);line-height:1.2;letter-spacing:-.01em;margin:40px 0 14px;display:flex;align-items:baseline;gap:14px;text-wrap:balance}
+.sec-no{font-family:var(--mono);font-size:14px;color:var(--accent);font-weight:600;padding:3px 8px;border:1px solid var(--accent);border-radius:6px;flex:none;transform:translateY(-3px)}
+.doc h3{font-size:18px;margin:30px 0 10px;text-wrap:balance}
+.doc h4{font-size:15.5px;margin:22px 0 8px}
+.doc p,.doc li{max-width:78ch;color:var(--ink-2)}
+.doc strong{color:var(--ink)}
+.doc hr{display:none}
+.doc code{font-family:var(--mono);font-size:.86em;background:var(--surface-2);padding:1px 5px;border-radius:5px;color:var(--ink);overflow-wrap:anywhere}
+.doc .chip{font-weight:600;border-radius:999px;padding:1px 8px}
+.doc .chip-draft{background:var(--draft-bg);color:var(--draft)}
+.doc .chip-wait{background:var(--wait-bg);color:var(--wait)}
+.doc .chip-bad{background:var(--bad-bg);color:var(--bad)}
+.doc .chip-done{background:var(--done-bg);color:var(--done)}
+.doc .chip-neutral{background:var(--neutral-bg);color:var(--neutral)}
+
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin:14px 0 20px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th{text-align:left;background:var(--surface-2);color:var(--ink);font-weight:700;font-size:12.5px;letter-spacing:.02em;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink-2);min-width:90px}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--accent-soft)}
+
+.code{position:relative;margin:14px 0 20px}
+.code-lang{position:absolute;top:8px;right:12px;font-family:var(--mono);font-size:10.5px;color:var(--code-muted);letter-spacing:.08em;text-transform:uppercase}
+.doc .code pre{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:18px;overflow-x:auto;margin:0;font-size:12.8px;line-height:1.6}
+.doc .code pre code{background:none;color:inherit;padding:0;font-size:inherit;overflow-wrap:normal}
+.diagram{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0 20px}
+.diagram pre{margin:0}
+.diagram pre.mermaid{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:pre;text-align:center}
+.diagram pre.mermaid[data-processed]{color:inherit;white-space:normal}
+.diagram svg{max-width:100%;height:auto}
+
+.callout{border-radius:12px;padding:12px 16px;margin:14px 0;border:1px solid var(--line);background:var(--surface)}
+.callout p{margin:4px 0}
+.callout-warn{background:var(--wait-bg);border-color:transparent}
+.doc .callout-warn p,.doc .callout-warn strong{color:var(--ink)}
+.callout-note{border-left:3px solid var(--accent)}
+
+.doc .task{list-style:none;padding-left:4px}
+.task::before{content:"";display:inline-block;width:14px;height:14px;border:1.5px solid var(--muted);border-radius:4px;margin-right:10px;vertical-align:-2px}
+.task.done::before{background:var(--done);border-color:var(--done);box-shadow:inset 0 0 0 2px var(--surface)}
+footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.to-top{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:var(--shadow);cursor:pointer;font-size:16px}
+.dl{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}.dl a{font-size:12px;font-weight:600;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--ink);background:var(--surface)}.dl a:hover{border-color:var(--accent);color:var(--accent)}.dl[hidden]{display:none}
+</style>
+
+<div class="shell">
+  <aside class="sidebar" aria-label="Daftar isi">
+    <a class="back" href="index.html">← Semua dokumen</a>
+    <div class="dl" aria-label="Unduh dokumen"><a href="dokumentasi-asset-pasang-label.html" download>⬇ HTML</a><a href="dokumentasi-asset-pasang-label.md" download>⬇ Markdown</a></div>
+    <div class="brand"><span class="brand-mark">LBL</span>Pasang Label Asset</div>
+    <input class="search" id="nav-search" type="search" placeholder="Cari bagian… (mis. API, status)" aria-label="Cari bagian">
+    <nav class="nav" id="nav"><div class="nav-group"><p>Gambaran &amp; Bisnis</p><a href="#s1" data-sec="s1"><span>01</span>Informasi Dokumen</a><a href="#s3" data-sec="s3"><span>03</span>Quick Overview</a><a href="#s4" data-sec="s4"><span>04</span>Ringkasan Fitur</a><a href="#s5" data-sec="s5"><span>05</span>Tujuan Fitur</a><a href="#s6" data-sec="s6"><span>06</span>Aktor</a><a href="#s7" data-sec="s7"><span>07</span>Hak Akses</a><a href="#s8" data-sec="s8"><span>08</span>Terminologi</a><a href="#s9" data-sec="s9"><span>09</span>Business Rules</a><a href="#s10" data-sec="s10"><span>10</span>Business Flow</a><a href="#s11" data-sec="s11"><span>11</span>Flow Berdasarkan Role</a><a href="#s12" data-sec="s12"><span>12</span>Flow Diagram</a><a href="#s13" data-sec="s13"><span>13</span>Sequence Diagram</a><a href="#s14" data-sec="s14"><span>14</span>Status Transaksi</a><a href="#s15" data-sec="s15"><span>15</span>State Transition</a></div><div class="nav-group"><p>Database</p><a href="#s16" data-sec="s16"><span>16</span>Struktur Database</a><a href="#s17" data-sec="s17"><span>17</span>Relasi Database</a><a href="#s18" data-sec="s18"><span>18</span>Data Dictionary</a><a href="#s19" data-sec="s19"><span>19</span>Database Index</a></div><div class="nav-group"><p>Backend &amp; API</p><a href="#s20" data-sec="s20"><span>20</span>Backend Architecture</a><a href="#s21" data-sec="s21"><span>21</span>Backend Business Logic</a><a href="#s22" data-sec="s22"><span>22</span>Dampak asset_data</a><a href="#s23" data-sec="s23"><span>23</span>API Documentation</a><a href="#s24" data-sec="s24"><span>24</span>Detail Setiap API</a></div><div class="nav-group"><p>Mobile</p><a href="#s25" data-sec="s25"><span>25</span>Mobile Architecture</a><a href="#s26" data-sec="s26"><span>26</span>Mobile Screen</a><a href="#s27" data-sec="s27"><span>27</span>Mobile → API</a><a href="#s28" data-sec="s28"><span>28</span>API → Mobile</a><a href="#s29" data-sec="s29"><span>29</span>Mapping Mobile → API → Database</a><a href="#s30" data-sec="s30"><span>30</span>Mapping Database → API → Mobile</a></div><div class="nav-group"><p>Validasi, Error &amp; Keamanan</p><a href="#s31" data-sec="s31"><span>31</span>Validation</a><a href="#s32" data-sec="s32"><span>32</span>Error Handling</a><a href="#s33" data-sec="s33"><span>33</span>Audit Trail</a><a href="#s34" data-sec="s34"><span>34</span>Notification</a><a href="#s35" data-sec="s35"><span>35</span>Security</a></div><div class="nav-group"><p>Manual Book</p><a href="#s36" data-sec="s36"><span>36</span>Manual Book User/Admin</a><a href="#s37" data-sec="s37"><span>37</span>Kondisi Button</a></div><div class="nav-group"><p>QA &amp; Risiko</p><a href="#s38" data-sec="s38"><span>38</span>Testing Scenario</a><a href="#s39" data-sec="s39"><span>39</span>Temuan Ketidaksesuaian</a><a href="#s40" data-sec="s40"><span>40</span>Edge Case</a><a href="#s41" data-sec="s41"><span>41</span>Potential Bug / Technical Risk</a></div><div class="nav-group"><p>Referensi Developer</p><a href="#s42" data-sec="s42"><span>42</span>Dependency</a><a href="#s43" data-sec="s43"><span>43</span>Source Code Reference</a><a href="#s44" data-sec="s44"><span>44</span>Developer Notes</a><a href="#s45" data-sec="s45"><span>45</span>Traceability</a><a href="#s46" data-sec="s46"><span>46</span>Ringkasan Database Impact</a><a href="#s47" data-sec="s47"><span>47</span>Checklist Implementasi</a><a href="#s48" data-sec="s48"><span>48</span>Changelog</a></div></nav>
+  </aside>
+
+  <main>
+    <p class="back-mobile"><a class="back" href="index.html">← Semua dokumen</a> <div class="dl" aria-label="Unduh dokumen"><a href="dokumentasi-asset-pasang-label.html" download>⬇ HTML</a><a href="dokumentasi-asset-pasang-label.md" download>⬇ Markdown</a></div></p>
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Asset Management · Dokumentasi Teknis &amp; Manual Book</p>
+        <h1>Pasang Label Asset</h1>
+        <p class="lede">Admin aset memindai QR label yang sudah ditempel, memotret <strong>label</strong> dan bila perlu <strong>aset</strong>, lalu menandai cetakan itu <code>terpasang</code>. Satu baris <code>asset_label</code> per cetakan; <code>asset_data</code> tidak diubah.</p>
+      </div>
+      <div class="tag" aria-label="Identitas dokumen">
+        <dl>
+          <dt>Kode</dt><dd>LBL</dd>
+          <dt>Modul</dt><dd>Asset Management</dd>
+          <dt>Versi</dt><dd>1.0 · 16 Des 2026</dd>
+          <dt>Stack</dt><dd>Lumen 10 · Flutter</dd>
+          <dt>API</dt><dd>3 endpoint</dd>
+        </dl>
+        <div class="barcode" aria-hidden="true"></div>
+        <div class="trx">asset_label · cetakan ke-n</div>
+      </div>
+    </header>
+
+    <details class="mobile-toc">
+      <summary>Daftar isi</summary>
+      <nav class="nav"><div class="nav-group"><p>Gambaran &amp; Bisnis</p><a href="#s1" data-sec="s1"><span>01</span>Informasi Dokumen</a><a href="#s3" data-sec="s3"><span>03</span>Quick Overview</a><a href="#s4" data-sec="s4"><span>04</span>Ringkasan Fitur</a><a href="#s5" data-sec="s5"><span>05</span>Tujuan Fitur</a><a href="#s6" data-sec="s6"><span>06</span>Aktor</a><a href="#s7" data-sec="s7"><span>07</span>Hak Akses</a><a href="#s8" data-sec="s8"><span>08</span>Terminologi</a><a href="#s9" data-sec="s9"><span>09</span>Business Rules</a><a href="#s10" data-sec="s10"><span>10</span>Business Flow</a><a href="#s11" data-sec="s11"><span>11</span>Flow Berdasarkan Role</a><a href="#s12" data-sec="s12"><span>12</span>Flow Diagram</a><a href="#s13" data-sec="s13"><span>13</span>Sequence Diagram</a><a href="#s14" data-sec="s14"><span>14</span>Status Transaksi</a><a href="#s15" data-sec="s15"><span>15</span>State Transition</a></div><div class="nav-group"><p>Database</p><a href="#s16" data-sec="s16"><span>16</span>Struktur Database</a><a href="#s17" data-sec="s17"><span>17</span>Relasi Database</a><a href="#s18" data-sec="s18"><span>18</span>Data Dictionary</a><a href="#s19" data-sec="s19"><span>19</span>Database Index</a></div><div class="nav-group"><p>Backend &amp; API</p><a href="#s20" data-sec="s20"><span>20</span>Backend Architecture</a><a href="#s21" data-sec="s21"><span>21</span>Backend Business Logic</a><a href="#s22" data-sec="s22"><span>22</span>Dampak asset_data</a><a href="#s23" data-sec="s23"><span>23</span>API Documentation</a><a href="#s24" data-sec="s24"><span>24</span>Detail Setiap API</a></div><div class="nav-group"><p>Mobile</p><a href="#s25" data-sec="s25"><span>25</span>Mobile Architecture</a><a href="#s26" data-sec="s26"><span>26</span>Mobile Screen</a><a href="#s27" data-sec="s27"><span>27</span>Mobile → API</a><a href="#s28" data-sec="s28"><span>28</span>API → Mobile</a><a href="#s29" data-sec="s29"><span>29</span>Mapping Mobile → API → Database</a><a href="#s30" data-sec="s30"><span>30</span>Mapping Database → API → Mobile</a></div><div class="nav-group"><p>Validasi, Error &amp; Keamanan</p><a href="#s31" data-sec="s31"><span>31</span>Validation</a><a href="#s32" data-sec="s32"><span>32</span>Error Handling</a><a href="#s33" data-sec="s33"><span>33</span>Audit Trail</a><a href="#s34" data-sec="s34"><span>34</span>Notification</a><a href="#s35" data-sec="s35"><span>35</span>Security</a></div><div class="nav-group"><p>Manual Book</p><a href="#s36" data-sec="s36"><span>36</span>Manual Book User/Admin</a><a href="#s37" data-sec="s37"><span>37</span>Kondisi Button</a></div><div class="nav-group"><p>QA &amp; Risiko</p><a href="#s38" data-sec="s38"><span>38</span>Testing Scenario</a><a href="#s39" data-sec="s39"><span>39</span>Temuan Ketidaksesuaian</a><a href="#s40" data-sec="s40"><span>40</span>Edge Case</a><a href="#s41" data-sec="s41"><span>41</span>Potential Bug / Technical Risk</a></div><div class="nav-group"><p>Referensi Developer</p><a href="#s42" data-sec="s42"><span>42</span>Dependency</a><a href="#s43" data-sec="s43"><span>43</span>Source Code Reference</a><a href="#s44" data-sec="s44"><span>44</span>Developer Notes</a><a href="#s45" data-sec="s45"><span>45</span>Traceability</a><a href="#s46" data-sec="s46"><span>46</span>Ringkasan Database Impact</a><a href="#s47" data-sec="s47"><span>47</span>Checklist Implementasi</a><a href="#s48" data-sec="s48"><span>48</span>Changelog</a></div></nav>
+    </details>
+
+    <section class="overview" aria-label="Ringkasan">
+<div class="panel"><h3>Ringkasan dalam 1 menit</h3><p class="sub">Web mencetak, mobile memasang. <strong>Foto label wajib di setiap pemasangan</strong>.</p><div class="three"><div class="fact"><b>Siapa</b><p><strong>Admin aset</strong> memasang lewat mobile. Cetak dilakukan lewat web (belum dibangun).</p></div><div class="fact"><b>Pasang ulang</b><p>Pilih <strong>Pakai foto sebelumnya</strong> (path disalin) atau <strong>Foto ulang</strong>.</p></div><div class="fact"><b>Ditolak</b><p>Aset disposed/terhapus (404) dan aset hilang (422).</p></div></div></div>
+<div class="panel"><h3>Siklus label</h3><p class="sub">Status per cetakan (<code>status_label</code>).</p><div class="flow"><div class="step"><span class="badge b-draft">Belum Dicetak</span><span class="who">Tidak ada baris</span><p>Scan menjawab <code>belum_dicetak</code>.</p></div><div class="step"><span class="badge b-wait">Tercetak</span><span class="who">Web: cetak</span><p>Muncul di daftar belum dipasang.</p></div><div class="step"><span class="badge b-done">Terpasang</span><span class="who">Mobile: scan, foto, simpan</span><p><code>tgl_pasang</code> dan <code>user_pasang</code> terisi.</p></div></div><div class="loop"><span class="badge b-wait">Cetak ulang</span><span>Baris baru dengan <code>cetakan_ke</code> + 1; cetakan lama tidak diubah.</span></div></div>
+<div class="panel"><h3>Mulai dari sini sesuai peran</h3><p class="sub">Lompat langsung ke bagian yang paling relevan.</p><div class="roles"><div class="role"><h4>Business Analyst / PM</h4><p>Aturan dan keputusan.</p><div class="links"><a href="#s3">§3</a><a href="#s9">§9</a><a href="#s44">§44</a></div></div><div class="role"><h4>Backend Developer</h4><p>Skema, logika, API.</p><div class="links"><a href="#s16">§16</a><a href="#s21">§21</a><a href="#s24">§24</a></div></div><div class="role"><h4>Web Developer</h4><p>Kontrak cetak label.</p><div class="links"><a href="#s15">§15</a><a href="#s44">§44</a></div></div><div class="role"><h4>Mobile Developer</h4><p>Bloc, layar, mapping.</p><div class="links"><a href="#s25">§25</a><a href="#s26">§26</a><a href="#s29">§29</a></div></div><div class="role"><h4>QA / Tester</h4><p>13 test API, 16 test mobile.</p><div class="links"><a href="#s38">§38</a><a href="#s40">§40</a><a href="#s41">§41</a></div></div><div class="role"><h4>Admin Aset</h4><p>Langkah memasang label.</p><div class="links"><a href="#s36">§36</a><a href="#s37">§37</a><a href="#s32">§32</a></div></div></div></div>
+<div class="panel"><h3>Perlu perhatian</h3><p class="sub">Detail di <a href="#s41">§41</a>.</p><ul class="attention"><li><span class="sev sev-h">TINGGI</span><span><strong>SQL belum dijalankan</strong>, belum di-commit, belum dicoba di server atau perangkat. <a href="#s41">RISK-001/002</a></span></li><li><span class="sev sev-m">SEDANG</span><span>Penguncian belum teruji di MariaDB. <a href="#s41">RISK-003</a></span></li><li><span class="sev sev-m">SEDANG</span><span>File foto lama yang hilang tetap bisa dipilih lewat "Pakai foto sebelumnya". <a href="#s41">RISK-004</a></span></li><li><span class="sev sev-m">SEDANG</span><span>Keunikan <code>kode_asset</code> per company belum diverifikasi; latin1 mungkin menolak emoji. <a href="#s41">RISK-005/006</a></span></li></ul></div>
+</section>
+
+    <article class="doc">
+
+<div class="group-divider" id="g1"><span>Gambaran &amp; Bisnis</span></div>
+<h2 id="s1"><span class="sec-no">01</span>Informasi Dokumen</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Informasi</th>
+<th>Nilai</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nama Fitur</td>
+<td>Pasang Label Asset (UI: <strong>"Pasang Label"</strong>, menu di beranda admin aset)</td>
+</tr>
+<tr>
+<td>Kode Fitur</td>
+<td><strong>LBL</strong> (tanpa <code>no_trx</code>; bukan transaksi ber-approval)</td>
+</tr>
+<tr>
+<td>Modul</td>
+<td>Asset Management — Label Aset</td>
+</tr>
+<tr>
+<td>Backend</td>
+<td>Laravel <strong>Lumen ^10.0</strong>, PHP ^8.1, JWT, Query Builder</td>
+</tr>
+<tr>
+<td>Database</td>
+<td><code>API/diagram-asset.dbml</code> (tanda <code>[NEW LBL]</code>) dan SQL manual <code>Claude outputs/sql-lbl-asset-label.sql</code> (<strong>belum dijalankan</strong>). Tidak ada migration Lumen</td>
+</tr>
+<tr>
+<td>Mobile</td>
+<td>Flutter (<code>professional_flutter_3_35</code>), <code>flutter_bloc</code>, <code>dio</code></td>
+</tr>
+<tr>
+<td>Web (cetak label)</td>
+<td>⚠️ Belum ditemukan: tidak ada source web di workspace</td>
+</tr>
+<tr>
+<td>Test otomatis</td>
+<td>API <code>tests/Asset/AssetLabelTest.php</code> (<strong>13 test</strong>, 139 assertion, lulus; dijalankan 16 Des 2026, PHP 8.2.31). Mobile <code>test/asset/asset_pasang_label_test.dart</code> (<strong>16 test dieksekusi</strong>, lulus; 16 Des 2026). Hasil suite terakhir yang dilaporkan: <code>tests/Asset</code> 956 lulus; <code>flutter test test/asset</code> 1617 lulus, 5 gagal lama</td>
+</tr>
+<tr>
+<td>Status rilis</td>
+<td>Belum di-commit, SQL belum dijalankan, <strong>belum dicoba di server maupun perangkat</strong></td>
+</tr>
+<tr>
+<td>Versi Dokumen</td>
+<td>1.0</td>
+</tr>
+<tr>
+<td>Tanggal Dokumentasi</td>
+<td>2026-12-16</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="s2"><span class="sec-no">02</span>Daftar Isi</h2>
+<ol>
+<li>Informasi Dokumen · 3. Quick Overview · 4. Ringkasan Fitur · 5. Tujuan · 6. Aktor · 7. Hak Akses · 8. Terminologi · 9. Business Rules · 10. Business Flow · 11. Flow per Role · 12. Flow Diagram · 13. Sequence Diagram · 14. Status · 15. State Transition · 16. Struktur Database · 17. Relasi · 18. Data Dictionary · 19. Index · 20. Backend Architecture · 21. Backend Logic · 22. Dampak asset_data · 23. API · 24. Detail API · 25. Mobile Architecture · 26. Mobile Screen · 27. Mobile → API · 28. API → Mobile · 29. Mapping Mobile→API→DB · 30. Mapping DB→API→Mobile · 31. Validation · 32. Error Handling · 33. Audit Trail · 34. Notification · 35. Security · 36. Manual Book · 37. Kondisi Button · 38. Testing · 39. Temuan Ketidaksesuaian · 40. Edge Case · 41. Risk · 42. Dependency · 43. Source Reference · 44. Developer Notes · 45. Traceability · 46. DB Impact · 47. Checklist · 48. Changelog</li>
+</ol>
+<hr />
+<h2 id="s3"><span class="sec-no">03</span>Quick Overview</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Informasi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Feature</td>
+<td>Pasang Label — petugas memindai QR label yang sudah ditempel, memotretnya, dan menandai cetakan itu <code>terpasang</code></td>
+</tr>
+<tr>
+<td>Actor</td>
+<td>Admin Asset (petugas pemasang). Pencetak label memakai web</td>
+</tr>
+<tr>
+<td>Main Table</td>
+<td><code>asset_label</code> (satu baris per cetakan)</td>
+</tr>
+<tr>
+<td>Asset Master</td>
+<td><code>asset_data</code> (<strong>hanya dibaca</strong>)</td>
+</tr>
+<tr>
+<td>Status</td>
+<td><code>tercetak → terpasang</code></td>
+</tr>
+<tr>
+<td>Isi QR</td>
+<td><code>kode_asset</code> polos. Label lama dan baru <strong>tidak dapat dibedakan</strong> dari QR-nya</td>
+</tr>
+<tr>
+<td>Foto wajib</td>
+<td>Foto label <strong>setiap</strong> pemasangan; foto depan pada pemasangan pertama atau saat memilih Foto ulang</td>
+</tr>
+<tr>
+<td>Pasang ulang</td>
+<td>Petugas memilih <strong>"Pakai foto sebelumnya"</strong> (path disalin) atau <strong>"Foto ulang"</strong></td>
+</tr>
+<tr>
+<td>Ditolak</td>
+<td>Aset disposed atau terhapus (404), aset hilang (422)</td>
+</tr>
+<tr>
+<td>API</td>
+<td><strong>3 endpoint</strong> di <code>asset/label</code></td>
+</tr>
+<tr>
+<td>Mobile Screen</td>
+<td>Daftar label belum dipasang dan alur pemasangan (scan → konfirmasi → foto → simpan → hasil)</td>
+</tr>
+</tbody>
+</table></div>
+<div class="code"><span class="code-lang">Alur</span><pre><code class="language-text">Web: cetak label  -&gt;  INSERT asset_label (cetakan_ke = n, status tercetak)
+   ▼
+Petugas menempel label, buka Pasang Label, scan QR (kode_asset)
+   ▼
+Konfirmasi aset  -&gt;  (bila sudah punya foto: pilih Pakai foto sebelumnya / Foto ulang)
+   ▼
+Foto label (wajib)  -&gt;  Foto aset (bila perlu: depan wajib, samping dan belakang opsional)
+   ▼
+Simpan  -&gt;  status terpasang, tgl_pasang, user_pasang
+</code></pre></div>
+<hr />
+<h2 id="s4"><span class="sec-no">04</span>Ringkasan Fitur</h2>
+<p>Label aset dicetak di web lalu ditempel di barang. Fitur mobile ini mencatat bahwa label benar-benar sudah menempel, lengkap dengan bukti foto. Setiap cetakan adalah satu baris <code>asset_label</code>; label yang berlaku untuk sebuah aset adalah baris dengan <code>cetakan_ke</code> terbesar. Tidak ada kolom apa pun yang ditambahkan atau diubah di <code>asset_data</code>.</p>
+<hr />
+<h2 id="s5"><span class="sec-no">05</span>Tujuan Fitur</h2>
+<h3>5.1 Tujuan Bisnis (diturunkan dari kode)</h3>
+<ul>
+<li>Memastikan label yang sudah dicetak benar-benar terpasang pada aset yang tepat.</li>
+<li>Menyimpan bukti foto label dan foto aset beserta waktu dan petugasnya.</li>
+<li>Menampilkan sisa label yang belum dipasang.</li>
+</ul>
+<h3>5.2 Tujuan Sistem</h3>
+<ul>
+<li>Menyimpan riwayat per cetakan tanpa menimpa baris atau file lama.</li>
+<li>Mencegah satu cetakan dipasang dua kali.</li>
+</ul>
+<hr />
+<h2 id="s6"><span class="sec-no">06</span>Aktor</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Aktor</th>
+<th>Peran</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Admin Asset</td>
+<td>Melihat daftar, memindai, memotret, dan menyimpan pemasangan</td>
+</tr>
+<tr>
+<td>Pencetak label (web)</td>
+<td>Membuat baris <code>asset_label</code> berstatus <code>tercetak</code>. ⚠️ Modul web belum ditemukan</td>
+</tr>
+<tr>
+<td>System</td>
+<td>Validasi, simpan file, kunci baris, hitung sisa</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="s7"><span class="sec-no">07</span>Hak Akses</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Aksi</th>
+<th>Admin Asset</th>
+<th>Selain admin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Daftar belum dipasang</td>
+<td>Ya</td>
+<td>403</td>
+</tr>
+<tr>
+<td>Scan label</td>
+<td>Ya</td>
+<td>403</td>
+</tr>
+<tr>
+<td>Pasang label</td>
+<td>Ya</td>
+<td>403</td>
+</tr>
+</tbody>
+</table></div>
+<p>Cakupan data dibatasi company dari JWT dan cabang admin (<code>asset_data.id_cabang</code>). Aset di luar cakupan diperlakukan seperti tidak ada (404). Menu <strong>Pasang Label</strong> hanya ada di beranda admin.</p>
+<hr />
+<h2 id="s8"><span class="sec-no">08</span>Terminologi</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Istilah</th>
+<th>Arti</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cetakan</td>
+<td>Satu kali pencetakan label sebuah aset, satu baris <code>asset_label</code></td>
+</tr>
+<tr>
+<td><code>cetakan_ke</code></td>
+<td>Nomor urut cetakan per aset (1, 2, 3, ...)</td>
+</tr>
+<tr>
+<td>Label berlaku</td>
+<td>Baris dengan <code>cetakan_ke</code> terbesar</td>
+</tr>
+<tr>
+<td>Foto label</td>
+<td>Foto label yang sudah menempel pada barang</td>
+</tr>
+<tr>
+<td>Foto aset</td>
+<td>Foto depan, samping, belakang barang</td>
+</tr>
+<tr>
+<td>Foto lama</td>
+<td>Set foto aset dari cetakan terbaru yang punya <code>foto_depan</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="s9"><span class="sec-no">09</span>Business Rules</h2>
+<h3>BR-001 — Satu baris per cetakan</h3>
+<p>Belum ada baris berarti belum pernah dicetak. Status label sebuah aset mengikuti cetakan terbesar.</p>
+<h3>BR-002 — Hanya cetakan terbaru yang bisa dipasang</h3>
+<p>Id cetakan lama ditolak: "Label ini sudah diganti cetakan yang lebih baru."</p>
+<h3>BR-003 — Satu cetakan dipasang sekali</h3>
+<p>Status harus <code>tercetak</code>. Update bersyarat <code>WHERE status_label = 'tercetak'</code> menolak permintaan kedua.</p>
+<h3>BR-004 — Foto label wajib setiap pemasangan</h3>
+<h3>BR-005 — Foto aset</h3>
+<p>Bila aset belum punya <code>foto_depan</code> di cetakan mana pun, foto depan wajib. Bila sudah punya, default-nya memakai foto lama (<code>pakai_foto_lama</code> = true); <code>false</code> mewajibkan foto depan baru. Samping dan belakang selalu opsional.</p>
+<h3>BR-006 — Pakai foto lama menyalin path</h3>
+<p>Tiga kolom foto aset disalin dari sumber; file tidak diduplikasi dan unggahan foto aset yang ikut terkirim diabaikan.</p>
+<h3>BR-007 — Aset yang dikecualikan</h3>
+<p>Aset terhapus (<code>tgl_delete</code> terisi) dan <code>disposed</code> dianggap tidak ada (404). Aset <code>hilang</code> ditolak 422: "Aset tercatat hilang, label tidak dapat dipasang." <code>status_asset</code> NULL tetap boleh.</p>
+<h3>BR-008 — Tidak menyentuh <code>asset_data</code></h3>
+<p>Pemasangan hanya mengubah satu baris <code>asset_label</code>.</p>
+<h3>BR-009 — QR berisi kode polos</h3>
+<p>QR = <code>kode_asset</code>. Karena itu label lama dan label cetak ulang tidak dapat dibedakan lewat scan; server selalu memakai cetakan terbaru.</p>
+<hr />
+<h2 id="s10"><span class="sec-no">10</span>Business Flow</h2>
+<ol>
+<li>Web mencetak label (menambah baris <code>tercetak</code>).</li>
+<li>Admin menempel label pada barang.</li>
+<li>Mobile: scan QR → server menentukan <code>belum_dicetak</code>, <code>siap</code>, atau <code>terpasang</code>.</li>
+<li>Bila <code>siap</code>: konfirmasi aset, foto, simpan.</li>
+<li>Baris menjadi <code>terpasang</code>; daftar belum dipasang berkurang.</li>
+</ol>
+<hr />
+<h2 id="s11"><span class="sec-no">11</span>Flow Berdasarkan Role</h2>
+<h3>11.1 Admin Asset</h3>
+<p>Daftar belum dipasang → Scan Label → konfirmasi → foto → simpan → pasang label berikutnya.</p>
+<h3>11.2 Pencetak (web)</h3>
+<p>Di luar cakupan. Kontrak yang diharapkan ada di §44.</p>
+<h3>11.3 System</h3>
+<p>Menolak aset di luar cakupan, mengunci baris aset dan label, menyimpan file, membersihkan file baru bila gagal.</p>
+<hr />
+<h2 id="s12"><span class="sec-no">12</span>Flow Diagram</h2>
+<div class="diagram"><pre class="mermaid">flowchart TD
+    A[Scan QR kode_asset] --&gt; B{Aset ditemukan dan dalam cakupan}
+    B --&gt;|Tidak, terhapus, disposed| X[404 QR Tidak Dikenali]
+    B --&gt;|Hilang| H[422 pesan aset hilang]
+    B --&gt;|Ya| C{Label berlaku}
+    C --&gt;|Belum ada| D[belum_dicetak]
+    C --&gt;|terpasang| E[Label Sudah Terpasang]
+    C --&gt;|tercetak| F[Konfirmasi aset]
+    F --&gt; G{Aset sudah punya foto}
+    G --&gt;|Ya, pakai lama| I[Foto label]
+    G --&gt;|Belum atau foto ulang| J[Foto label lalu foto aset]
+    I --&gt; K[Simpan]
+    J --&gt; K
+    K --&gt; L[status terpasang]
+</pre></div>
+<hr />
+<h2 id="s13"><span class="sec-no">13</span>Sequence Diagram</h2>
+<div class="diagram"><pre class="mermaid">sequenceDiagram
+    participant P as Petugas
+    participant M as Mobile
+    participant A as API
+    participant D as Database
+    P-&gt;&gt;M: Scan QR
+    M-&gt;&gt;A: GET asset/label/scan
+    A-&gt;&gt;D: baca asset_data dan asset_label
+    A--&gt;&gt;M: hasil siap, aset, label, foto lama
+    P-&gt;&gt;M: foto dan Simpan
+    M-&gt;&gt;A: POST asset/label/{id}/pasang
+    A-&gt;&gt;D: lock aset dan label
+    A-&gt;&gt;A: simpan file foto
+    A-&gt;&gt;D: UPDATE asset_label
+    A--&gt;&gt;M: ringkasan dan sisa label
+</pre></div>
+<hr />
+<h2 id="s14"><span class="sec-no">14</span>Status Transaksi</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>status_label</code></th>
+<th>Arti</th>
+<th>Diisi oleh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(tidak ada baris)</td>
+<td>Belum pernah dicetak</td>
+<td>-</td>
+</tr>
+<tr>
+<td><code>tercetak</code></td>
+<td>Sudah dicetak, belum dipasang</td>
+<td>Web</td>
+</tr>
+<tr>
+<td><code>terpasang</code></td>
+<td>Sudah dipasang dan difoto</td>
+<td>API pasang</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="s15"><span class="sec-no">15</span>State Transition</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Dari</th>
+<th>Aksi</th>
+<th>Ke</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(tidak ada)</td>
+<td>Cetak (web)</td>
+<td><code>tercetak</code>, <code>cetakan_ke</code> = 1</td>
+</tr>
+<tr>
+<td><code>tercetak</code></td>
+<td>Pasang</td>
+<td><code>terpasang</code></td>
+</tr>
+<tr>
+<td><code>terpasang</code> atau <code>tercetak</code></td>
+<td>Cetak ulang (web)</td>
+<td>baris <strong>baru</strong> <code>tercetak</code>, <code>cetakan_ke</code> + 1</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tidak ada transisi balik dari <code>terpasang</code>, tidak ada pembatalan, tidak ada approval.</p>
+<hr />
+<div class="group-divider" id="g16"><span>Database</span></div>
+<h2 id="s16"><span class="sec-no">16</span>Struktur Database</h2>
+<p>Satu tabel baru: <code>asset_label</code>, dengan enum <code>status_label ('tercetak','terpasang')</code>, engine InnoDB, charset <code>latin1</code>.</p>
+<h3>16.1 Prasyarat, urutan jalan, dan rollback</h3>
+<ol>
+<li><code>sql-lbl-asset-label.sql</code> memuat guard <code>SELECT</code> (tabel baru belum ada, <code>asset_data</code> ada).</li>
+<li>Jalankan <code>CREATE TABLE</code>, lalu <code>SHOW CREATE TABLE</code> untuk verifikasi. Bila gagal error 1215 (FK), samakan charset/collate dengan <code>asset_data</code>.</li>
+<li>Deploy API, lalu rilis mobile.</li>
+<li>Rollback: <code>DROP TABLE asset_label</code> hanya bila tabel masih kosong.</li>
+</ol>
+<p>File SQL <strong>belum dijalankan</strong>.</p>
+<hr />
+<h2 id="s17"><span class="sec-no">17</span>Relasi Database</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Dari</th>
+<th>Ke</th>
+<th>Jenis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>asset_label.id_asset_data</code></td>
+<td><code>asset_data.id_asset_data</code></td>
+<td>Banyak ke satu (FK)</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>id_company</code> disaring di setiap query join.</p>
+<hr />
+<h2 id="s18"><span class="sec-no">18</span>Data Dictionary</h2>
+<h3>18.1 asset_label</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kolom</th>
+<th>Tipe</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id_asset_label</code></td>
+<td>varchar(50), PK</td>
+<td>id_company + YYYYMM + 5 digit</td>
+</tr>
+<tr>
+<td><code>id_asset_data</code></td>
+<td>varchar(50)</td>
+<td>Aset</td>
+</tr>
+<tr>
+<td><code>cetakan_ke</code></td>
+<td>int, default 1</td>
+<td>Urutan cetakan per aset</td>
+</tr>
+<tr>
+<td><code>status_label</code></td>
+<td>enum, default <code>tercetak</code></td>
+<td>Status cetakan</td>
+</tr>
+<tr>
+<td><code>foto_label</code></td>
+<td>varchar(255)</td>
+<td>Wajib setiap pemasangan</td>
+</tr>
+<tr>
+<td><code>foto_depan</code></td>
+<td>varchar(255)</td>
+<td>Wajib pada pemasangan pertama; disalin atau foto baru saat pasang ulang</td>
+</tr>
+<tr>
+<td><code>foto_samping</code>, <code>foto_belakang</code></td>
+<td>varchar(255)</td>
+<td>Opsional</td>
+</tr>
+<tr>
+<td><code>keterangan</code></td>
+<td>varchar(255)</td>
+<td>Catatan pemasangan</td>
+</tr>
+<tr>
+<td><code>id_company</code></td>
+<td>varchar(50)</td>
+<td>Tenant</td>
+</tr>
+<tr>
+<td><code>tgl_input</code></td>
+<td>timestamp</td>
+<td>Tanggal cetak (web)</td>
+</tr>
+<tr>
+<td><code>user_input</code></td>
+<td>varchar(255)</td>
+<td>nik - nama pencetak</td>
+</tr>
+<tr>
+<td><code>tgl_pasang</code></td>
+<td>timestamp NULL</td>
+<td>NULL = belum dipasang</td>
+</tr>
+<tr>
+<td><code>user_pasang</code></td>
+<td>varchar(255)</td>
+<td>nik - nama petugas</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="s19"><span class="sec-no">19</span>Database Index</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Index</th>
+<th>Kolom</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PRIMARY</td>
+<td><code>id_asset_label</code></td>
+<td>Akses baris</td>
+</tr>
+<tr>
+<td><code>uq_asset_label_cetakan</code> (unik)</td>
+<td><code>id_asset_data</code>, <code>cetakan_ke</code></td>
+<td>Cegah nomor cetakan ganda; dipakai mencari cetakan terbaru</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tidak ada index pada <code>status_label</code> atau <code>id_company</code>.</p>
+<hr />
+<div class="group-divider" id="g20"><span>Backend &amp; API</span></div>
+<h2 id="s20"><span class="sec-no">20</span>Backend Architecture</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Lapisan</th>
+<th>File</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Route</td>
+<td><code>API/routes/modules/asset/RouteAsset.php</code> (group <code>label</code>)</td>
+</tr>
+<tr>
+<td>Controller</td>
+<td><code>API/app/Http/Controllers/Asset/Admin/AssetAdminLabel_c.php</code> (turunan <code>Asset_c</code>)</td>
+</tr>
+<tr>
+<td>Model</td>
+<td><code>API/app/Models/Asset/AssetLabel_m.php</code> (turunan <code>Asset_m</code>)</td>
+</tr>
+<tr>
+<td>Penyimpanan foto</td>
+<td><code>API/app/Support/Asset/AssetImageStorage.php</code>, submodul <code>label</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="s21"><span class="sec-no">21</span>Backend Business Logic</h2>
+<h3>21.1 Daftar — <code>getBelumDipasang</code></h3>
+<p>Aset aktif dalam cakupan, bukan hilang, yang cetakan terbarunya masih <code>tercetak</code>. Urut <code>tgl_input</code> terbaru. Lokasi memakai nama lokasi; bila kosong, nama karyawan pemegang.</p>
+<h3>21.2 Scan — <code>scan</code></h3>
+<p>Cari aset menurut <code>kode_asset</code> (baris pertama menurut <code>id_asset_data</code>), tolak bila hilang, lalu kembalikan hasil (<code>belum_dicetak</code> / <code>siap</code> / <code>terpasang</code>), <code>perlu_foto_aset</code>, <code>foto_aset_lama</code>, data aset, dan data label.</p>
+<p><strong>Foto lama:</strong> sumbernya cetakan terbaru yang punya <code>foto_depan</code>. Tanggal dan petugas diambil dari <strong>cetakan terawal yang memakai path foto depan yang sama</strong>, yaitu saat foto itu benar-benar diambil.</p>
+<h3>21.3 Pasang — <code>getKonteksPasang</code> lalu <code>pasang</code></h3>
+<ol>
+<li>Controller: cek admin, ambil konteks (404 / 422 hilang), validasi input.</li>
+<li>Model: petugas harus terdaftar admin aset.</li>
+<li>Dalam satu transaksi DB: kunci baris aset, cek hilang, kunci label terbaru, cocokkan id, cek status <code>tercetak</code>, cek foto depan.</li>
+<li>Unggah foto label. Salin path foto lama, atau unggah foto aset baru.</li>
+<li>Update bersyarat; harus tepat satu baris.</li>
+<li>Hitung sisa <strong>di dalam</strong> transaksi: tidak boleh ada query setelah commit, karena kegagalannya akan membuat controller menghapus foto yang sudah dipakai.</li>
+</ol>
+<p>Bila gagal, hanya file yang diunggah pada permintaan itu yang dihapus. Path salinan tidak pernah ikut dibersihkan.</p>
+<hr />
+<h2 id="s22"><span class="sec-no">22</span>Dampak terhadap asset_data</h2>
+<p>Tidak berlaku: fitur hanya membaca <code>asset_data</code> (cakupan, status, nama, lokasi) dan tidak mengubah kolom apa pun.</p>
+<hr />
+<h2 id="s23"><span class="sec-no">23</span>API Documentation</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kode</th>
+<th>Method</th>
+<th>Path</th>
+<th>Fungsi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>API-001</td>
+<td>GET</td>
+<td><code>asset/label/belum-dipasang</code></td>
+<td>Daftar label belum dipasang</td>
+</tr>
+<tr>
+<td>API-002</td>
+<td>GET</td>
+<td><code>asset/label/scan</code></td>
+<td>Cek label dari kode aset</td>
+</tr>
+<tr>
+<td>API-003</td>
+<td>POST</td>
+<td><code>asset/label/{id}/pasang</code></td>
+<td>Pasang label</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="s24"><span class="sec-no">24</span>Detail Setiap API</h2>
+<h3>API-001 — Daftar belum dipasang</h3>
+<p>Query: <code>limit</code> (1–50, default 20), <code>offset</code> (≥ 0).</p>
+<div class="code"><span class="code-lang">JSON</span><pre><code class="language-json">{
+  &quot;code&quot;: &quot;SUCCESS&quot;,
+  &quot;message&quot;: &quot;Data label berhasil ditemukan.&quot;,
+  &quot;data&quot;: {
+    &quot;total&quot;: 1,
+    &quot;items&quot;: [
+      {
+        &quot;id_asset_label&quot;: &quot;C00120261200001&quot;,
+        &quot;id_asset_data&quot;: &quot;C00120261100007&quot;,
+        &quot;kode_asset&quot;: &quot;LPT2026110007&quot;,
+        &quot;nama_asset&quot;: &quot;Laptop Dell Latitude 5440&quot;,
+        &quot;lokasi&quot;: &quot;Gudang Utama&quot;,
+        &quot;tgl_cetak&quot;: &quot;2026-12-16 08:10:00&quot;,
+        &quot;cetakan_ke&quot;: 1
+      }
+    ]
+  }
+}
+</code></pre></div>
+<h3>API-002 — Scan</h3>
+<p>Query: <code>kode_asset</code> (wajib, maks 64).</p>
+<div class="code"><span class="code-lang">JSON</span><pre><code class="language-json">{
+  &quot;code&quot;: &quot;SUCCESS&quot;,
+  &quot;message&quot;: &quot;Label aset berhasil ditemukan.&quot;,
+  &quot;data&quot;: {
+    &quot;hasil&quot;: &quot;siap&quot;,
+    &quot;perlu_foto_aset&quot;: true,
+    &quot;foto_aset_lama&quot;: null,
+    &quot;asset&quot;: {
+      &quot;id_asset_data&quot;: &quot;C00120261100007&quot;,
+      &quot;kode_asset&quot;: &quot;LPT2026110007&quot;,
+      &quot;nama_asset&quot;: &quot;Laptop Dell Latitude 5440&quot;,
+      &quot;kategori&quot;: &quot;Laptop&quot;,
+      &quot;lokasi&quot;: &quot;Gudang Utama&quot;
+    },
+    &quot;label&quot;: {
+      &quot;id_asset_label&quot;: &quot;C00120261200001&quot;,
+      &quot;cetakan_ke&quot;: 1,
+      &quot;tgl_cetak&quot;: &quot;2026-12-16 08:10:00&quot;,
+      &quot;tgl_pasang&quot;: &quot;&quot;,
+      &quot;user_pasang&quot;: &quot;&quot;
+    }
+  }
+}
+</code></pre></div>
+<p><code>label</code> bernilai <code>null</code> bila <code>hasil</code> = <code>belum_dicetak</code>. Bila ada foto lama, <code>foto_aset_lama</code> berisi <code>foto_depan</code>, <code>foto_samping</code>, <code>foto_belakang</code> (URL, kosong bila tidak ada atau file tidak ditemukan), <code>tgl_foto</code>, dan <code>petugas</code>.</p>
+<h3>API-003 — Pasang</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Wajib</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>foto_label</code></td>
+<td>Ya</td>
+<td>base64, data-URI, atau file</td>
+</tr>
+<tr>
+<td><code>foto_depan</code></td>
+<td>Bersyarat</td>
+<td>Wajib bila <code>perlu_foto_aset</code> atau <code>pakai_foto_lama</code> = false</td>
+</tr>
+<tr>
+<td><code>foto_samping</code>, <code>foto_belakang</code></td>
+<td>Tidak</td>
+<td></td>
+</tr>
+<tr>
+<td><code>pakai_foto_lama</code></td>
+<td>Tidak</td>
+<td>boolean, default true; diabaikan pada pemasangan pertama</td>
+</tr>
+<tr>
+<td><code>keterangan</code></td>
+<td>Tidak</td>
+<td>maks 255</td>
+</tr>
+</tbody>
+</table></div>
+<div class="code"><span class="code-lang">JSON</span><pre><code class="language-json">{ &quot;foto_label&quot;: &quot;&lt;base64&gt;&quot;, &quot;foto_depan&quot;: &quot;&lt;base64&gt;&quot;, &quot;foto_samping&quot;: &quot;&lt;base64&gt;&quot;, &quot;keterangan&quot;: &quot;Ditempel di tutup belakang&quot; }
+</code></pre></div>
+<div class="code"><span class="code-lang">JSON</span><pre><code class="language-json">{
+  &quot;code&quot;: &quot;SUCCESS&quot;,
+  &quot;message&quot;: &quot;Label berhasil dipasang.&quot;,
+  &quot;data&quot;: {
+    &quot;kode_asset&quot;: &quot;LPT2026110007&quot;,
+    &quot;nama_asset&quot;: &quot;Laptop Dell Latitude 5440&quot;,
+    &quot;tgl_pasang&quot;: &quot;2026-12-16 09:02:11&quot;,
+    &quot;user_pasang&quot;: &quot;199001 - Dewi Lestari&quot;,
+    &quot;jumlah_foto_aset&quot;: 2,
+    &quot;foto_aset_sudah_ada&quot;: false,
+    &quot;sisa_belum_dipasang&quot;: 0
+  }
+}
+</code></pre></div>
+<hr />
+<div class="group-divider" id="g25"><span>Mobile</span></div>
+<h2 id="s25"><span class="sec-no">25</span>Mobile Architecture</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Lapisan</th>
+<th>File (<code>MOBILE/lib/</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Service</td>
+<td><code>Repository/Service/assetLabelApi.dart</code></td>
+</tr>
+<tr>
+<td>Model</td>
+<td><code>Repository/Model/Asset/mAssetLabel.dart</code></td>
+</tr>
+<tr>
+<td>BLoC</td>
+<td><code>Bloc/Asset/AssetLabelBloc.dart</code> (<code>AssetLabelListBloc</code>, <code>PasangLabelBloc</code>)</td>
+</tr>
+<tr>
+<td>UI</td>
+<td><code>UI/Modul/Asset/Label/HalamanAssetLabel.dart</code>, <code>HalamanPasangLabel.dart</code>, <code>PasangLabelWidgets.dart</code></td>
+</tr>
+<tr>
+<td>Route</td>
+<td><code>/asset_admin_pasang_label</code> (daftar), <code>/asset_admin_pasang_label_proses</code> (alur)</td>
+</tr>
+<tr>
+<td>Teks</td>
+<td>grup <code>pasang_label</code> di <code>assets/{id,en}/asset.json</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="s26"><span class="sec-no">26</span>Mobile Screen</h2>
+<h3>26.1 Daftar label belum dipasang</h3>
+<p>Angka total, kartu per label (kode, nama, lokasi, badge "Belum Dipasang"), muat lanjut 20 per halaman, tarik untuk muat ulang, tombol <strong>Scan Label</strong>. Daftar dimuat ulang setelah kembali dari alur.</p>
+<h3>26.2 Alur pemasangan</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Langkah</th>
+<th>Isi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scan</td>
+<td>Scanner langsung terbuka; bisa ketik kode manual</td>
+</tr>
+<tr>
+<td>Konfirmasi Aset</td>
+<td>Nama, kode, kategori, lokasi, tanggal cetak; kartu foto lama dan pilihan bila ada</td>
+</tr>
+<tr>
+<td>Foto Label</td>
+<td>Satu foto wajib</td>
+</tr>
+<tr>
+<td>Foto Aset</td>
+<td>Depan wajib, samping dan belakang opsional (dilewati bila pakai foto lama)</td>
+</tr>
+<tr>
+<td>Simpan</td>
+<td>Ringkasan foto (ketuk untuk mengubah), keterangan opsional</td>
+</tr>
+<tr>
+<td>Berhasil</td>
+<td>Rincian dan sisa label</td>
+</tr>
+<tr>
+<td>Label Sudah Terpasang</td>
+<td>Tanggal dan petugas</td>
+</tr>
+<tr>
+<td>QR Tidak Dikenali</td>
+<td>QR tidak valid, beda perusahaan, tidak ditemukan, atau belum dicetak</td>
+</tr>
+</tbody>
+</table></div>
+<p>Indikator menampilkan 5 langkah, atau 4 bila memakai foto lama.</p>
+<h3>26.3 Beranda</h3>
+<p>Menu <strong>Pasang Label</strong> (ikon QR) di beranda admin, tanpa badge.</p>
+<h3>26.4 Kamera</h3>
+<p><code>AssetKameraFoto</code> mengikuti setting kamera pengguna (<code>dataLogin.kamera</code>): <code>'2'</code> memakai kamera native, selain itu <code>ImagePicker</code> (kualitas 70, lebar maks 1280).</p>
+<hr />
+<h2 id="s27"><span class="sec-no">27</span>Mobile → API</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Aksi</th>
+<th>Panggilan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Buka daftar / muat lanjut</td>
+<td><code>GET asset/label/belum-dipasang?limit=20&amp;offset=n</code></td>
+</tr>
+<tr>
+<td>Scan atau ketik kode</td>
+<td><code>GET asset/label/scan?kode_asset=...</code></td>
+</tr>
+<tr>
+<td>Simpan</td>
+<td><code>POST asset/label/{id}/pasang</code></td>
+</tr>
+<tr>
+<td>Simpan gagal</td>
+<td>Scan ulang otomatis; bila sudah <code>terpasang</code>, tampilkan halaman Label Sudah Terpasang</td>
+</tr>
+</tbody>
+</table></div>
+<p>Isi QR dibaca dengan <code>AssetScanResolver</code>: kode polos diterima; JSON lama <code>{kode_asset, id_company}</code> juga masih diterima dan ditolak bila company berbeda.</p>
+<hr />
+<h2 id="s28"><span class="sec-no">28</span>API → Mobile</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Respons</th>
+<th>Tampilan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hasil = siap</code></td>
+<td>Konfirmasi Aset</td>
+</tr>
+<tr>
+<td><code>hasil = terpasang</code></td>
+<td>Label Sudah Terpasang</td>
+</tr>
+<tr>
+<td><code>hasil = belum_dicetak</code></td>
+<td>QR Tidak Dikenali (minta cetak di web)</td>
+</tr>
+<tr>
+<td><code>NOT_FOUND</code></td>
+<td>QR Tidak Dikenali (aset tidak ditemukan)</td>
+</tr>
+<tr>
+<td>Error lain (termasuk aset hilang)</td>
+<td>Pesan di halaman Scan dan tombol Coba Lagi</td>
+</tr>
+<tr>
+<td><code>perlu_foto_aset</code> tidak dikirim</td>
+<td>Dianggap true</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="s29"><span class="sec-no">29</span>Mapping Mobile → API → Database</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mobile</th>
+<th>Field API</th>
+<th>Kolom</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Foto label</td>
+<td><code>foto_label</code></td>
+<td><code>asset_label.foto_label</code></td>
+</tr>
+<tr>
+<td>Tampak depan</td>
+<td><code>foto_depan</code></td>
+<td><code>foto_depan</code></td>
+</tr>
+<tr>
+<td>Samping</td>
+<td><code>foto_samping</code></td>
+<td><code>foto_samping</code></td>
+</tr>
+<tr>
+<td>Belakang</td>
+<td><code>foto_belakang</code></td>
+<td><code>foto_belakang</code></td>
+</tr>
+<tr>
+<td>Pilihan foto</td>
+<td><code>pakai_foto_lama</code></td>
+<td>tidak disimpan</td>
+</tr>
+<tr>
+<td>Keterangan</td>
+<td><code>keterangan</code></td>
+<td><code>keterangan</code></td>
+</tr>
+<tr>
+<td>(JWT)</td>
+<td>-</td>
+<td><code>user_pasang</code>, <code>tgl_pasang</code> diisi server</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="s30"><span class="sec-no">30</span>Mapping Database → API → Mobile</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kolom</th>
+<th>Field API</th>
+<th>Tampilan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cetakan_ke</code></td>
+<td><code>label.cetakan_ke</code></td>
+<td>"cetakan ke n"</td>
+</tr>
+<tr>
+<td><code>tgl_input</code></td>
+<td><code>tgl_cetak</code></td>
+<td>Dicetak</td>
+</tr>
+<tr>
+<td><code>tgl_pasang</code></td>
+<td><code>label.tgl_pasang</code></td>
+<td>Tanggal dipasang</td>
+</tr>
+<tr>
+<td><code>user_pasang</code></td>
+<td><code>label.user_pasang</code></td>
+<td>Petugas</td>
+</tr>
+<tr>
+<td><code>foto_depan</code> dkk.</td>
+<td><code>foto_aset_lama.*</code></td>
+<td>Pratinjau foto lama</td>
+</tr>
+<tr>
+<td><code>asset_kategori_m.nama_kategori</code></td>
+<td><code>asset.kategori</code></td>
+<td>Kategori</td>
+</tr>
+<tr>
+<td><code>asset_lokasi_m.nama_lokasi</code> atau nama pemegang</td>
+<td><code>lokasi</code></td>
+<td>Lokasi</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<div class="group-divider" id="g31"><span>Validasi, Error &amp; Keamanan</span></div>
+<h2 id="s31"><span class="sec-no">31</span>Validation</h2>
+<h3>31.1 Mobile</h3>
+<ul>
+<li>Kode dari QR/ketikan: tidak kosong, tidak melebihi batas panjang, tanpa karakter kontrol.</li>
+<li>Lanjut dari Konfirmasi terkunci sampai memilih foto lama atau foto ulang.</li>
+<li>Foto label wajib; foto depan wajib bila foto aset diambil.</li>
+<li>Keterangan maks 255.</li>
+</ul>
+<h3>31.2 Backend — lihat §9 dan §24</h3>
+<p>File foto: JPEG/PNG/WebP, maks 5 MB, maks 25 juta piksel, MIME diperiksa dari isi.</p>
+<h3>31.3 Database</h3>
+<p>Enum <code>status_label</code>, unik <code>(id_asset_data, cetakan_ke)</code>, FK ke <code>asset_data</code>.</p>
+<hr />
+<h2 id="s32"><span class="sec-no">32</span>Error Handling</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kondisi</th>
+<th>HTTP</th>
+<th>Kode / pesan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bukan admin aset</td>
+<td>403</td>
+<td><code>FORBIDDEN</code></td>
+</tr>
+<tr>
+<td>Kode/label tidak ada, di luar cakupan, terhapus, disposed</td>
+<td>404</td>
+<td><code>NOT_FOUND</code></td>
+</tr>
+<tr>
+<td>Aset hilang</td>
+<td>422</td>
+<td>"Aset tercatat hilang, label tidak dapat dipasang."</td>
+</tr>
+<tr>
+<td>Cetakan lama</td>
+<td>422</td>
+<td>"Label ini sudah diganti cetakan yang lebih baru."</td>
+</tr>
+<tr>
+<td>Sudah dipasang</td>
+<td>422</td>
+<td>"Label ini sudah dipasang."</td>
+</tr>
+<tr>
+<td>Input kurang</td>
+<td>422</td>
+<td><code>VALIDATION_ERROR</code> per field</td>
+</tr>
+<tr>
+<td>Foto tidak valid</td>
+<td>422</td>
+<td><code>BUSINESS_RULE_VIOLATION</code></td>
+</tr>
+<tr>
+<td>Kegagalan sistem</td>
+<td>500</td>
+<td><code>SYSTEM_ERROR</code>, dicatat di log, file baru dihapus</td>
+</tr>
+</tbody>
+</table></div>
+<p>Di mobile, foto tetap tersimpan di layar saat simpan gagal sehingga bisa dicoba lagi.</p>
+<hr />
+<h2 id="s33"><span class="sec-no">33</span>Audit Trail</h2>
+<p>Jejak ada di baris <code>asset_label</code>: <code>user_input</code>/<code>tgl_input</code> (cetak) dan <code>user_pasang</code>/<code>tgl_pasang</code> (pasang). Cetakan lama tidak diubah. Tidak ada entri <code>asset_trx_log</code>.</p>
+<hr />
+<h2 id="s34"><span class="sec-no">34</span>Notification</h2>
+<p>Tidak berlaku: kode tidak mengirim notifikasi; pemasangan dikerjakan langsung oleh admin tanpa pihak yang menunggu.</p>
+<hr />
+<h2 id="s35"><span class="sec-no">35</span>Security</h2>
+<ul>
+<li>JWT dan cek admin aset di ketiga endpoint; company dan petugas diambil dari token, bukan input.</li>
+<li>Pembatasan cabang admin pada semua query aset.</li>
+<li>Nama file acak (32 hex) di <code>&lt;id_company&gt;/asset/label/</code> di bawah <code>UPLOAD_DIR</code>; tipe file diverifikasi dari isi.</li>
+<li>Kode aset dapat diketik manual, jadi pemasangan tidak membuktikan QR dipindai. Bukti fisiknya hanya foto label.</li>
+</ul>
+<hr />
+<div class="group-divider" id="g36"><span>Manual Book</span></div>
+<h2 id="s36"><span class="sec-no">36</span>Manual Book User/Admin</h2>
+<h3>A. Melihat yang belum dipasang</h3>
+<ol>
+<li>Beranda Aset (admin) → <strong>Pasang Label</strong>.</li>
+<li>Lihat jumlah dan daftar label yang belum dipasang.</li>
+</ol>
+<h3>B. Memasang label</h3>
+<ol>
+<li>Tempel label pada barang, lalu ketuk <strong>Scan Label</strong>.</li>
+<li>Pindai QR. Pastikan nama aset sesuai dengan barang di depan Anda.</li>
+<li>Bila aset sudah punya foto, pilih <strong>Pakai foto sebelumnya</strong> atau <strong>Foto ulang</strong>.</li>
+<li>Ambil foto label.</li>
+<li>Ambil foto aset bila diminta (tampak depan wajib).</li>
+<li>Tulis keterangan bila perlu, ketuk <strong>Simpan Pemasangan</strong>.</li>
+<li>Ketuk <strong>Pasang Label Berikutnya</strong> atau <strong>Selesai</strong>.</li>
+</ol>
+<h3>C. Bila muncul pesan</h3>
+<ul>
+<li>"Label aset ini belum dicetak": cetak dulu di web.</li>
+<li>"Label Sudah Terpasang": tidak perlu dipasang lagi; cetak ulang dilakukan di web.</li>
+<li>"Aset tercatat hilang": selesaikan status aset lebih dulu.</li>
+</ul>
+<hr />
+<h2 id="s37"><span class="sec-no">37</span>Kondisi Button</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Layar</th>
+<th>Tombol</th>
+<th>Aktif bila</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Daftar</td>
+<td>Scan Label</td>
+<td>Selalu</td>
+</tr>
+<tr>
+<td>Scan</td>
+<td>Buka Kamera</td>
+<td>Tidak sedang mencari</td>
+</tr>
+<tr>
+<td>Konfirmasi</td>
+<td>Ya, Lanjut ke Foto</td>
+<td>Tidak perlu memilih, atau sudah memilih</td>
+</tr>
+<tr>
+<td>Foto Label</td>
+<td>Lanjut</td>
+<td>Foto label ada</td>
+</tr>
+<tr>
+<td>Foto Aset</td>
+<td>Lanjut</td>
+<td>Foto label dan depan ada</td>
+</tr>
+<tr>
+<td>Simpan</td>
+<td>Simpan Pemasangan</td>
+<td>Foto wajib lengkap dan tidak sedang menyimpan</td>
+</tr>
+<tr>
+<td>Berhasil</td>
+<td>Pasang Label Berikutnya, Selesai</td>
+<td>Selalu</td>
+</tr>
+</tbody>
+</table></div>
+<p>Saat menyimpan, tombol kembali dan ketukan kedua diabaikan.</p>
+<hr />
+<div class="group-divider" id="g38"><span>QA &amp; Risiko</span></div>
+<h2 id="s38"><span class="sec-no">38</span>Testing Scenario</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Skenario</th>
+<th>Diuji oleh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TC-01</td>
+<td>Daftar memakai cetakan terbaru dan cakupan cabang/company</td>
+<td>API</td>
+</tr>
+<tr>
+<td>TC-02</td>
+<td>Scan: belum_dicetak, siap, terpasang, 404</td>
+<td>API</td>
+</tr>
+<tr>
+<td>TC-03</td>
+<td>Pemasangan pertama mewajibkan foto; tidak bisa diulang</td>
+<td>API</td>
+</tr>
+<tr>
+<td>TC-04</td>
+<td>Pasang ulang menyalin foto lama dan mengabaikan unggahan</td>
+<td>API</td>
+</tr>
+<tr>
+<td>TC-05</td>
+<td>Pasang ulang gagal tidak menghapus file lama</td>
+<td>API</td>
+</tr>
+<tr>
+<td>TC-06</td>
+<td>Cetakan lama dan label di luar cakupan ditolak</td>
+<td>API</td>
+</tr>
+<tr>
+<td>TC-07</td>
+<td>Update bersyarat menolak label yang keburu terpasang</td>
+<td>API</td>
+</tr>
+<tr>
+<td>TC-08</td>
+<td>Gagal hitung sisa membatalkan pemasangan</td>
+<td>API</td>
+</tr>
+<tr>
+<td>TC-09</td>
+<td>Aset disposed dikecualikan, status NULL lolos</td>
+<td>API</td>
+</tr>
+<tr>
+<td>TC-10</td>
+<td>Aset hilang ditolak tanpa meninggalkan foto</td>
+<td>API</td>
+</tr>
+<tr>
+<td>TC-11</td>
+<td>Foto lama memakai tanggal dan petugas asli</td>
+<td>API</td>
+</tr>
+<tr>
+<td>TC-12</td>
+<td>Foto ulang mewajibkan depan dan menyimpan set lama</td>
+<td>API</td>
+</tr>
+<tr>
+<td>TC-13</td>
+<td>Penanda pakai foto lama diabaikan pada pemasangan pertama</td>
+<td>API</td>
+</tr>
+<tr>
+<td>TC-14</td>
+<td>Isi QR: JSON lama, rusak, beda company</td>
+<td>Mobile</td>
+</tr>
+<tr>
+<td>TC-15</td>
+<td>NOT_FOUND, belum dicetak, terpasang, gagal jaringan</td>
+<td>Mobile</td>
+</tr>
+<tr>
+<td>TC-16</td>
+<td>Foto wajib menahan langkah; pilihan foto lama / ulang</td>
+<td>Mobile</td>
+</tr>
+<tr>
+<td>TC-17</td>
+<td>Simpan ganda hanya sekali; simpan gagal lalu cek ulang</td>
+<td>Mobile</td>
+</tr>
+<tr>
+<td>TC-18</td>
+<td>Layar 320px, teks besar, keyboard; kunci teks id dan en</td>
+<td>Mobile</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Belum diuji:</strong> server nyata, MariaDB (termasuk <code>lockForUpdate</code>), perangkat fisik, kamera dan scanner asli, label hasil cetak web.</p>
+<hr />
+<h2 id="s39"><span class="sec-no">39</span>Temuan Ketidaksesuaian</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Temuan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>INC-01</td>
+<td>Teks mobile halaman Label Sudah Terpasang menyebut cetak ulang di web "dengan mengisi alasan", tetapi <code>asset_label</code> tidak punya kolom alasan cetak ulang. <code>keterangan</code> diisi (ditimpa) saat pemasangan</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="s40"><span class="sec-no">40</span>Edge Case</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kasus</th>
+<th>Perilaku</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cetak ulang saat petugas sedang mengisi</td>
+<td>Simpan ditolak (cetakan lama)</td>
+</tr>
+<tr>
+<td>Dua petugas memasang label sama</td>
+<td>Yang kedua ditolak; mobile menampilkan Label Sudah Terpasang</td>
+</tr>
+<tr>
+<td>Respons simpan putus</td>
+<td>Mobile scan ulang dan menampilkan status sebenarnya</td>
+</tr>
+<tr>
+<td>File foto lama hilang di server</td>
+<td>Pratinjau kosong, tetapi <strong>"Pakai foto sebelumnya" tetap bisa dipilih</strong> dan path disalin</td>
+</tr>
+<tr>
+<td>Label lama masih menempel di barang lain atau belum dilepas</td>
+<td>Tidak terdeteksi; QR sama</td>
+</tr>
+<tr>
+<td>Dua aset dengan <code>kode_asset</code> sama dalam satu company</td>
+<td>Diambil <code>id_asset_data</code> terkecil</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="s41"><span class="sec-no">41</span>Potential Bug / Technical Risk</h2>
+<h3>RISK-001 — SQL belum dijalankan (TINGGI)</h3>
+<p>Tanpa tabel <code>asset_label</code>, ketiga endpoint gagal. Jalankan SQL sebelum deploy API.</p>
+<h3>RISK-002 — Belum dicoba di server dan perangkat, belum di-commit (TINGGI)</h3>
+<h3>RISK-003 — Penguncian belum teruji di MariaDB (SEDANG)</h3>
+<p>Test memakai SQLite, yang tidak menguji <code>lockForUpdate</code>. Unggah file terjadi selama baris terkunci.</p>
+<h3>RISK-004 — Foto lama hilang tetap bisa disalin (SEDANG)</h3>
+<h3>RISK-005 — Keunikan <code>kode_asset</code> per company belum diverifikasi (SEDANG)</h3>
+<p>Bila ganda, scan dapat mengarah ke aset yang salah. Petugas harus mencocokkan nama di halaman Konfirmasi.</p>
+<h3>RISK-006 — Charset latin1 (RENDAH–SEDANG)</h3>
+<p><code>keterangan</code> yang berisi emoji kemungkinan ditolak database (belum diuji).</p>
+<h3>RISK-007 — Web belum ada dan harus mengikuti kontrak (SEDANG)</h3>
+<p>File foto dipakai bersama antar cetakan; menghapus file milik satu cetakan dapat merusak cetakan lain.</p>
+<h3>RISK-008 — Resolusi foto kamera native (RENDAH)</h3>
+<p>Pada Android dengan setting kamera native, foto sudah dikecilkan (sisi pendek sekitar 500px); keterbacaan label belum diuji.</p>
+<hr />
+<div class="group-divider" id="g42"><span>Referensi Developer</span></div>
+<h2 id="s42"><span class="sec-no">42</span>Dependency</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Komponen</th>
+<th>Dipakai untuk</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Asset_c</code> / <code>Asset_m</code></td>
+<td>Cek admin, cabang, unggah dan pembersihan file</td>
+</tr>
+<tr>
+<td><code>Uploads_c</code> + <code>UPLOAD_DIR</code></td>
+<td>Simpan, cek, URL, hapus file</td>
+</tr>
+<tr>
+<td><code>AssetScanner</code>, <code>AssetScanResolver</code>, <code>showAssetKodeManualSheet</code></td>
+<td>Scan dan baca kode</td>
+</tr>
+<tr>
+<td><code>AssetKameraFoto</code></td>
+<td>Ambil foto</td>
+</tr>
+<tr>
+<td>Aplikasi web</td>
+<td>Membuat baris cetakan</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="s43"><span class="sec-no">43</span>Source Code Reference</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Isi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>API/app/Models/Asset/AssetLabel_m.php</code></td>
+<td>Daftar, scan, pasang</td>
+</tr>
+<tr>
+<td><code>API/app/Http/Controllers/Asset/Admin/AssetAdminLabel_c.php</code></td>
+<td>Validasi dan respons</td>
+</tr>
+<tr>
+<td><code>API/routes/modules/asset/RouteAsset.php</code></td>
+<td>Group <code>label</code></td>
+</tr>
+<tr>
+<td><code>API/app/Support/Asset/AssetImageStorage.php</code></td>
+<td>Submodul <code>label</code></td>
+</tr>
+<tr>
+<td><code>API/tests/Asset/AssetLabelTest.php</code></td>
+<td>13 test</td>
+</tr>
+<tr>
+<td><code>API/diagram-asset.dbml</code></td>
+<td><code>asset_label</code>, enum <code>status_label</code></td>
+</tr>
+<tr>
+<td><code>Claude outputs/sql-lbl-asset-label.sql</code></td>
+<td>DDL</td>
+</tr>
+<tr>
+<td><code>MOBILE/lib/Bloc/Asset/AssetLabelBloc.dart</code></td>
+<td>State daftar dan alur</td>
+</tr>
+<tr>
+<td><code>MOBILE/lib/Repository/Model/Asset/mAssetLabel.dart</code></td>
+<td>Model</td>
+</tr>
+<tr>
+<td><code>MOBILE/lib/Repository/Service/assetLabelApi.dart</code></td>
+<td>Panggilan API</td>
+</tr>
+<tr>
+<td><code>MOBILE/lib/UI/Modul/Asset/Label/</code></td>
+<td>Tiga file UI</td>
+</tr>
+<tr>
+<td><code>MOBILE/test/asset/asset_pasang_label_test.dart</code></td>
+<td>16 test</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="s44"><span class="sec-no">44</span>Developer Notes</h2>
+<h3>44.1 Keputusan desain</h3>
+<ul>
+<li>Satu baris <code>asset_label</code> per cetakan (<code>cetakan_ke</code>); tidak ada data label di <code>asset_data</code>.</li>
+<li>QR = <code>kode_asset</code> polos, sehingga label lama dan baru tidak dapat dibedakan.</li>
+<li>Foto label wajib pada setiap cetakan.</li>
+<li>Saat pasang ulang petugas memilih <strong>Pakai foto sebelumnya</strong> (path disalin) atau <strong>Foto ulang</strong>.</li>
+<li>Disposed dikecualikan (404), hilang ditolak (422).</li>
+</ul>
+<h3>44.2 Kontrak untuk aplikasi web (belum dibangun)</h3>
+<ul>
+<li>Cetak = tambah baris: <code>cetakan_ke</code> terbesar milik aset + 1, <code>status_label</code> = <code>tercetak</code>, isi <code>id_company</code>, <code>tgl_input</code>, <code>user_input</code>.</li>
+<li>QR hanya berisi <code>kode_asset</code>.</li>
+<li>Saat menampilkan foto, ambil tanggal dan petugas foto dari <strong>baris terawal yang memegang foto tersebut</strong>, bukan dari baris terbaru.</li>
+<li><strong>Jangan menghapus file foto</strong> yang masih dipakai baris lain (path dibagi antar cetakan).</li>
+</ul>
+<hr />
+<h2 id="s45"><span class="sec-no">45</span>End-to-End Traceability</h2>
+<h3>45.1 Jejak ujung ke ujung</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Langkah</th>
+<th>Mobile</th>
+<th>API</th>
+<th>Database</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Daftar</td>
+<td><code>AssetLabelListBloc</code></td>
+<td><code>getBelumDipasang</code></td>
+<td>baca</td>
+</tr>
+<tr>
+<td>Scan</td>
+<td><code>PasangLabelDipindai</code></td>
+<td><code>scan</code></td>
+<td>baca</td>
+</tr>
+<tr>
+<td>Simpan</td>
+<td><code>PasangLabelSimpan</code></td>
+<td><code>pasang</code></td>
+<td>update <code>asset_label</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3>45.2 Penentu hasil</h3>
+<p>Status ditentukan cetakan terbaru; foto aset yang berlaku ditentukan cetakan terbaru yang punya <code>foto_depan</code>.</p>
+<h3>45.3 Kunci lintas flow</h3>
+<p>Tidak berlaku: pemasangan label tidak mengunci aset dari flow lain karena tidak mengubah status atau posisi aset.</p>
+<h3>45.4 Walkthrough Lengkap dengan Contoh Data</h3>
+<p>Skenario: company <code>C001</code>, petugas <code>199001 - Dewi Lestari</code> (admin aset), aset <strong>Laptop Dell Latitude 5440</strong> kode <code>LPT2026110007</code> di Gudang Utama. Seluruh data sintetis.</p>
+<h4>Data awal</h4>
+<p><code>asset_data</code>: <code>C00120261100007</code>, status <code>tersedia</code>. Web baru saja mencetak label:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>id_asset_label</th>
+<th>cetakan_ke</th>
+<th>status_label</th>
+<th>foto_label</th>
+<th>foto_depan</th>
+<th>tgl_pasang</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C00120261200001</td>
+<td>1</td>
+<td>tercetak</td>
+<td>(kosong)</td>
+<td>(kosong)</td>
+<td>NULL</td>
+</tr>
+</tbody>
+</table></div>
+<h4>Langkah 1 — Buka daftar</h4>
+<ul>
+<li><strong>Mobile:</strong> menu Pasang Label.</li>
+<li><strong>Dikirim:</strong> <code>GET asset/label/belum-dipasang?limit=20&amp;offset=0</code>.</li>
+<li><strong>Diterima:</strong> <code>total</code> 1, satu kartu "Belum Dipasang".</li>
+</ul>
+<h4>Langkah 2 — Scan</h4>
+<ul>
+<li><strong>Mobile:</strong> Scan Label, QR terbaca <code>LPT2026110007</code>.</li>
+<li><strong>Dikirim:</strong> <code>GET asset/label/scan?kode_asset=LPT2026110007</code>.</li>
+<li><strong>Diproses:</strong> aset dalam cakupan, bukan hilang; label terbaru cetakan 1 <code>tercetak</code>; belum ada foto.</li>
+<li><strong>Diterima:</strong> <code>hasil: siap</code>, <code>perlu_foto_aset: true</code>, <code>foto_aset_lama: null</code>. Indikator "Langkah 2 dari 5".</li>
+</ul>
+<h4>Langkah 3 — Foto</h4>
+<ul>
+<li><strong>Mobile:</strong> Ya, Lanjut ke Foto → foto label → foto depan dan samping (belakang dilewati).</li>
+<li><strong>Dikirim:</strong> belum ada panggilan.</li>
+</ul>
+<h4>Langkah 4 — Simpan</h4>
+<ul>
+<li><strong>Dikirim:</strong> <code>POST asset/label/C00120261200001/pasang</code> dengan <code>foto_label</code>, <code>foto_depan</code>, <code>foto_samping</code>, <code>keterangan</code>.</li>
+<li><strong>Diproses:</strong> kunci aset dan label, unggah tiga file, update bersyarat, hitung sisa.</li>
+<li><strong>Hasil DB:</strong></li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kolom</th>
+<th>Nilai</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>status_label</code></td>
+<td><code>terpasang</code></td>
+</tr>
+<tr>
+<td><code>foto_label</code></td>
+<td><code>C001/asset/label/a1f0...c9.jpg</code></td>
+</tr>
+<tr>
+<td><code>foto_depan</code></td>
+<td><code>C001/asset/label/7be2...14.jpg</code></td>
+</tr>
+<tr>
+<td><code>foto_samping</code></td>
+<td><code>C001/asset/label/03dd...8a.jpg</code></td>
+</tr>
+<tr>
+<td><code>foto_belakang</code></td>
+<td>(kosong)</td>
+</tr>
+<tr>
+<td><code>tgl_pasang</code></td>
+<td><code>2026-12-16 09:02:11</code></td>
+</tr>
+<tr>
+<td><code>user_pasang</code></td>
+<td><code>199001 - Dewi Lestari</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>asset_data</code> tidak berubah.</p>
+<ul>
+<li><strong>Diterima:</strong> <code>jumlah_foto_aset</code> 2, <code>foto_aset_sudah_ada</code> false, <code>sisa_belum_dipasang</code> 0.</li>
+</ul>
+<h4>Variasi A — Cetak ulang, Pakai foto sebelumnya</h4>
+<p>Label rusak; web mencetak baris kedua:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>id_asset_label</th>
+<th>cetakan_ke</th>
+<th>status_label</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C00120261200001</td>
+<td>1</td>
+<td>terpasang</td>
+</tr>
+<tr>
+<td>C00120261200042</td>
+<td>2</td>
+<td>tercetak</td>
+</tr>
+</tbody>
+</table></div>
+<ol>
+<li>Scan mengembalikan <code>siap</code>, <code>perlu_foto_aset: false</code>, dan <code>foto_aset_lama</code> (tanggal 2026-12-16 09:02, petugas Dewi Lestari).</li>
+<li>Petugas memilih <strong>Pakai foto sebelumnya</strong>; indikator menjadi 4 langkah; hanya foto label diambil.</li>
+<li>Dikirim: <code>{"foto_label": "&lt;base64&gt;", "pakai_foto_lama": true}</code>.</li>
+<li>Baris cetakan 2: <code>foto_label</code> baru, <code>foto_depan</code> dan <code>foto_samping</code> = <strong>path yang sama</strong> dengan cetakan 1. Baris cetakan 1 tidak berubah.</li>
+<li>Diterima: <code>jumlah_foto_aset</code> 0, <code>foto_aset_sudah_ada</code> true.</li>
+</ol>
+<h4>Variasi B — Cetak ulang, Foto ulang</h4>
+<ol>
+<li>Petugas memilih <strong>Foto ulang</strong>; 5 langkah; foto depan wajib.</li>
+<li>Dikirim: <code>{"foto_label": "&lt;base64&gt;", "foto_depan": "&lt;base64&gt;", "pakai_foto_lama": false}</code>.</li>
+<li>Baris cetakan 2 menyimpan foto baru; samping dan belakang kosong (tidak diambil, tidak disalin). File cetakan 1 tetap ada.</li>
+<li>Cetakan berikutnya menawarkan set baru ini sebagai foto lama.</li>
+</ol>
+<h4>Kasus gagal</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Situasi</th>
+<th>Respons</th>
+<th>Tampilan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Aset <code>disposed</code></td>
+<td>404</td>
+<td>QR Tidak Dikenali</td>
+</tr>
+<tr>
+<td>Aset <code>hilang</code></td>
+<td>422</td>
+<td>Pesan di halaman Scan</td>
+</tr>
+<tr>
+<td>Belum pernah dicetak</td>
+<td>200 <code>belum_dicetak</code></td>
+<td>QR Tidak Dikenali</td>
+</tr>
+<tr>
+<td>Simpan id cetakan 1 setelah cetakan 2 ada</td>
+<td>422</td>
+<td>Pesan error; scan ulang untuk cetakan baru</td>
+</tr>
+<tr>
+<td>Foto depan bukan gambar</td>
+<td>422</td>
+<td>Pesan error; file yang sempat tersimpan dihapus</td>
+</tr>
+</tbody>
+</table></div>
+<h4>Ringkasan</h4>
+<p>Satu pemasangan = satu update pada satu baris <code>asset_label</code> ditambah file foto baru. Foto lama disalin sebagai path, tidak pernah digandakan atau dihapus oleh fitur ini.</p>
+<hr />
+<h2 id="s46"><span class="sec-no">46</span>Ringkasan Database Impact</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tabel</th>
+<th>Operasi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>asset_label</code></td>
+<td>SELECT, UPDATE (INSERT oleh web)</td>
+</tr>
+<tr>
+<td><code>asset_data</code>, <code>asset_kategori_m</code>, <code>asset_lokasi_m</code>, <code>data_karyawan</code></td>
+<td>SELECT</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="s47"><span class="sec-no">47</span>Checklist Implementasi</h2>
+<h3>Database</h3>
+<ul>
+<li class="task done">DBML <code>asset_label</code> dan enum <code>status_label</code></li>
+<li class="task done">File SQL ditulis</li>
+<li class="task">SQL dijalankan</li>
+</ul>
+<h3>Backend</h3>
+<ul>
+<li class="task done">Tiga endpoint, model, controller, submodul foto <code>label</code></li>
+<li class="task done">13 test lulus</li>
+<li class="task">Diuji di server MariaDB</li>
+</ul>
+<h3>Mobile</h3>
+<ul>
+<li class="task done">Daftar, alur pemasangan, menu beranda, teks id/en</li>
+<li class="task done">16 test lulus</li>
+<li class="task">Diuji di perangkat</li>
+</ul>
+<h3>Rilis</h3>
+<ul>
+<li class="task">Commit</li>
+<li class="task">Modul cetak web</li>
+<li class="task">Verifikasi keunikan <code>kode_asset</code> per company</li>
+</ul>
+<h3>Documentation</h3>
+<ul>
+<li class="task done">MD dan HTML v1.0</li>
+</ul>
+<hr />
+<h2 id="s48"><span class="sec-no">48</span>Changelog</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Versi</th>
+<th>Tanggal</th>
+<th>Perubahan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.0</td>
+<td>2026-12-16</td>
+<td>Dokumen pertama Pasang Label (LBL)</td>
+</tr>
+</tbody>
+</table></div>
+</article>
+
+    <footer>Dokumentasi Pasang Label Asset v1.0 · 16 Desember 2026 · Disusun dari source lokal API (Lumen) &amp; MOBILE (Flutter). Contoh ID, nama, dan path adalah data sintetis.</footer>
+  </main>
+</div>
+<button class="to-top" id="to-top" type="button" aria-label="Kembali ke atas">↑</button>
+
+<script>
+(function(){
+  var search=document.getElementById('nav-search');
+  var navs=document.querySelectorAll('.nav');
+  search.addEventListener('input',function(){
+    var q=search.value.trim().toLowerCase();
+    navs.forEach(function(nav){
+      nav.querySelectorAll('.nav-group').forEach(function(g){
+        var any=false;
+        g.querySelectorAll('a').forEach(function(a){
+          var hit=!q||a.textContent.toLowerCase().indexOf(q)>-1;
+          a.hidden=!hit; if(hit) any=true;
+        });
+        g.hidden=!any;
+      });
+    });
+  });
+  var links={};
+  document.querySelectorAll('#nav a').forEach(function(a){links[a.dataset.sec]=a;});
+  var current=null;
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          if(current) current.classList.remove('active');
+          current=links[e.target.id];
+          if(current){current.classList.add('active');var nav=current.closest('.nav');var top=current.offsetTop-nav.offsetTop;if(top<nav.scrollTop||top>nav.scrollTop+nav.clientHeight-30){nav.scrollTop=top-nav.clientHeight/2;}}
+        }
+      });
+    },{rootMargin:'0px 0px -75% 0px'});
+    document.querySelectorAll('.doc h2[id]').forEach(function(h){io.observe(h);});
+  }
+  document.querySelectorAll('.mobile-toc a').forEach(function(a){
+    a.addEventListener('click',function(){a.closest('details').open=false;});
+  });
+  document.getElementById('to-top').addEventListener('click',function(){window.scrollTo({top:0});});
+})();
+</script>
+<script type="module">
+// Fallback renderer: hanya jalan bila viewer belum merender diagram (mis. file dibuka langsung).
+const blocks=[...document.querySelectorAll('pre.mermaid')].filter(function(el){return !el.hasAttribute('data-claude-mermaid-claimed');});
+if(blocks.length){
+  blocks.forEach(function(el){el.setAttribute('data-claude-mermaid-claimed','1');el.dataset.src=el.textContent;});
+  const {default:mermaid}=await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+  const media=window.matchMedia('(prefers-color-scheme: dark)');
+  const render=async function(){
+    const css=getComputedStyle(document.documentElement);
+    const v=function(n){return css.getPropertyValue(n).trim();};
+    mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:'base',fontFamily:'inherit',
+      themeVariables:{background:v('--surface'),primaryColor:v('--accent-soft'),primaryTextColor:v('--ink'),
+        primaryBorderColor:v('--accent'),lineColor:v('--muted'),secondaryColor:v('--surface-2'),tertiaryColor:v('--surface'),
+        textColor:v('--ink'),mainBkg:v('--accent-soft'),nodeBorder:v('--accent'),clusterBkg:v('--surface-2'),
+        noteBkgColor:v('--surface-2'),noteTextColor:v('--ink'),noteBorderColor:v('--line'),
+        actorBkg:v('--accent-soft'),actorBorder:v('--accent'),actorTextColor:v('--ink'),actorLineColor:v('--muted'),
+        signalColor:v('--ink-2'),signalTextColor:v('--ink'),labelBoxBkgColor:v('--surface-2'),labelTextColor:v('--ink'),
+        edgeLabelBackground:v('--surface'),attributeBackgroundColorOdd:v('--surface'),attributeBackgroundColorEven:v('--surface-2')}});
+    blocks.forEach(function(el){el.removeAttribute('data-processed');el.textContent=el.dataset.src;});
+    try{await mermaid.run({nodes:blocks});}catch(e){console.error(e);}
+  };
+  render();
+  if(media.addEventListener) media.addEventListener('change',render);
+}
+</script>
+<script>
+// Kembali ke index lokal bila dibuka dari komputer, ke index artifact bila dibuka dari claude.ai.
+(function(){var h=location.hostname;var art=location.protocol!=='file:'&&/claude/i.test(h);
+if(art){document.querySelectorAll('a.back').forEach(function(a){a.href='https://claude.ai/artifact/X39UeaJRpBKwqFjswGNqip';a.target='_blank';a.rel='noopener';});
+document.querySelectorAll('.dl').forEach(function(d){d.hidden=true;});}})();
+</script>
