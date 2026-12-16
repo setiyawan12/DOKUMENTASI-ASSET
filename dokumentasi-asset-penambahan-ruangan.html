@@ -195,7 +195,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
       </div>
       <div class="tag" aria-label="Identitas dokumen">
         <dl>
-          <dt>Kode</dt><dd>ALK-RGN04</dd><dt>Modul</dt><dd>Ruangan</dd><dt>Versi</dt><dd>1.5 · 4 Des 2026</dd><dt>Stack</dt><dd>Lumen 10 · Flutter</dd><dt>API</dt><dd>14 endpoint</dd>
+          <dt>Kode</dt><dd>ALK-RGN04</dd><dt>Modul</dt><dd>Ruangan</dd><dt>Versi</dt><dd>1.6 · 16 Des 2026</dd><dt>Stack</dt><dd>Lumen 10 · Flutter</dd><dt>API</dt><dd>14 endpoint</dd>
         </dl>
         <div class="barcode" aria-hidden="true"></div>
         <div class="trx">RGN04-YYYYMMNNN</div>
@@ -299,7 +299,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>Versi dokumen</td>
-<td>1.5 — 4 Desember 2026</td>
+<td>1.6 — 16 Desember 2026</td>
 </tr>
 <tr>
 <td>Dokumen terkait</td>
@@ -586,8 +586,8 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>BR-14</td>
-<td>Semua aset rusak wajib diganti sekaligus</td>
-<td><code>jadwalkanPengganti</code> mensyaratkan id item rusak = id item pengganti; pengganti tidak boleh ganda.</td>
+<td>Semua aset rusak wajib diputuskan sekaligus</td>
+<td><code>jadwalkanPengganti</code> mensyaratkan setiap item rusak diputuskan (diganti atau tidak diganti, §45.5); pengganti tidak boleh ganda.</td>
 </tr>
 <tr>
 <td>BR-15</td>
@@ -1501,7 +1501,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <tr>
 <td>Pengganti tidak lengkap</td>
 <td><code>BUSINESS_RULE_VIOLATION</code></td>
-<td>Seluruh asset rusak wajib diberi asset pengganti.</td>
+<td>Seluruh aset rusak wajib diputuskan: diganti atau tidak diganti.</td>
 </tr>
 <tr>
 <td>Transaksi/PIC lain</td>
@@ -2573,7 +2573,7 @@ Authorization: Bearer &lt;access_token_dewi&gt;
 <p><strong>Diproses API</strong> (<code>jadwalkanPengganti</code>)
 1. Validasi: "Asset pengganti wajib dipilih.", pengganti tidak kembar.
 2. <code>lockCompany</code>, admin, <code>lockHeader</code>; fase harus <code>menunggu_review</code> ("Pengganti hanya dapat dijadwalkan setelah PIC Ruangan mengirim checklist.").
-3. <code>asetRusakRondeIni</code> kosong → "Tidak ada asset rusak yang perlu diganti."; pilihan admin harus cocok penuh dengan daftar rusak → "Seluruh asset rusak wajib diberi asset pengganti."; pengganti kembar → "Asset pengganti yang sama tidak boleh dipilih lebih dari sekali."; pengganti harus <code>tersedia</code> di gudang → "Satu atau beberapa asset pengganti tidak tersedia.".
+3. <code>asetRusakRondeIni</code> kosong → "Tidak ada asset rusak yang perlu diganti."; pilihan admin harus cocok penuh dengan daftar rusak → "Seluruh aset rusak wajib diputuskan: diganti atau tidak diganti."; pengganti kembar → "Asset pengganti yang sama tidak boleh dipilih lebih dari sekali."; pengganti harus <code>tersedia</code> di gudang → "Satu atau beberapa asset pengganti tidak tersedia.".
 4. UPDATE aset rusak → <code>rusak</code>; INSERT item ronde 2 (<code>parent_id</code> = item rusak); INSERT jadwal ronde 2; UPDATE header; UPDATE pengganti → <code>proses</code>.
 5. Controller mengirim <code>request_ruangan.pengganti</code> ke PIC.</p>
 <p><strong>Hasil database</strong></p>
@@ -2800,7 +2800,7 @@ Authorization: Bearer &lt;access_token_dewi&gt;
 <tr>
 <td>Pengganti tidak mencakup semua rusak</td>
 <td>5</td>
-<td>Seluruh asset rusak wajib diberi asset pengganti.</td>
+<td>Seluruh aset rusak wajib diputuskan: diganti atau tidak diganti.</td>
 </tr>
 <tr>
 <td>Pengganti tidak tersedia</td>
@@ -2851,6 +2851,58 @@ Authorization: Bearer &lt;access_token_dewi&gt;
 </tr>
 </tbody>
 </table></div>
+<h3>45.5 Aset Rusak: Tidak Diganti (v1.6)</h3>
+<p>Setelah PIC melaporkan aset rusak, admin memutuskan per item: diberi pengganti atau <strong>Tidak Diganti</strong>. Berlaku untuk Jalur A (pengajuan PIC) dan Jalur B (admin langsung).</p>
+<h4>Aturan</h4>
+<ul>
+<li>Hanya item <code>rusak</code> yang belum punya pengganti. Sekali diputuskan tidak bisa diganti lagi.</li>
+<li>Keterangan dan gudang (<code>tipe = gudang</code>, company sama, cabang admin) wajib.</li>
+<li>Pengganti dan tidak diganti boleh dikirim sekaligus; disimpan atomik.</li>
+<li>Tanggal rusak di Aset Rusak tetap tanggal laporan, bukan tanggal keputusan. <code>id_cabang</code> aset tidak diubah.</li>
+<li>Semua aset rusak wajib diputuskan dalam satu request.</li>
+<li><code>tanggal</code> dan <code>jam</code> wajib hanya bila ada pengganti; <code>keterangan</code> jadwal terpisah dari keterangan per item.</li>
+<li>Bila semua tidak diganti, transaksi <strong>langsung selesai</strong> tanpa Konfirmasi admin dan aset normal menjadi terpakai di ruangan.</li>
+<li>Tanggal rusak memakai tanggal checklist PIC, juga untuk item yang diganti.</li>
+</ul>
+<h4>Request</h4>
+<p><code>POST /asset/request-ruangan/{id}/pengganti</code> (admin aset). Body lama yang hanya berisi pengganti tetap diterima. Data contoh sintetis:</p>
+<div class="code"><pre><code>{
+  &quot;items&quot;: [
+    {&quot;id_item&quot;: &quot;ITEM-1&quot;, &quot;id_asset_data&quot;: &quot;ASSET-9&quot;},
+    {&quot;id_item&quot;: &quot;ITEM-2&quot;, &quot;tidak_diganti&quot;: true, &quot;keterangan&quot;: &quot;Stok habis&quot;, &quot;id_asset_lokasi_m&quot;: &quot;GUDANG-1&quot;}
+  ],
+  &quot;tanggal&quot;: &quot;2026-12-20&quot;,
+  &quot;jam&quot;: &quot;09:00&quot;
+}</code></pre></div>
+<p>Sukses <code>200 UPDATED</code>: <code>id</code>, <code>no_trx</code>, <code>ronde</code>, <code>jumlah_pengganti</code>, <code>jumlah_tidak_diganti</code>, <code>status_approval</code>, <code>fase</code>. Ada pengganti: <code>proses</code> / <code>menunggu_serah_terima</code>, ronde naik. Semua tidak diganti: <code>dikonfirmasi</code> / <code>selesai</code>.</p>
+<h4>Hasil di database</h4>
+<div class="table-wrap"><table>
+<thead><tr><th>Kolom</th><th>Isi</th></tr></thead>
+<tbody>
+<tr><td><code>asset_trx_request_ruangan_item.ket_tidak_diganti</code></td><td>keterangan admin, maks. 255</td></tr>
+<tr><td><code>asset_trx_request_ruangan_item.id_asset_lokasi_m_tujuan</code></td><td>gudang tujuan</td></tr>
+<tr><td><code>asset_trx_request_ruangan_item.tgl_tidak_diganti</code></td><td>waktu keputusan; <strong>terisi = tidak diganti</strong></td></tr>
+<tr><td><code>asset_trx_request_ruangan_item.user_tidak_diganti</code></td><td><code>nik - nama</code> admin</td></tr>
+<tr><td><code>asset_data.id_asset_lokasi_m</code></td><td>gudang tujuan; status tetap <code>rusak</code>, pemegang gudang</td></tr>
+</tbody></table></div>
+<p>Skema dibuat lewat SQL manual <code>Claude outputs/sql-alk-ruangan-tidak-diganti.sql</code>. <strong>Jalankan sebelum memasang API baru</strong>; tanpa kolom ini daftar dan detail akan gagal.</p>
+<h4>Response detail dan notifikasi</h4>
+<p>Detail menambah per item <code>tidak_diganti</code>, <code>ket_tidak_diganti</code>, <code>nama_lokasi_tujuan</code>; detail admin juga <code>lokasi_gudang</code>. Item yang tidak diganti tidak lagi dihitung menunggu pengganti.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Isi keputusan</th><th>Event notifikasi</th></tr></thead>
+<tbody>
+<tr><td>Hanya pengganti</td><td><code>request_ruangan.pengganti</code></td></tr>
+<tr><td>Hanya tidak diganti</td><td><code>request_ruangan.tidak_diganti</code></td></tr>
+<tr><td>Campuran</td><td><code>request_ruangan.pengganti_sebagian</code></td></tr>
+</tbody></table></div>
+<h4>Mobile</h4>
+<p>Detail admin punya pilihan per aset rusak dengan bottom sheet yang sama dengan alokasi karyawan; jadwal hilang bila tidak ada pengganti. PIC melihat keterangan dan gudang di detail.</p>
+<h4>Pengujian dan sisa risiko</h4>
+<ul>
+<li>Tes Asset API (SQLite) lulus; belum diuji di MariaDB, server, atau perangkat.</li>
+<li>Belum ada tes akses non-admin pada endpoint ini dan belum ada tes layar PIC.</li>
+<li>Pada keputusan campuran, aset yang tidak diganti tetap terkunci sampai penambahan selesai.</li>
+</ul>
 <h2 id="s46"><span class="sec-no">46</span>Ringkasan Database Impact</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -2943,11 +2995,16 @@ Authorization: Bearer &lt;access_token_dewi&gt;
 <td>4 Des 2026</td>
 <td>Field wajib <strong>Alasan Alokasi</strong> (<code>alasan_alokasi</code>, varchar(255)) pada form Tambah Alokasi Aset: kolom baru, validasi API, field mobile, tampil di detail bila tidak kosong. SQL manual <code>Claude outputs/sql-alk-alasan-alokasi.sql</code>.</td>
 </tr>
+<tr>
+<td>1.6</td>
+<td>2026-12-16</td>
+<td>Admin dapat memutuskan aset rusak <strong>tidak diganti</strong> (keterangan + gudang) lewat endpoint pengganti; semua tidak diganti langsung selesai; 4 kolom baru, notifikasi baru, §45.5.</td>
+</tr>
 </tbody>
 </table></div>
     </article>
 
-    <footer>Dokumentasi Penambahan Asset ke Ruangan Aktif (ALK-RGN04) v1.5 · 4 Desember 2026 · Disusun dari source lokal API (Lumen) &amp; MOBILE (Flutter). Contoh ID dan nama pada payload adalah data sintetis.</footer>
+    <footer>Dokumentasi Penambahan Asset ke Ruangan Aktif (ALK-RGN04) v1.6 · 16 Desember 2026 · Disusun dari source lokal API (Lumen) &amp; MOBILE (Flutter). Contoh ID dan nama pada payload adalah data sintetis.</footer>
   </main>
 </div>
 <button class="to-top" id="to-top" type="button" aria-label="Kembali ke atas">↑</button>

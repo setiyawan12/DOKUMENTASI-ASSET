@@ -18,7 +18,7 @@
 | Mobile | Flutter (`professional_flutter_3_35`), `flutter_bloc`, `dio` |
 | Web | ⚠️ Belum ditemukan: tidak ada source web di workspace |
 | Test otomatis | API `tests/Asset/AssetRequestRuanganTest.php` (40 test) · Mobile `test/asset/asset_request_ruangan_test.dart` (18 test) + `test/asset/asset_admin_ruangan_pending_test.dart` (17 test) |
-| Versi dokumen | 1.5 — 4 Desember 2026 |
+| Versi dokumen | 1.6 — 16 Desember 2026 |
 | Dokumen terkait | Onboarding Ruangan (ALK-RGN01), Request & Penambahan Karyawan (KRY-03), Master Lokasi & PIC Ruangan |
 
 ## 2. Daftar Isi
@@ -105,7 +105,7 @@ Ruangan yang sudah beroperasi bisa **ditambah aset** lewat dua jalur dalam **sat
 | BR-11 | Jadwal hanya bisa diubah sebelum PIC menerima | Fase harus `menunggu_serah_terima`. |
 | BR-12 | PIC wajib mengecek seluruh aset ronde berjalan | Jumlah dan id item harus lengkap; rusak wajib keterangan. |
 | BR-13 | Tidak boleh selesai selama ada aset rusak | `konfirmasi` menolak bila `asetRusakRondeIni` tidak kosong. |
-| BR-14 | Semua aset rusak wajib diganti sekaligus | `jadwalkanPengganti` mensyaratkan id item rusak = id item pengganti; pengganti tidak boleh ganda. |
+| BR-14 | Semua aset rusak wajib diputuskan sekaligus | `jadwalkanPengganti` mensyaratkan setiap item rusak diputuskan (diganti atau tidak diganti, §45.5); pengganti tidak boleh ganda. |
 | BR-15 | Setiap tindakan mencatat waktu dan pelaku | `user_input`, `user_approval`, `tgl_approval`, `tgl_terima_pic`, `asset_trx_log`. |
 | BR-16 | Alasan alokasi wajib pada Jalur B (v1.5) | `storeRequestRuangan`: `Alasan alokasi wajib diisi.` / `Alasan alokasi maksimal 255 karakter.` |
 
@@ -480,7 +480,7 @@ Mobile menampilkan error wajib pada form pengajuan (ruangan, jenis asset, alasan
 | Transaksi sudah ditutup | `BUSINESS_RULE_VIOLATION` | Penambahan aset sudah selesai. |
 | Ubah jadwal terlambat | `BUSINESS_RULE_VIOLATION` | Jadwal hanya dapat diubah sebelum PIC Ruangan menerima asset. |
 | Konfirmasi dengan aset rusak | `BUSINESS_RULE_VIOLATION` | Masih ada asset rusak. Jadwalkan penggantian sebelum menyelesaikan penambahan. |
-| Pengganti tidak lengkap | `BUSINESS_RULE_VIOLATION` | Seluruh asset rusak wajib diberi asset pengganti. |
+| Pengganti tidak lengkap | `BUSINESS_RULE_VIOLATION` | Seluruh aset rusak wajib diputuskan: diganti atau tidak diganti. |
 | Transaksi/PIC lain | `NOT_FOUND` / `BUSINESS_RULE_VIOLATION` | Penambahan asset ruangan tidak ditemukan. |
 | Kesalahan sistem | `SYSTEM_ERROR` | Terjadi kesalahan saat ... (detail di log). |
 
@@ -911,7 +911,7 @@ POST /asset/request-ruangan/CMP001202610001/pengganti
 **Diproses API** (`jadwalkanPengganti`)
 1. Validasi: "Asset pengganti wajib dipilih.", pengganti tidak kembar.
 2. `lockCompany`, admin, `lockHeader`; fase harus `menunggu_review` ("Pengganti hanya dapat dijadwalkan setelah PIC Ruangan mengirim checklist.").
-3. `asetRusakRondeIni` kosong → "Tidak ada asset rusak yang perlu diganti."; pilihan admin harus cocok penuh dengan daftar rusak → "Seluruh asset rusak wajib diberi asset pengganti."; pengganti kembar → "Asset pengganti yang sama tidak boleh dipilih lebih dari sekali."; pengganti harus `tersedia` di gudang → "Satu atau beberapa asset pengganti tidak tersedia.".
+3. `asetRusakRondeIni` kosong → "Tidak ada asset rusak yang perlu diganti."; pilihan admin harus cocok penuh dengan daftar rusak → "Seluruh aset rusak wajib diputuskan: diganti atau tidak diganti."; pengganti kembar → "Asset pengganti yang sama tidak boleh dipilih lebih dari sekali."; pengganti harus `tersedia` di gudang → "Satu atau beberapa asset pengganti tidak tersedia.".
 4. UPDATE aset rusak → `rusak`; INSERT item ronde 2 (`parent_id` = item rusak); INSERT jadwal ronde 2; UPDATE header; UPDATE pengganti → `proses`.
 5. Controller mengirim `request_ruangan.pengganti` ke PIC.
 
@@ -1013,7 +1013,7 @@ Semua kesalahan aturan bisnis dilempar sebagai `InvalidArgumentException` di dal
 | Rusak tanpa keterangan | 4, 6 | Keterangan kerusakan wajib diisi. |
 | Pengganti sebelum checklist | 5 | Pengganti hanya dapat dijadwalkan setelah PIC Ruangan mengirim checklist. |
 | Tidak ada aset rusak | 5 | Tidak ada asset rusak yang perlu diganti. |
-| Pengganti tidak mencakup semua rusak | 5 | Seluruh asset rusak wajib diberi asset pengganti. |
+| Pengganti tidak mencakup semua rusak | 5 | Seluruh aset rusak wajib diputuskan: diganti atau tidak diganti. |
 | Pengganti tidak tersedia | 5 | Satu atau beberapa asset pengganti tidak tersedia. |
 | Konfirmasi sebelum checklist | 7 | Penambahan aset belum menunggu review Admin/HR. |
 | Konfirmasi saat masih ada rusak | 7 | Masih ada asset rusak. Jadwalkan penggantian sebelum menyelesaikan penambahan. |
@@ -1027,6 +1027,70 @@ Semua kesalahan aturan bisnis dilempar sebagai `InvalidArgumentException` di dal
 | **Mobile Admin/HR** | Mereview menu Pengajuan, tab Pengajuan, memilih aset dan jadwal, menolak dengan alasan, mengubah jadwal, menjadwalkan pengganti, mengonfirmasi |
 | **API** | Validasi, penguncian company dan aset, pembatasan ruangan milik PIC, penomoran, penurunan fase dari data (ada tidaknya jadwal dan `tgl_terima_pic`), perubahan `asset_data`, `asset_trx_log`, notifikasi bilingual |
 | **Database** | Menyimpan satu header untuk dua jalur, item per ronde (rantai `parent_id`), riwayat jadwal append-only, status aset, log, dan notifikasi |
+
+### 45.5 Aset Rusak: Tidak Diganti (v1.6)
+
+Setelah PIC melaporkan aset rusak, admin memutuskan per item: diberi pengganti atau **Tidak Diganti**. Berlaku untuk Jalur A (pengajuan PIC) dan Jalur B (admin langsung).
+
+#### Aturan
+
+- Hanya item `rusak` yang belum punya pengganti. Sekali diputuskan tidak bisa diganti lagi.
+- Keterangan dan gudang (`tipe = gudang`, company sama, cabang admin) wajib.
+- Pengganti dan tidak diganti boleh dikirim sekaligus; disimpan atomik.
+- Tanggal rusak di Aset Rusak tetap tanggal laporan, bukan tanggal keputusan. `id_cabang` aset tidak diubah.
+- Semua aset rusak wajib diputuskan dalam satu request.
+- `tanggal` dan `jam` wajib hanya bila ada pengganti; `keterangan` jadwal terpisah dari keterangan per item.
+- Bila semua tidak diganti, transaksi **langsung selesai** tanpa Konfirmasi admin dan aset normal menjadi terpakai di ruangan.
+- Tanggal rusak memakai tanggal checklist PIC, juga untuk item yang diganti.
+
+#### Request
+
+`POST /asset/request-ruangan/{id}/pengganti` (admin aset). Body lama yang hanya berisi pengganti tetap diterima. Data contoh sintetis:
+
+```json
+{
+  "items": [
+    {"id_item": "ITEM-1", "id_asset_data": "ASSET-9"},
+    {"id_item": "ITEM-2", "tidak_diganti": true, "keterangan": "Stok habis", "id_asset_lokasi_m": "GUDANG-1"}
+  ],
+  "tanggal": "2026-12-20",
+  "jam": "09:00"
+}
+```
+
+Sukses `200 UPDATED`: `id`, `no_trx`, `ronde`, `jumlah_pengganti`, `jumlah_tidak_diganti`, `status_approval`, `fase`. Ada pengganti: `proses` / `menunggu_serah_terima`, ronde naik. Semua tidak diganti: `dikonfirmasi` / `selesai`.
+
+#### Hasil di database
+
+| Kolom | Isi |
+|---|---|
+| `asset_trx_request_ruangan_item.ket_tidak_diganti` | keterangan admin, maks. 255 |
+| `asset_trx_request_ruangan_item.id_asset_lokasi_m_tujuan` | gudang tujuan |
+| `asset_trx_request_ruangan_item.tgl_tidak_diganti` | waktu keputusan; **terisi = tidak diganti** |
+| `asset_trx_request_ruangan_item.user_tidak_diganti` | `nik - nama` admin |
+| `asset_data.id_asset_lokasi_m` | gudang tujuan; status tetap `rusak`, pemegang gudang |
+
+Skema dibuat lewat SQL manual `Claude outputs/sql-alk-ruangan-tidak-diganti.sql`. **Jalankan sebelum memasang API baru**; tanpa kolom ini daftar dan detail akan gagal.
+
+#### Response detail dan notifikasi
+
+Detail menambah per item `tidak_diganti`, `ket_tidak_diganti`, `nama_lokasi_tujuan`; detail admin juga `lokasi_gudang`. Item yang tidak diganti tidak lagi dihitung menunggu pengganti.
+
+| Isi keputusan | Event notifikasi |
+|---|---|
+| Hanya pengganti | `request_ruangan.pengganti` |
+| Hanya tidak diganti | `request_ruangan.tidak_diganti` |
+| Campuran | `request_ruangan.pengganti_sebagian` |
+
+#### Mobile
+
+Detail admin punya pilihan per aset rusak dengan bottom sheet yang sama dengan alokasi karyawan; jadwal hilang bila tidak ada pengganti. PIC melihat keterangan dan gudang di detail.
+
+#### Pengujian dan sisa risiko
+
+- Tes Asset API (SQLite) lulus; belum diuji di MariaDB, server, atau perangkat.
+- Belum ada tes akses non-admin pada endpoint ini dan belum ada tes layar PIC.
+- Pada keputusan campuran, aset yang tidak diganti tetap terkunci sampai penambahan selesai.
 
 ## 46. Ringkasan Database Impact
 
@@ -1063,3 +1127,4 @@ Semua kesalahan aturan bisnis dilempar sebagai `InvalidArgumentException` di dal
 | 1.3 | 3 Nov 2026 | Daftar admin request ruangan dipisah per sumber seperti karyawan: menu **Pengajuan** (pengajuan PIC, `sumber=karyawan`, 3 tab, tanpa Tambah) dan **Penambahan** (langsung Admin/HR, `sumber=admin`, 2 tab, dengan Tambah); parameter `sumber` pada API-02; kartu beranda dipecah menjadi Pengajuan dan Penambahan dengan kunci ringkasan `ruangan_penambahan_*` dan badge gabungan; skenario uji TC-19 sampai TC-21 dan RISK-008. Tanpa perubahan skema. Memperbarui §1, §3, §10, §11, §23, §24, §26, §28, §36, §38, §41, §45.4, §47. |
 | 1.4 | 5 Nov 2026 | Kolom baru `asset_data.tgl_dialokasikan` (date, NULL): konfirmasi Admin (`AssetRequestRuangan_m::konfirmasi`, kedua jalur) mengisinya dengan tanggal konfirmasi saat aset masuk ke ruangan. Menambah penyebutan di §21, §22, walkthrough §45.4, dan RISK-009. Tidak ada perubahan endpoint, payload, response, atau mobile. |
 | 1.5 | 4 Des 2026 | Field wajib **Alasan Alokasi** (`alasan_alokasi`, varchar(255)) pada form Tambah Alokasi Aset: kolom baru, validasi API, field mobile, tampil di detail bila tidak kosong. SQL manual `Claude outputs/sql-alk-alasan-alokasi.sql`. |
+| 1.6 | 2026-12-16 | Admin dapat memutuskan aset rusak **tidak diganti** (keterangan + gudang) lewat endpoint pengganti; semua tidak diganti langsung selesai; 4 kolom baru, notifikasi baru, §45.5. |

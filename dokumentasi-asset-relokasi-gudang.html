@@ -274,7 +274,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <tbody>
 <tr>
 <td>Nama Fitur</td>
-<td>Relokasi Asset Gudang → Gudang (UI: <strong>"Relokasi Gudang"</strong>; admin membukanya dari ikon <strong>Relokasi Gudang</strong> pada menu Kelola Aset beranda Aset dan dari panel <strong>Relokasi Gudang</strong> pada beranda admin; PIC Pendamping dari kartu "Perlu tindakan" beranda Aset, daftar <strong>Tugas Saya</strong>, atau notifikasi)</td>
+<td>Relokasi Asset Gudang → Gudang (UI: <strong>"Relokasi Gudang"</strong>; admin membukanya dari menu <strong>Relokasi</strong> (halaman gabungan, tab <strong>Gudang</strong>) pada grup Kelola Aset beranda Aset dan dari panel <strong>Relokasi Gudang</strong> pada beranda admin; PIC Pendamping dari kartu "Perlu tindakan" beranda Aset, daftar <strong>Tugas Saya</strong>, atau notifikasi)</td>
 </tr>
 <tr>
 <td>Kode Fitur</td>
@@ -302,11 +302,11 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>Test otomatis</td>
-<td>API <code>tests/Asset/AssetRelokasiGudangTest.php</code> (<strong>26 test</strong>, 350 assertion, lulus; dijalankan 15 Des 2026, PHP 8.2.31, SQLite). Kunci lintas-flow: <strong>5 test</strong> di 5 file test flow ruangan lain (lulus), 1 test ringkasan admin di <code>AssetModelTest</code>; <code>tests/Routing</code> <strong>15 test</strong> lulus dan mengunci <strong>602 route</strong>. Mobile: <code>asset_relokasi_gudang_test.dart</code> (<strong>58 deklarasi</strong>), <code>asset_relokasi_gudang_pendamping_test.dart</code> (<strong>11 deklarasi</strong>), grup <code>Relokasi Gudang admin (GDG-01)</code> di <code>asset_beranda_test.dart</code> (<strong>6 deklarasi</strong>): <strong>tidak dijalankan ulang pada sesi dokumentasi ini</strong> (§38)</td>
+<td>API <code>tests/Asset/AssetRelokasiGudangTest.php</code> (<strong>26 test</strong>, 350 assertion, lulus; dijalankan 15 Des 2026, PHP 8.2.31, SQLite). Kunci lintas-flow: <strong>5 test</strong> di 5 file test flow ruangan lain (lulus), 1 test ringkasan admin di <code>AssetModelTest</code>; <code>tests/Routing</code> <strong>15 test</strong> lulus dan mengunci <strong>602 route</strong>. Mobile (dihitung ulang pada v1.1): <code>asset_relokasi_gudang_test.dart</code> (<strong>59 deklarasi</strong>), <code>asset_relokasi_gudang_pendamping_test.dart</code> (<strong>11 deklarasi</strong>), grup <code>Relokasi Gudang admin (GDG-01)</code> di <code>asset_beranda_test.dart</code> (<strong>7 deklarasi</strong>); bagian gabungan: <code>asset_admin_relokasi_gabungan_test.dart</code> (<strong>9 deklarasi</strong>) dan <code>asset_admin_add_relokasi_gabungan_test.dart</code> (<strong>7 deklarasi</strong>). Hasil suite <code>test/asset</code> dari sesi implementasi mobile (dilaporkan): 1589 lulus, 5 gagal lama yang bukan dari fitur ini. Semua angka mobile <strong>tidak dijalankan ulang pada sesi dokumentasi ini</strong> (§38)</td>
 </tr>
 <tr>
 <td>Versi Dokumen</td>
-<td>1.0</td>
+<td>1.1</td>
 </tr>
 <tr>
 <td>Tanggal Dokumentasi</td>
@@ -364,6 +364,10 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <td><code>menunggu_pengambilan → menunggu_serah_tujuan → menunggu_rekonsiliasi → selesai</code> (enum <code>RelokasiGudangStatus</code>, 4 nilai)</td>
 </tr>
 <tr>
+<td>Pintu masuk admin (mobile)</td>
+<td>Menu <strong>Relokasi</strong> (Kelola Aset) → halaman gabungan, tab <strong>Ruangan</strong> dan <strong>Gudang</strong>; satu tombol <strong>+</strong> → form dengan segmen <strong>Untuk: Ruangan / Gudang</strong> (v1.1)</td>
+</tr>
+<tr>
 <td>Status aset</td>
 <td><code>tersedia → dalam_relokasi</code> (sejak relokasi <strong>dibuat</strong>) <code>→ tersedia</code> @gudang tujuan (normal), <code>rusak</code> @gudang tujuan (rusak), atau <code>hilang</code> tanpa lokasi (hilang)</td>
 </tr>
@@ -417,6 +421,7 @@ Admin/HR: tinjau checklist ambil vs serah (perbedaan = informasi)  -&gt;  Setuju
 <li><strong>Perbedaan checklist hanya informasi.</strong> Tidak memblokir approve; tidak ada klarifikasi atau revisi.</li>
 <li><strong>Kunci lintas-flow dua arah.</strong> Relokasi gudang aktif mengunci aset dari enam flow ruangan, dan flow ruangan menolak aset yang sedang direlokasi. Flow gudang lain terpisah lewat <strong>status aset</strong>.</li>
 <li>Nomor transaksi <code>GDG-01-YYYYMMNNN</code>. Posisi di seri dokumen: tahap <strong>"Asset berpindah antar gudang"</strong>.</li>
+<li><strong>Pintu masuk admin gabungan (v1.1).</strong> Menu <strong>Relokasi</strong> pada grup Kelola Aset membuka satu halaman gabungan dengan tab <strong>Ruangan</strong> dan <strong>Gudang</strong>; satu tombol <strong>+</strong> membuka form dengan segmen <strong>Untuk: Ruangan | Gudang</strong>. Hanya tampilan mobile; API dan DB tidak berubah.</li>
 </ul>
 <p>CATATAN: Belum ditemukan: aksi batal, tolak, ganti Pendamping, ubah jadwal (keputusan desain: lihat §44.1 dan RISK-009). CATATAN: Belum ditemukan: tindak lanjut aset hilang di dalam fitur ini (aset hilang ditampilkan pada daftar Aset Hilang gudang dengan sumber "Relokasi Gudang").</p>
 <h2 id="s5"><span class="sec-no">05</span>Tujuan Fitur</h2>
@@ -650,7 +655,7 @@ Admin/HR: tinjau checklist ambil vs serah (perbedaan = informasi)  -&gt;  Setuju
 <h3>BR-020 — Log aset</h3>
 <p><code>asset_trx_log</code> ditulis hanya untuk aset hilang (ambil atau approve) dan untuk aset normal/rusak saat approve: <code>jenis_log = relokasi_gudang</code>, <code>posisi_awal = posisi_akhir = gudang</code>, <code>id_pemegang</code>/<code>nama_pemegang</code> kosong. Pembuatan relokasi dan checklist ambil/serah untuk aset normal/rusak tidak menulis log.</p>
 <h2 id="s10"><span class="sec-no">10</span>Business Flow</h2>
-<div class="code"><span class="code-lang">Alur</span><pre><code class="language-text">1. Admin: menu Relokasi Gudang (Kelola Aset) -&gt; (+) Buat Relokasi Gudang
+<div class="code"><span class="code-lang">Alur</span><pre><code class="language-text">1. Admin: menu Relokasi (Kelola Aset) -&gt; tab Gudang -&gt; (+) -&gt; segmen Gudang (Untuk: Ruangan | Gudang)
    -&gt; Pilih Gudang Asal -&gt; centang Aset (tersedia) -&gt; Pilih Gudang Tujuan -&gt; Pilih PIC Pendamping
    -&gt; Jadwal Pengambilan (tanggal wajib, jam opsional, keterangan opsional) -&gt; Catatan -&gt; Simpan dan Jadwalkan
                                           [menunggu_pengambilan · semua aset dalam_relokasi · notif Pendamping]
@@ -669,8 +674,8 @@ Admin/HR: tinjau checklist ambil vs serah (perbedaan = informasi)  -&gt;  Setuju
 <h2 id="s11"><span class="sec-no">11</span>Flow Berdasarkan Role</h2>
 <h3>11.1 Admin Asset</h3>
 <ol>
-<li>Beranda Aset → grup <strong>Kelola Aset</strong> → ikon <strong>Relokasi Gudang</strong> (badge = <code>gudang_relokasi_perlu_proses</code>), atau panel <strong>Relokasi Gudang</strong> pada beranda admin (3 teratas yang menunggu rekonsiliasi; <strong>Lihat semua</strong> membuka daftar).</li>
-<li><strong>+</strong> → <strong>Buat Relokasi Gudang</strong>: gudang asal, aset, gudang tujuan, PIC Pendamping, jadwal pengambilan, catatan → <strong>Simpan dan Jadwalkan</strong>.</li>
+<li>Beranda Aset → grup <strong>Kelola Aset</strong> → menu <strong>Relokasi</strong> (badge = <code>ruangan_relokasi_perlu_proses</code> + <code>gudang_relokasi_perlu_proses</code>) → halaman gabungan, tab <strong>Gudang</strong> (badge tab = <code>gudang_relokasi_perlu_proses</code>); atau panel <strong>Relokasi Gudang</strong> pada beranda admin (3 teratas yang menunggu rekonsiliasi; <strong>Lihat semua</strong> membuka halaman gabungan tab <strong>Gudang</strong>).</li>
+<li><strong>+</strong> (satu tombol di halaman gabungan) → form dengan segmen <strong>Untuk: Ruangan | Gudang</strong>; pilih <strong>Gudang</strong> (segmen awal mengikuti tab aktif): gudang asal, aset, gudang tujuan, PIC Pendamping, jadwal pengambilan, catatan → <strong>Simpan dan Jadwalkan</strong>. Setelah sukses kembali ke halaman gabungan; kedua daftar dan badge dimuat ulang.</li>
 <li>Detail: <strong>Setujui</strong> saat <code>menunggu_rekonsiliasi</code>. Pada status lain admin hanya melihat.</li>
 </ol>
 <h3>11.2 PIC Pendamping</h3>
@@ -1519,9 +1524,14 @@ Content-Type: application/json
 <td><code>HalamanAssetRelokasiGudang.dart</code> (daftar), <code>HalamanAssetRelokasiGudangDetail.dart</code> (detail dan checklist), <code>HalamanAssetRelokasiGudangForm.dart</code> (buat), <code>AssetRelokasiGudangWidgets.dart</code></td>
 </tr>
 <tr>
+<td>UI gabungan (v1.1)</td>
+<td><code>MOBILE/lib/UI/Modul/Asset/Relokasi/HalamanAssetAdminRelokasiGabungan.dart</code>, <code>MOBILE/lib/UI/Modul/Asset/Relokasi/HalamanAssetAdminAddRelokasiGabungan.dart</code>, <code>MOBILE/lib/UI/Modul/Asset/Shared/Widgets/AssetUntukSegmen.dart</code></td>
+<td>Halaman Relokasi dengan tab Ruangan dan Gudang serta satu tombol tambah; form tambah dengan segmen Untuk. <code>HalamanAssetRelokasiGudang</code> dan <code>HalamanAssetRelokasiGudangForm</code> (juga form ruangan) menerima parameter <code>tertanam</code> (tanpa AppBar sendiri) agar dapat ditanam di kedua halaman ini</td>
+</tr>
+<tr>
 <td>Router dan navigasi</td>
 <td><code>MOBILE/lib/Setting/router.dart</code>, <code>MOBILE/lib/Bloc/NavigatorBloc.dart</code></td>
-<td>5 konstanta rute; aksi navigasi yang menyegarkan beranda sesuai asal</td>
+<td>5 konstanta rute; aksi navigasi yang menyegarkan beranda sesuai asal; v1.1: <code>NavigateToAssetAdminRelokasiGabungan(context, {tab})</code> dan <code>NavigateToAssetAdminAddRelokasi(context, {tab, dariGabungan})</code> menggantikan event <code>NavigateToAssetAdminRelokasiRuangan</code>/<code>…Gudang</code> dan <code>NavigateToAssetAdminAddRelokasiRuangan</code>/<code>…Gudang</code> (dihapus)</td>
 </tr>
 <tr>
 <td>Beranda</td>
@@ -1540,20 +1550,28 @@ Content-Type: application/json
 </tr>
 </tbody>
 </table></div>
-<p>Rute (<code>router.dart</code> baris 690–697): <code>/asset_admin_relokasi_gudang</code>, <code>/asset_admin_add_relokasi_gudang</code>, <code>/asset_admin_detail_relokasi_gudang</code>, <code>/asset_pendamping_relokasi_gudang</code>, <code>/asset_detail_relokasi_gudang</code>. Rute notifikasi (<code>assetNotifRoutes</code>) mencakup detail Pendamping dan detail admin.</p>
+<p>Rute (<code>router.dart</code> baris 690–697): <code>/asset_admin_relokasi_gudang</code>, <code>/asset_admin_add_relokasi_gudang</code>, <code>/asset_admin_detail_relokasi_gudang</code>, <code>/asset_pendamping_relokasi_gudang</code>, <code>/asset_detail_relokasi_gudang</code>. Rute notifikasi (<code>assetNotifRoutes</code>) mencakup detail Pendamping dan detail admin. Sejak v1.1: <code>/asset_admin_relokasi_gudang</code> dan <code>/asset_admin_add_relokasi_gudang</code> dipertahankan sebagai alias ke halaman gabungan tab/segmen <strong>Gudang</strong> (<code>case</code> pada <code>router.dart</code> baris 5096–5109); <code>/asset_admin_relokasi_ruangan</code> dan <code>/asset_admin_add_relokasi_ruangan</code> (konstanta baris 678–680; <code>case</code> baris 5024–5039) membuka halaman gabungan dan menerima argumen <code>int</code> tab awal (0 = Ruangan, 1 = Gudang; argumen lain dianggap 0).</p>
 <h2 id="s26"><span class="sec-no">26</span>Mobile Screen</h2>
 <h3>26.1 Daftar (<code>HalamanAssetRelokasiGudang</code>)</h3>
-<p>Filter status (Semua + 4 status dari API), pencarian, tarik untuk segarkan, muat lagi saat sisa gulir kurang dari 240 piksel, tombol <strong>+</strong> (hanya admin) membuka form. Kartu membuka detail sesuai mode.</p>
+<p>Filter status (Semua + 4 status dari API), pencarian, tarik untuk segarkan, muat lagi saat sisa gulir kurang dari 240 piksel, tombol <strong>+</strong> (hanya admin, tanpa <code>tertanam</code>) membuka form. Pada v1.1 daftar admin tampil sebagai tab <strong>Gudang</strong> halaman gabungan dengan <code>tertanam = true</code> (tanpa AppBar dan tanpa tombol <strong>+</strong> sendiri; tombol tunggal milik halaman gabungan, §26.5). Kartu membuka detail sesuai mode.</p>
 <h3>26.2 Form buat (<code>HalamanAssetRelokasiGudangForm</code>)</h3>
-<p>Urutan bidang: <strong>Gudang Asal</strong> (pilihan dengan pencarian) → daftar <strong>Aset</strong> gudang asal (centang; pesan "Pilih gudang asal dulu" bila belum dipilih) → <strong>Gudang Tujuan</strong> (tanpa gudang asal; validasi "gudang sama") → <strong>PIC Pendamping</strong> → <strong>Jadwal pengambilan di gudang asal</strong> (tanggal wajib, jam opsional, keterangan) → <strong>Catatan</strong> → kotak info "setelah disimpan" → tombol <strong>Simpan dan Jadwalkan</strong>. Galat server per bidang (<code>tgl_pengambilan</code>, <code>jam_pengambilan</code>, <code>keterangan_pengambilan</code>, dan lainnya) ditampilkan di bidangnya. Picker tanggal membatasi mulai hari ini sampai 5 tahun ke depan (widget bersama <code>AssetRelokasiJadwalFields</code>); batas ini hanya di mobile (RISK-007).</p>
+<p>Urutan bidang: <strong>Gudang Asal</strong> (pilihan dengan pencarian) → daftar <strong>Aset</strong> gudang asal (centang; pesan "Pilih gudang asal dulu" bila belum dipilih) → <strong>Gudang Tujuan</strong> (tanpa gudang asal; validasi "gudang sama") → <strong>PIC Pendamping</strong> → <strong>Jadwal pengambilan di gudang asal</strong> (tanggal wajib, jam opsional, keterangan) → <strong>Catatan</strong> → kotak info "setelah disimpan" → tombol <strong>Simpan dan Jadwalkan</strong>. Galat server per bidang (<code>tgl_pengambilan</code>, <code>jam_pengambilan</code>, <code>keterangan_pengambilan</code>, dan lainnya) ditampilkan di bidangnya. Picker tanggal membatasi mulai hari ini sampai 5 tahun ke depan (widget bersama <code>AssetRelokasiJadwalFields</code>); batas ini hanya di mobile (RISK-007). Pada v1.1 form ini dibuka sebagai segmen <strong>Gudang</strong> dari <code>HalamanAssetAdminAddRelokasiGabungan</code> dengan <code>tertanam = true</code> (tanpa AppBar sendiri); bidang dan perilakunya tidak berubah.</p>
 <h3>26.3 Detail (<code>HalamanAssetRelokasiGudangDetail</code>)</h3>
 <p>Urutan: banner lintas cabang (admin, <code>dapat_diproses = false</code>), kartu header, <strong>stepper alur</strong> (4 langkah: Pengambilan, Serah di Tujuan, Rekonsiliasi, Selesai), kartu <strong>Data Relokasi</strong> (gudang asal, gudang tujuan, jadwal, Pendamping), judul <strong>Aset</strong> dengan teks info sesuai fase, <strong>kartu per aset</strong>, pesan galat checklist, kartu <strong>Jejak</strong> (pengajuan, ambil, serah, approval). Daftar memakai <code>cacheExtent: 100000</code> agar isian checklist tidak hilang saat kartu keluar layar. Pada kartu aset: pilihan <strong>Normal / Rusak / Hilang</strong> dan kolom keterangan (muncul bila Rusak) di fase yang sesuai; di fase lain tampil <strong>Kondisi saat diambil</strong> dan <strong>Kondisi saat diserahkan</strong>, chip <strong>Kondisi berbeda</strong>, dan teks "Aset dicatat hilang saat pengambilan" untuk item yang dilepas. Item yang sudah dilepas tidak ikut checklist serah.</p>
 <h3>26.4 Beranda dan Tugas Saya</h3>
 <ul>
 <li>Pendamping: kartu <strong>Perlu tindakan</strong> (ikon gudang) dengan subjudul "Relokasi Gudang · asal → tujuan · tanggal jam · N aset"; tombol <strong>Ambil Aset</strong> atau <strong>Serah ke Tujuan</strong>; Tugas Saya mencantumkan jenis <code>relokasi_gudang</code> di kategori <strong>Relokasi</strong>.</li>
-<li>Admin: panel <strong>Relokasi Gudang</strong> (3 teratas yang menunggu rekonsiliasi, aksi <strong>Setujui</strong>, <strong>Lihat semua</strong>), ikon menu <strong>Relokasi Gudang</strong> (warna <code>0xFF7C4DDB</code>) dengan badge <code>gudang_relokasi_perlu_proses</code>. Untuk transaksi lintas cabang (<code>dapat_diproses = false</code>) panel menampilkan status, bukan aksi.</li>
+<li>Admin: panel <strong>Relokasi Gudang</strong> (3 teratas yang menunggu rekonsiliasi, aksi <strong>Setujui</strong>, <strong>Lihat semua</strong> yang kini membuka halaman gabungan tab <strong>Gudang</strong>), menu <strong>Relokasi</strong> pada grid Kelola Aset (gabungan ruangan dan gudang; warna <code>0xFF7C4DDB</code>; menu <strong>Relokasi Gudang</strong> terpisah sudah dihapus sehingga grid admin kembali 5 menu: Alokasi, Penarikan, Pemeliharaan, Relokasi, Tinjauan) dengan badge <code>ruangan_relokasi_perlu_proses</code> + <code>gudang_relokasi_perlu_proses</code>. Untuk transaksi lintas cabang (<code>dapat_diproses = false</code>) panel menampilkan status, bukan aksi.</li>
 </ul>
 <p>CATATAN: Rute <code>/asset_pendamping_relokasi_gudang</code> (daftar Pendamping) terdaftar dan teruji, tetapi tidak ada pemanggil UI (RISK-011): Pendamping masuk lewat kartu beranda, Tugas Saya, atau notifikasi.</p>
+<h3>26.5 Halaman gabungan Relokasi (v1.1)</h3>
+<ul>
+<li><code>HalamanAssetAdminRelokasiGabungan</code> (<code>MOBILE/lib/UI/Modul/Asset/Relokasi/</code>): AppBar dengan satu tombol <strong>+</strong> dan dua tab <strong>Ruangan</strong> dan <strong>Gudang</strong> (<code>IndexedStack</code>: state dan posisi gulir tiap tab terjaga). Tab awal dari argumen rute <code>int</code> (0 = Ruangan, 1 = Gudang). Tab Gudang memuat <code>HalamanAssetRelokasiGudang</code> dengan <code>tertanam = true</code>.</li>
+<li>Badge: menu <strong>Relokasi</strong> = <code>ruangan_relokasi_perlu_proses</code> + <code>gudang_relokasi_perlu_proses</code>; tab <strong>Ruangan</strong> dan tab <strong>Gudang</strong> masing-masing memakai hitungan sendiri. Hitungan dimuat ulang saat halaman lain di atasnya (detail atau form) ditutup.</li>
+<li>Tombol <strong>+</strong> membuka <code>HalamanAssetAdminAddRelokasiGabungan</code> dengan segmen <strong>Untuk: Ruangan | Gudang</strong> (<code>AssetUntukSegmen</code>); segmen awal = tab aktif. Isi segmen: <code>HalamanAssetRelokasiForm</code> (ruangan) dan <code>HalamanAssetRelokasiGudangForm</code> (gudang), keduanya <code>tertanam = true</code>; isian tiap form terjaga saat ganti segmen (<code>IndexedStack</code>).</li>
+<li>Kunci saat mengirim: selama salah satu form mengirim, segmen tidak dapat diganti, tombol kembali AppBar nonaktif, dan kembali sistem ditahan (<code>PopScope</code>, <code>canPop = false</code>).</li>
+<li>Setelah sukses kembali ke halaman gabungan; kedua daftar (ruangan dan gudang) dan badge dimuat ulang (<code>NavigatorBloc</code>, <code>dariGabungan = true</code>).</li>
+</ul>
 <h2 id="s27"><span class="sec-no">27</span>Mobile → API</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -1974,10 +1992,10 @@ Content-Type: application/json
 <h2 id="s36"><span class="sec-no">36</span>Manual Book</h2>
 <h3>36.1 Admin: membuat relokasi</h3>
 <ol>
-<li>Beranda Aset → <strong>Relokasi Gudang</strong> → tombol <strong>+</strong>.</li>
-<li>Pilih <strong>Gudang Asal</strong>, lalu centang aset yang akan dipindah (hanya aset tersedia yang muncul).</li>
+<li>Beranda Aset → menu <strong>Relokasi</strong> → tab <strong>Gudang</strong> → tombol <strong>+</strong> (satu tombol untuk ruangan dan gudang).</li>
+<li>Pada <strong>Untuk:</strong> pastikan segmen <strong>Gudang</strong> terpilih (segmen awal mengikuti tab yang aktif). Pilih <strong>Gudang Asal</strong>, lalu centang aset yang akan dipindah (hanya aset tersedia yang muncul).</li>
 <li>Pilih <strong>Gudang Tujuan</strong> (harus berbeda), <strong>PIC Pendamping</strong>, tanggal pengambilan (jam dan keterangan opsional), dan catatan.</li>
-<li>Ketuk <strong>Simpan dan Jadwalkan</strong>. Aset langsung berstatus dalam relokasi dan tidak dapat dipakai di proses lain; Pendamping menerima notifikasi.</li>
+<li>Ketuk <strong>Simpan dan Jadwalkan</strong>. Aset langsung berstatus dalam relokasi dan tidak dapat dipakai di proses lain; Pendamping menerima notifikasi. Selama proses simpan berjalan, segmen <strong>Untuk</strong> dan tombol kembali terkunci; setelah berhasil Anda kembali ke halaman Relokasi dan kedua daftar diperbarui.</li>
 </ol>
 <h3>36.2 Pendamping: ambil dan serah</h3>
 <ol>
@@ -2005,10 +2023,28 @@ Content-Type: application/json
 </thead>
 <tbody>
 <tr>
-<td>Daftar</td>
+<td>Daftar (tanpa <code>tertanam</code>)</td>
 <td><strong>+</strong></td>
-<td>Mode admin</td>
+<td>Mode admin; tidak ada saat daftar tertanam di tab Gudang</td>
 <td>Form buat</td>
+</tr>
+<tr>
+<td>Halaman gabungan Relokasi</td>
+<td><strong>+</strong> (satu tombol di AppBar)</td>
+<td>Mode admin</td>
+<td><code>NavigateToAssetAdminAddRelokasi</code> (segmen awal = tab aktif, <code>dariGabungan = true</code>)</td>
+</tr>
+<tr>
+<td>Form tambah gabungan</td>
+<td>Segmen <strong>Untuk: Ruangan / Gudang</strong></td>
+<td>Selalu; tidak dapat diganti saat salah satu form mengirim</td>
+<td>Ganti form; isian tiap form terjaga</td>
+</tr>
+<tr>
+<td>Form tambah gabungan</td>
+<td>Tombol kembali (AppBar dan kembali sistem <code>PopScope</code>)</td>
+<td>Aktif; terkunci saat mengirim</td>
+<td><code>NavigatePop</code></td>
 </tr>
 <tr>
 <td>Form</td>
@@ -2106,7 +2142,7 @@ Content-Type: application/json
 <tbody>
 <tr>
 <td><code>MOBILE/test/asset/asset_relokasi_gudang_test.dart</code></td>
-<td>58 (grup: model, api, bloc, navigasi dan lokalisasi, list, detail admin, detail pendamping, form, rute GDG-01, reset form checklist, jam opsional, load more, ambil semua hilang, locale EN 320px, kunci lokalisasi)</td>
+<td>59 (grup: model, api, bloc, navigasi dan lokalisasi, list, detail admin, detail pendamping, form, rute GDG-01, reset form checklist, jam opsional, load more, ambil semua hilang, locale EN 320px, kunci lokalisasi)</td>
 </tr>
 <tr>
 <td><code>MOBILE/test/asset/asset_relokasi_gudang_pendamping_test.dart</code></td>
@@ -2114,11 +2150,19 @@ Content-Type: application/json
 </tr>
 <tr>
 <td><code>MOBILE/test/asset/asset_beranda_test.dart</code>, grup "Relokasi Gudang admin (GDG-01)"</td>
-<td>6</td>
+<td>7</td>
+</tr>
+<tr>
+<td><code>MOBILE/test/asset/asset_admin_relokasi_gabungan_test.dart</code> (gabungan)</td>
+<td>9 (dua tab, tab awal, badge per tab, pindah tab, satu tombol tambah, muat ulang saat kembali dari detail, layar 320px ID dan EN dalam perulangan, simetri label ID dan EN)</td>
+</tr>
+<tr>
+<td><code>MOBILE/test/asset/asset_admin_add_relokasi_gabungan_test.dart</code> (gabungan)</td>
+<td>7 (segmen Untuk, segmen awal, ganti segmen menjaga isian, mode tertanam kedua form, layar 320px dalam perulangan, kunci segmen dan kembali saat mengirim: dua deklarasi)</td>
 </tr>
 </tbody>
 </table></div>
-<p>Beberapa deklarasi berada di dalam perulangan bahasa atau ukuran layar sehingga jumlah eksekusi lebih besar. Lima test lama di <code>test/asset</code> gagal sebelum fitur ini dan tidak terkait (<code>asset_data_test</code>, dua di <code>asset_beranda_test</code> untuk menu PM Ruangan PIC, <code>asset_retur_ruangan_test</code>, <code>asset_peminjaman_test</code>); status itu berasal dari catatan sebelumnya, <strong>tidak dijalankan ulang di sesi ini</strong>.</p>
+<p>Beberapa deklarasi berada di dalam perulangan bahasa atau ukuran layar sehingga jumlah eksekusi lebih besar. Lima test lama di <code>test/asset</code> gagal sebelum fitur ini dan tidak terkait (<code>asset_data_test</code>, dua di <code>asset_beranda_test</code> untuk menu PM Ruangan PIC, <code>asset_retur_ruangan_test</code>, <code>asset_peminjaman_test</code>); status itu berasal dari catatan sebelumnya, <strong>tidak dijalankan ulang di sesi ini</strong>. Pada v1.1 angka dihitung ulang dari file (deklarasi <code>test(</code> dan <code>testWidgets(</code>): bagian GDG-01 sebelumnya 59 + 11 + 7 = 77 (v1.0 mencatat 58 dan 6 untuk dua berkas pertama dan ketiga) dan bagian gabungan 9 + 7 = 16, disebut terpisah. Hasil suite dari sesi implementasi mobile: <code>test/asset</code> 1589 lulus dan 5 gagal lama yang bukan dari fitur ini; angka itu <strong>dilaporkan</strong>, bukan hasil eksekusi sesi dokumentasi ini.</p>
 <h3>38.2 Skenario uji manual (TC)</h3>
 <div class="table-wrap"><table>
 <thead>
@@ -2285,6 +2329,30 @@ Content-Type: application/json
 <td>Di perangkat: jalankan SQL, lalu alur A di §45.4 pada MariaDB dan aplikasi nyata</td>
 <td>Sama dengan test API</td>
 <td><strong>Belum dilakukan</strong></td>
+</tr>
+<tr>
+<td>TC-27</td>
+<td>Menu <strong>Relokasi</strong> membuka halaman gabungan; tab Ruangan dan Gudang; tab awal dari argumen rute (0 = Ruangan, 1 = Gudang); badge per tab</td>
+<td>Dua tab; tab awal sesuai argumen; badge tab memakai hitungan ringkasan masing-masing; pindah tab menjaga state daftar</td>
+<td><code>asset_admin_relokasi_gabungan_test.dart</code> (dua tab, tab awal 1, badge per tab, pindah tab)</td>
+</tr>
+<tr>
+<td>TC-28</td>
+<td>Satu tombol <strong>+</strong> membuka form dengan segmen <strong>Untuk: Ruangan / Gudang</strong>; segmen awal = tab aktif; ganti segmen</td>
+<td>Form ruangan atau gudang sesuai segmen; isian tiap form terjaga saat ganti segmen</td>
+<td><code>asset_admin_relokasi_gabungan_test.dart</code> (satu tombol tambah), <code>asset_admin_add_relokasi_gabungan_test.dart</code> (segmen Untuk, segmen awal 1, ganti segmen, mode tertanam)</td>
+</tr>
+<tr>
+<td>TC-29</td>
+<td>Kirim form ruangan atau gudang dari halaman gabungan</td>
+<td>Segmen dan tombol kembali (AppBar dan <code>PopScope</code>) terkunci selama mengirim dan terbuka lagi bila gagal; setelah sukses kembali ke halaman gabungan, kedua daftar dan badge dimuat ulang</td>
+<td><code>asset_admin_add_relokasi_gabungan_test.dart</code> (grup kunci segmen dan kembali saat mengirim). Muat ulang setelah sukses: dari kode <code>NavigatorBloc</code>, test khusus belum ditemukan</td>
+</tr>
+<tr>
+<td>TC-30</td>
+<td>Rute lama dan rute relokasi ruangan</td>
+<td><code>/asset_admin_relokasi_gudang</code> dan <code>/asset_admin_add_relokasi_gudang</code> membuka halaman gabungan tab/segmen Gudang; <code>/asset_admin_relokasi_ruangan</code> menerima argumen <code>int</code> tab awal (selain <code>int</code> = 0)</td>
+<td><code>asset_relokasi_gudang_test.dart</code> ("lima rute membuka halaman yang benar")</td>
 </tr>
 </tbody>
 </table></div>
@@ -2656,7 +2724,7 @@ Content-Type: application/json
 </tr>
 <tr>
 <td>Mobile UI</td>
-<td><code>MOBILE/lib/UI/Modul/Asset/Relokasi/Gudang/*.dart</code>, <code>Beranda/AssetBerandaData.dart</code>, <code>Beranda/AssetAdminRuanganSections.dart</code>, <code>Beranda/AssetAdminBeranda.dart</code>, <code>HalamanTugasSaya.dart</code>, <code>AssetAlurWidgets.dart</code></td>
+<td><code>MOBILE/lib/UI/Modul/Asset/Relokasi/Gudang/*.dart</code>, <code>MOBILE/lib/UI/Modul/Asset/Relokasi/HalamanAssetAdminRelokasiGabungan.dart</code>, <code>MOBILE/lib/UI/Modul/Asset/Relokasi/HalamanAssetAdminAddRelokasiGabungan.dart</code>, <code>Beranda/AssetBerandaData.dart</code>, <code>Beranda/AssetAdminRuanganSections.dart</code>, <code>Beranda/AssetAdminBeranda.dart</code>, <code>HalamanTugasSaya.dart</code>, <code>AssetAlurWidgets.dart</code></td>
 </tr>
 <tr>
 <td>Router</td>
@@ -2668,7 +2736,7 @@ Content-Type: application/json
 </tr>
 <tr>
 <td>Test mobile</td>
-<td><code>MOBILE/test/asset/asset_relokasi_gudang_test.dart</code>, <code>asset_relokasi_gudang_pendamping_test.dart</code>, <code>asset_beranda_test.dart</code></td>
+<td><code>MOBILE/test/asset/asset_relokasi_gudang_test.dart</code>, <code>asset_relokasi_gudang_pendamping_test.dart</code>, <code>asset_beranda_test.dart</code>, <code>asset_admin_relokasi_gabungan_test.dart</code>, <code>asset_admin_add_relokasi_gabungan_test.dart</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -2687,6 +2755,8 @@ Content-Type: application/json
 <li>Saat menambah flow baru yang memakai aset gudang atau ruangan, panggil <code>AssetRelokasiGudang_m::hasActiveRelokasiGudangAsset</code>, dan daftarkan flow itu di <code>assertNoCrossFlow</code>.</li>
 <li>Pastikan SQL dijalankan sebelum API; jalur ringkasan tahan terhadap tabel yang belum ada, jalur utama tidak.</li>
 <li>Menambah nilai pada <code>RelokasiGudangStatus</code> memerlukan perubahan enum DB, filter daftar, label mobile, stepper, dan ringkasan.</li>
+<li>(v1.1) Form ruangan dan form gudang dipakai dua kali: mandiri dan tertanam (<code>tertanam = true</code>, tanpa AppBar) di <code>HalamanAssetAdminAddRelokasiGabungan</code>; daftar ruangan dan gudang juga tertanam di <code>HalamanAssetAdminRelokasiGabungan</code>. Perubahan bidang atau perilaku form cukup dilakukan di satu tempat.</li>
+<li>(v1.1) Event navigasi relokasi ruangan/gudang terpisah sudah dihapus; pakai <code>NavigateToAssetAdminRelokasiGabungan</code> dan <code>NavigateToAssetAdminAddRelokasi</code>. Rute <code>/asset_admin_relokasi_gudang</code> dan <code>/asset_admin_add_relokasi_gudang</code> sengaja dipertahankan sebagai alias; jangan dihapus tanpa memeriksa semua pemanggilnya.</li>
 </ul>
 <h2 id="s45"><span class="sec-no">45</span>Traceability</h2>
 <h3>45.1 Jejak keputusan ke kode</h3>
@@ -2738,6 +2808,16 @@ Content-Type: application/json
 <td>Cabang ikut tujuan</td>
 <td><code>approve</code></td>
 <td><code>test_full_lifecycle_normal_rusak_and_hilang_follow_serah_checklist</code></td>
+</tr>
+<tr>
+<td>Pintu masuk admin gabungan (v1.1)</td>
+<td><code>HalamanAssetAdminRelokasiGabungan</code>, <code>HalamanAssetAdminAddRelokasiGabungan</code> (parameter <code>tertanam</code> pada form ruangan dan gudang)</td>
+<td><code>asset_admin_relokasi_gabungan_test.dart</code>, <code>asset_admin_add_relokasi_gabungan_test.dart</code></td>
+</tr>
+<tr>
+<td>Rute lama gudang jadi alias (v1.1)</td>
+<td><code>router.dart</code> (<code>halamanAssetAdminRelokasiGudang</code>, <code>halamanAssetAdminAddRelokasiGudang</code>)</td>
+<td><code>asset_relokasi_gudang_test.dart</code> ("lima rute membuka halaman yang benar")</td>
 </tr>
 </tbody>
 </table></div>
@@ -2965,13 +3045,15 @@ Content-Type: application/json
 <li class="task done">SQL ditulis (dua file) dengan guard dan rollback</li>
 <li class="task done">Test API relokasi gudang lulus (26 test, 350 assertion) dan seluruh <code>tests/Asset</code> lulus (931 test)</li>
 <li class="task done">Test routing lulus (602 route)</li>
-<li class="task done">Dokumentasi v1.0 (MD dan HTML)</li>
+<li class="task done">Dokumentasi v1.1 (MD dan HTML)</li>
+<li class="task done">Mobile v1.1: menu Relokasi gabungan (tab Ruangan dan Gudang) dan form tambah dengan segmen Untuk; suite <code>test/asset</code> 1589 lulus, 5 gagal lama (dilaporkan sesi implementasi)</li>
 <li class="task">SQL <code>sql-id-cabang-asset.sql</code> dijalankan (dependensi)</li>
 <li class="task">SQL <code>sql-gdg01-relokasi-gudang.sql</code> dijalankan</li>
 <li class="task">SQL <code>sql-gdg01-jenis-log-relokasi-gudang.sql</code> dijalankan (setelah SQL pertama, sebelum deploy API)</li>
 <li class="task">Deploy API</li>
 <li class="task">Alur A (§45.4) diuji di MariaDB dan perangkat nyata</li>
 <li class="task">Test mobile relokasi gudang dijalankan ulang</li>
+<li class="task">Alur admin gabungan (tab, segmen, kunci saat kirim) diuji di perangkat nyata</li>
 <li class="task">Keputusan RISK-005, RISK-009, RISK-010 ditinjau</li>
 <li class="task">Artifact diterbitkan (belum; <code>data-online</code> di indeks masih PENDING)</li>
 </ul>
@@ -2990,11 +3072,16 @@ Content-Type: application/json
 <td>2026-12-15</td>
 <td>Dokumen pertama: Relokasi Asset Gudang → Gudang (GDG-01). 10 endpoint, 4 status, dua checklist oleh PIC Pendamping, hasil mengikuti checklist serah, aset hilang dilepas saat ambil, kunci lintas flow dua arah, 17 risiko, 6 temuan, 26 skenario uji. Seluruh SQL belum dijalankan dan belum diuji di server</td>
 </tr>
+<tr>
+<td>1.1</td>
+<td>2026-12-15</td>
+<td>Mengikuti perubahan mobile: menu <strong>Relokasi Gudang</strong> terpisah di grid Kelola Aset dihapus; menu <strong>Relokasi</strong> (grid admin kembali 5 menu) membuka halaman gabungan tab <strong>Ruangan</strong> dan <strong>Gudang</strong> (<code>HalamanAssetAdminRelokasiGabungan</code>); satu tombol <strong>+</strong> membuka form dengan segmen <strong>Untuk: Ruangan / Gudang</strong> (<code>HalamanAssetAdminAddRelokasiGabungan</code>, parameter <code>tertanam</code> pada kedua form), terkunci saat mengirim; event navigasi relokasi ruangan/gudang terpisah diganti <code>NavigateToAssetAdminRelokasiGabungan</code> dan <code>NavigateToAssetAdminAddRelokasi</code>; rute lama gudang menjadi alias; <strong>Lihat semua</strong> panel beranda membuka tab Gudang; test mobile dihitung ulang (59, 11, 7; gabungan 9 dan 7); skenario TC-27 sampai TC-30 ditambah. API dan DB tidak berubah</td>
+</tr>
 </tbody>
 </table></div>
 </article>
 
-    <footer>Dokumentasi Relokasi Asset Gudang v1.0 · 15 Desember 2026 · Disusun dari source lokal API (Lumen) &amp; MOBILE (Flutter). Contoh ID dan nama pada payload adalah data sintetis.</footer>
+    <footer>Dokumentasi Relokasi Asset Gudang v1.1 · 15 Desember 2026 · Disusun dari source lokal API (Lumen) &amp; MOBILE (Flutter). Contoh ID dan nama pada payload adalah data sintetis.</footer>
   </main>
 </div>
 <button class="to-top" id="to-top" type="button" aria-label="Kembali ke atas">↑</button>

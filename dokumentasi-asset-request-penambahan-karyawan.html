@@ -198,7 +198,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
         <dl>
           <dt>Kode</dt><dd>KRY-03</dd>
           <dt>Modul</dt><dd>Asset Management</dd>
-          <dt>Versi</dt><dd>1.8 · 4 Des 2026</dd>
+          <dt>Versi</dt><dd>1.9 · 16 Des 2026</dd>
           <dt>Stack</dt><dd>Lumen 10 · Flutter</dd>
           <dt>API</dt><dd>17 endpoint</dd>
         </dl>
@@ -314,7 +314,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>Versi Dokumen</td>
-<td>1.8</td>
+<td>1.9</td>
 </tr>
 <tr>
 <td>Tanggal Dokumentasi</td>
@@ -5136,6 +5136,54 @@ Authorization: Bearer &lt;access_token_dewi&gt;
 </tbody>
 </table></div>
 <hr />
+<h3>45.5 Aset Rusak: Tidak Diganti (v1.9)</h3>
+<p>Setelah karyawan melaporkan aset rusak, admin memilih per item: <strong>Ganti Aset</strong> atau <strong>Tidak Diganti</strong>. Aset yang rusak tidak pernah masuk ke karyawan. Berlaku untuk Penambahan (admin) dan Pengajuan (karyawan).</p>
+<h4>Aturan</h4>
+<ul>
+<li>Hanya item <code>rusak</code> yang belum punya pengganti. Sekali diputuskan tidak bisa diganti lagi.</li>
+<li>Keterangan dan gudang (<code>tipe = gudang</code>, company sama, cabang admin) wajib.</li>
+<li>Pengganti dan tidak diganti boleh dikirim sekaligus; disimpan atomik.</li>
+<li>Tanggal rusak di Aset Rusak tetap tanggal laporan, bukan tanggal keputusan. <code>id_cabang</code> aset tidak diubah.</li>
+<li>Transaksi menjadi <code>dikonfirmasi</code> bila tidak ada item menunggu dicek dan tidak ada item rusak terbuka, walaupun semuanya tidak diganti.</li>
+<li>Laporan rusak karyawan kini dicatat di <code>asset_trx_log</code> saat konfirmasi.</li>
+</ul>
+<h4>Request</h4>
+<p><code>POST /asset/penambahan-karyawan/{id}/ganti-asset</code> (admin aset). Body lama yang hanya berisi pengganti tetap diterima. Data contoh sintetis:</p>
+<div class="code"><pre><code>{
+  &quot;items&quot;: [
+    {&quot;id_item&quot;: &quot;ITEM-1&quot;, &quot;id_asset_data&quot;: &quot;ASSET-9&quot;},
+    {&quot;id_item&quot;: &quot;ITEM-2&quot;, &quot;tidak_diganti&quot;: true, &quot;keterangan&quot;: &quot;Stok habis&quot;, &quot;id_asset_lokasi_m&quot;: &quot;GUDANG-1&quot;}
+  ]
+}</code></pre></div>
+<p>Sukses <code>200 UPDATED</code>: <code>id</code>, <code>id_karyawan</code>, <code>no_trx</code>, <code>status_approval</code> (<code>proses</code> atau <code>dikonfirmasi</code>), <code>jumlah_pengganti</code>, <code>jumlah_tidak_diganti</code>.</p>
+<h4>Hasil di database</h4>
+<div class="table-wrap"><table>
+<thead><tr><th>Kolom</th><th>Isi</th></tr></thead>
+<tbody>
+<tr><td><code>asset_trx_request_karyawan_item.ket_tidak_diganti</code></td><td>keterangan admin, maks. 255</td></tr>
+<tr><td><code>asset_trx_request_karyawan_item.id_asset_lokasi_m_tujuan</code></td><td>gudang tujuan</td></tr>
+<tr><td><code>asset_trx_request_karyawan_item.tgl_tidak_diganti</code></td><td>waktu keputusan; <strong>terisi = tidak diganti</strong></td></tr>
+<tr><td><code>asset_trx_request_karyawan_item.user_tidak_diganti</code></td><td><code>nik - nama</code> admin</td></tr>
+<tr><td><code>asset_data.id_asset_lokasi_m</code></td><td>gudang tujuan; status tetap <code>rusak</code>, pemegang gudang</td></tr>
+</tbody></table></div>
+<p>Skema dibuat lewat SQL manual <code>Claude outputs/sql-alk-tidak-diganti.sql</code>. <strong>Jalankan sebelum memasang API baru</strong>; tanpa kolom ini daftar dan detail akan gagal.</p>
+<h4>Response detail dan notifikasi</h4>
+<p>Detail menambah per item <code>tidak_diganti</code>, <code>ket_tidak_diganti</code>, <code>nama_lokasi_tujuan</code>; detail admin juga <code>lokasi_gudang</code>. Item yang tidak diganti tidak lagi dihitung menunggu pengganti.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Isi keputusan</th><th>Event notifikasi</th></tr></thead>
+<tbody>
+<tr><td>Hanya pengganti</td><td><code>penambahan.pengganti</code></td></tr>
+<tr><td>Hanya tidak diganti</td><td><code>penambahan.tidak_diganti</code></td></tr>
+<tr><td>Campuran</td><td><code>penambahan.pengganti_sebagian</code></td></tr>
+</tbody></table></div>
+<h4>Mobile</h4>
+<p>Layar ganti aset rusak punya dua tombol per item; <strong>Tidak Diganti</strong> membuka bottom sheet (gudang dan keterangan). Detail admin dan karyawan menampilkan keterangan serta gudang.</p>
+<h4>Pengujian dan sisa risiko</h4>
+<ul>
+<li>Tes Asset API (SQLite) dan tes mobile fitur ini lulus; belum diuji di MariaDB, server, atau perangkat.</li>
+<li>Aplikasi versi lama masih bisa menampilkan item yang sudah diputuskan sebagai menunggu pengganti.</li>
+<li>Tanggal rusak laporan lama yang belum punya log hanya perkiraan.</li>
+</ul>
 <h2 id="s46"><span class="sec-no">46</span>Ringkasan Database Impact</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -5256,6 +5304,11 @@ Authorization: Bearer &lt;access_token_dewi&gt;
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>1.9</td>
+<td>2026-12-16</td>
+<td>Admin dapat memutuskan aset rusak <strong>tidak diganti</strong> (keterangan + gudang) lewat <code>ganti-asset</code>; 4 kolom baru, notifikasi baru, §45.5.</td>
+</tr>
 <tr>
 <td>1.8</td>
 <td>2026-12-04</td>

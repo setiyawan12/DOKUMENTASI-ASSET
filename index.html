@@ -169,7 +169,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
         <span class="open">Buka dokumen →</span>
       </a>
       <a class="card" href="dokumentasi-asset-request-penambahan-karyawan.html" data-local="dokumentasi-asset-request-penambahan-karyawan.html" data-online="https://claude.ai/artifact/4HSwVW1YM2BGAmTFmjKrVs" data-search="request penambahan pengajuan kry-03 asset tambahan alokasi tolak dikonfirmasi all-or-nothing">
-        <div class="tagline"><span class="code">KRY-03</span><span class="ver">v1.8</span></div>
+        <div class="tagline"><span class="code">KRY-03</span><span class="ver">v1.9</span></div>
         <h3>Request &amp; Penambahan Asset</h3>
         <p>Asset tambahan untuk karyawan aktif — diajukan karyawan (Pengajuan) atau langsung oleh admin (Penambahan). Serah terima all-or-nothing.</p>
         <div class="flow">draft / proses → dikonfirmasi · ditolak</div>
@@ -316,12 +316,12 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
       <p>Admin/HR memindahkan asset tersedia dari satu gudang ke gudang lain lewat satu PIC Pendamping yang mengisi checklist ambil dan checklist serah, lalu Admin menyetujui.</p>
     </div>
     <div class="cards">
-      <a class="card" href="dokumentasi-asset-relokasi-gudang.html" data-local="dokumentasi-asset-relokasi-gudang.html" data-online="https://claude.ai/artifact/VMi1qe2kW2DvNvbeRLBJkJ" data-search="relokasi gudang gdg-01 gdg01 pindah antar gudang pic pendamping checklist ambil serah rekonsiliasi hilang saat ambil kunci lintas flow cabang">
-        <div class="tagline"><span class="code">GDG-01</span><span class="ver">v1.0</span></div>
+      <a class="card" href="dokumentasi-asset-relokasi-gudang.html" data-local="dokumentasi-asset-relokasi-gudang.html" data-online="https://claude.ai/artifact/VMi1qe2kW2DvNvbeRLBJkJ" data-search="relokasi gudang gdg-01 gdg01 pindah antar gudang pic pendamping checklist ambil serah rekonsiliasi hilang saat ambil kunci lintas flow cabang menu relokasi gabungan tab gudang">
+        <div class="tagline"><span class="code">GDG-01</span><span class="ver">v1.1</span></div>
         <h3>Relokasi Asset Gudang</h3>
-        <p>Admin/HR membuat relokasi dari gudang asal ke gudang tujuan; seluruh aset langsung terkunci. PIC Pendamping mengisi checklist ambil lalu checklist serah, dan Admin menyetujui. Hasil akhir mengikuti checklist serah; aset hilang saat ambil langsung dilepas.</p>
+        <p>Admin/HR membuat relokasi dari gudang asal ke gudang tujuan; seluruh aset langsung terkunci. PIC Pendamping mengisi checklist ambil lalu checklist serah, dan Admin menyetujui. Hasil akhir mengikuti checklist serah; aset hilang saat ambil langsung dilepas. Di mobile, admin membukanya lewat menu Relokasi (halaman gabungan, tab Gudang).</p>
         <div class="flow">pengambilan → serah di tujuan → rekonsiliasi → selesai</div>
-        <div class="meta"><span>10 endpoint</span><span>26 test API</span><span>75 deklarasi test mobile</span><span>tanpa batal &amp; ganti Pendamping</span></div>
+        <div class="meta"><span>10 endpoint</span><span>26 test API</span><span>77 deklarasi test mobile (+16 halaman gabungan)</span><span>tanpa batal &amp; ganti Pendamping</span></div>
         <div class="risk"><span class="sev sev-h">TINGGI</span><span>SQL belum dijalankan dan belum diuji di MariaDB/perangkat; urutan deploy SQL tabel, SQL jenis_log, lalu API; tanpa pembatalan bila Pendamping berhenti.</span></div>
         <span class="open">Buka dokumen →</span>
       </a>
@@ -345,7 +345,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
         <span class="open">Buka dokumen →</span>
       </a>
       <a class="card" href="dokumentasi-asset-penambahan-ruangan.html" data-local="dokumentasi-asset-penambahan-ruangan.html" data-online="https://claude.ai/artifact/Q13Gc2WguNBMrqv2EgGpZ8" data-search="penambahan asset ruangan aktif alk-rgn04 request pengajuan pic jalur a jalur b setujui tolak serah terima pengganti ronde admin hr">
-        <div class="tagline"><span class="code">ALK-RGN04</span><span class="ver">v1.5</span></div>
+        <div class="tagline"><span class="code">ALK-RGN04</span><span class="ver">v1.6</span></div>
         <h3>Penambahan Asset Ruangan</h3>
         <p>Ruangan aktif ditambah aset lewat pengajuan PIC (disetujui atau ditolak Admin/HR) atau inisiasi langsung Admin/HR; serah terima dan penggantian aset rusak sama dengan onboarding ruangan.</p>
         <div class="flow">menunggu_persetujuan → menunggu_serah_terima → menunggu_review → selesai</div>

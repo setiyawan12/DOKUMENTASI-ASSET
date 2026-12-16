@@ -17,7 +17,7 @@
 | Database | Struktur mengacu `API/diagram-asset.dbml` + migrations. ⚠️ Asumsi: MySQL/MariaDB |
 | Mobile | Flutter (package `professional_flutter_3_35`), `flutter_bloc`, `dio` |
 | Web | ⚠️ Belum ditemukan: tidak ada source web di workspace |
-| Versi Dokumen | 1.8 |
+| Versi Dokumen | 1.9 |
 | Tanggal Dokumentasi | 2026-12-04 |
 | Dokumen terkait | `dokumentasi-asset-onboarding-karyawan.md` (fitur serupa, banyak helper bersama); `sql-pengajuan-karyawan-jenis-asset-bebas.sql` (SQL manual v1.4, wajib dijalankan sebelum deploy API) |
 
@@ -2195,6 +2195,66 @@ Semua pelanggaran aturan dilempar sebagai `InvalidArgumentException` di dalam `D
 
 ---
 
+### 45.5 Aset Rusak: Tidak Diganti (v1.9)
+
+Setelah karyawan melaporkan aset rusak, admin memilih per item: **Ganti Aset** atau **Tidak Diganti**. Aset yang rusak tidak pernah masuk ke karyawan. Berlaku untuk Penambahan (admin) dan Pengajuan (karyawan).
+
+#### Aturan
+
+- Hanya item `rusak` yang belum punya pengganti. Sekali diputuskan tidak bisa diganti lagi.
+- Keterangan dan gudang (`tipe = gudang`, company sama, cabang admin) wajib.
+- Pengganti dan tidak diganti boleh dikirim sekaligus; disimpan atomik.
+- Tanggal rusak di Aset Rusak tetap tanggal laporan, bukan tanggal keputusan. `id_cabang` aset tidak diubah.
+- Transaksi menjadi `dikonfirmasi` bila tidak ada item menunggu dicek dan tidak ada item rusak terbuka, walaupun semuanya tidak diganti.
+- Laporan rusak karyawan kini dicatat di `asset_trx_log` saat konfirmasi.
+
+#### Request
+
+`POST /asset/penambahan-karyawan/{id}/ganti-asset` (admin aset). Body lama yang hanya berisi pengganti tetap diterima. Data contoh sintetis:
+
+```json
+{
+  "items": [
+    {"id_item": "ITEM-1", "id_asset_data": "ASSET-9"},
+    {"id_item": "ITEM-2", "tidak_diganti": true, "keterangan": "Stok habis", "id_asset_lokasi_m": "GUDANG-1"}
+  ]
+}
+```
+
+Sukses `200 UPDATED`: `id`, `id_karyawan`, `no_trx`, `status_approval` (`proses` atau `dikonfirmasi`), `jumlah_pengganti`, `jumlah_tidak_diganti`.
+
+#### Hasil di database
+
+| Kolom | Isi |
+|---|---|
+| `asset_trx_request_karyawan_item.ket_tidak_diganti` | keterangan admin, maks. 255 |
+| `asset_trx_request_karyawan_item.id_asset_lokasi_m_tujuan` | gudang tujuan |
+| `asset_trx_request_karyawan_item.tgl_tidak_diganti` | waktu keputusan; **terisi = tidak diganti** |
+| `asset_trx_request_karyawan_item.user_tidak_diganti` | `nik - nama` admin |
+| `asset_data.id_asset_lokasi_m` | gudang tujuan; status tetap `rusak`, pemegang gudang |
+
+Skema dibuat lewat SQL manual `Claude outputs/sql-alk-tidak-diganti.sql`. **Jalankan sebelum memasang API baru**; tanpa kolom ini daftar dan detail akan gagal.
+
+#### Response detail dan notifikasi
+
+Detail menambah per item `tidak_diganti`, `ket_tidak_diganti`, `nama_lokasi_tujuan`; detail admin juga `lokasi_gudang`. Item yang tidak diganti tidak lagi dihitung menunggu pengganti.
+
+| Isi keputusan | Event notifikasi |
+|---|---|
+| Hanya pengganti | `penambahan.pengganti` |
+| Hanya tidak diganti | `penambahan.tidak_diganti` |
+| Campuran | `penambahan.pengganti_sebagian` |
+
+#### Mobile
+
+Layar ganti aset rusak punya dua tombol per item; **Tidak Diganti** membuka bottom sheet (gudang dan keterangan). Detail admin dan karyawan menampilkan keterangan serta gudang.
+
+#### Pengujian dan sisa risiko
+
+- Tes Asset API (SQLite) dan tes mobile fitur ini lulus; belum diuji di MariaDB, server, atau perangkat.
+- Aplikasi versi lama masih bisa menampilkan item yang sudah diputuskan sebagai menunggu pengganti.
+- Tanggal rusak laporan lama yang belum punya log hanya perkiraan.
+
 ## 46. Ringkasan Database Impact
 
 | Event | INSERT | UPDATE | DELETE |
@@ -2259,6 +2319,7 @@ Semua pelanggaran aturan dilempar sebagai `InvalidArgumentException` di dalam `D
 
 | Version | Date | Changes |
 |---|---|---|
+| 1.9 | 2026-12-16 | Admin dapat memutuskan aset rusak **tidak diganti** (keterangan + gudang) lewat `ganti-asset`; 4 kolom baru, notifikasi baru, §45.5. |
 | 1.8 | 2026-12-04 | Field wajib **Alasan Alokasi** (`alasan_alokasi`, varchar(255)) pada form Tambah Alokasi Aset: kolom baru, validasi API, field mobile, tampil di detail bila tidak kosong. SQL manual `Claude outputs/sql-alk-alasan-alokasi.sql`. |
 | 1.7 | 2026-11-11 | Prefix nomor transaksi diganti dari `KRY-03-1-` menjadi `KRY-03-` (`AssetRequestKaryawan_m`, kedua jalur); format baru `KRY-03-YYYYMMNNN`. Transaksi yang sudah tersimpan tetap memakai nomor lama (tidak ada migrasi data). Contoh di dokumen, README rute, dan DBML diselaraskan. Tidak ada perubahan endpoint, payload, response, atau mobile. |
 | 1.6 | 2026-11-05 | Kolom baru `asset_data.tgl_dialokasikan` (date, NULL): konfirmasi karyawan (semua normal, `AssetRequestKaryawan_m::konfirmasiKaryawan`) mengisinya dengan tanggal konfirmasi. Menambah penyebutan di §18.3, langkah §21, §22, walkthrough §45.4, dan RISK-014. Tidak ada perubahan endpoint, payload, response, atau mobile. |
