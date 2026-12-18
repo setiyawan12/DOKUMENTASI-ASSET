@@ -433,7 +433,7 @@ Admin/HR: Terima Asset (pilih gudang per asset)
 </tr>
 <tr>
 <td>Admin/HR</td>
-<td>Terdaftar di <code>asset_admin</code>. Memutuskan per asset, memilih pengganti, menetapkan metode serah terima, menerima asset dan memilih gudang.</td>
+<td>Terdaftar di <code>asset_role_admin</code>. Memutuskan per asset, memilih pengganti, menetapkan metode serah terima, menerima asset dan memilih gudang.</td>
 </tr>
 <tr>
 <td>Sistem</td>
@@ -456,7 +456,7 @@ Admin/HR: Terima Asset (pilih gudang per asset)
 <td>Lihat opsi pengganti, daftar, dan detail (admin)</td>
 <td>✔</td>
 <td>✘</td>
-<td><code>accessError</code> memeriksa <code>asset_admin</code>; selain admin mendapat <code>403 FORBIDDEN</code>.</td>
+<td><code>accessError</code> memeriksa <code>asset_role_admin</code>; selain admin mendapat <code>403 FORBIDDEN</code>.</td>
 </tr>
 <tr>
 <td>Konfirmasi dan Terima Asset</td>
@@ -2180,7 +2180,7 @@ GET /asset/karyawan/pic-ruangan/retur?tab=dikonfirmasi                   (PIC)
 <h2 id="s35"><span class="sec-no">35</span>Security</h2>
 <ul>
 <li>JWT wajib; <code>ctx</code> memuat <code>id_company</code> dan <code>id_karyawan</code>. Seluruh query dibatasi <code>id_company</code>.</li>
-<li>Aksi admin memeriksa keanggotaan <code>asset_admin</code> di controller (<code>accessError</code>) dan di model (<code>findAssetAdmin</code>). ⚠️ Pada <code>konfirmasi</code> dan <code>terima</code>, validasi input dijalankan <strong>sebelum</strong> pemeriksaan admin, sehingga non-admin dengan payload tidak valid menerima 422 alih-alih 403 (pola yang sama dengan KRY04).</li>
+<li>Aksi admin memeriksa keanggotaan <code>asset_role_admin</code> di controller (<code>accessError</code>) dan di model (<code>findAssetAdmin</code>). ⚠️ Pada <code>konfirmasi</code> dan <code>terima</code>, validasi input dijalankan <strong>sebelum</strong> pemeriksaan admin, sehingga non-admin dengan payload tidak valid menerima 422 alih-alih 403 (pola yang sama dengan KRY04).</li>
 <li>PIC hanya melihat dan mengajukan untuk ruangan yang dipegangnya; detail milik ruangan lain menghasilkan 404, bukan 403.</li>
 <li>Company dikunci per transaksi dan asset dikunci <code>FOR UPDATE</code> untuk mencegah nomor ganda dan keputusan ganda; kepemilikan asset dicek ulang saat konfirmasi dan terima.</li>
 <li>Gudang tujuan divalidasi bertipe <code>gudang</code> dan satu company; tidak ada query mentah dari input pengguna.</li>
@@ -2684,7 +2684,7 @@ GET /asset/karyawan/pic-ruangan/retur?tab=dikonfirmasi                   (PIC)
 <div class="group-divider" id="g8"><span>Referensi Developer</span></div>
 <h2 id="s42"><span class="sec-no">42</span>Dependency</h2>
 <ul>
-<li><strong>Data master</strong>: <code>asset_lokasi_m</code> (tipe <code>ruangan</code> dan <code>gudang</code>, <code>status_aktif</code>), <code>asset_lokasi_pic_m</code>, <code>master_cabang</code>, <code>master_departemen</code>, <code>data_karyawan</code>, <code>asset_admin</code>, <code>asset_kategori_m</code>.</li>
+<li><strong>Data master</strong>: <code>asset_lokasi_m</code> (tipe <code>ruangan</code> dan <code>gudang</code>, <code>status_aktif</code>), <code>asset_lokasi_pic_m</code>, <code>master_cabang</code>, <code>master_departemen</code>, <code>data_karyawan</code>, <code>asset_role_admin</code>, <code>asset_kategori_m</code>.</li>
 <li><strong>Modul lain</strong>: <code>asset_data</code>, <code>asset_trx_log</code>, notifikasi (<code>notif_data</code>, FCM); pengecekan kunci terhadap Onboarding Ruangan (RGN01) dan Penambahan Asset Ruangan (RGN04); opsi pengganti dari <code>AssetReturKaryawan_m::getAdminOptions</code> (KRY04).</li>
 <li><strong>Berbagi komponen mobile</strong>: halaman retur karyawan (<code>untukRuangan</code>), <code>AssetReturAdminConfirmationSheet</code>, dialog Lokasi Tujuan Asset, <code>AssetAlurStepper.retur</code>, <code>AssetReturTimelineCards</code>.</li>
 <li><strong>SQL manual</strong>: urutan setelah <code>sql-pml04-disposal.sql</code> (enum <code>jenis_log</code> mengasumsikan sampai <code>disposal_gudang</code>).</li>

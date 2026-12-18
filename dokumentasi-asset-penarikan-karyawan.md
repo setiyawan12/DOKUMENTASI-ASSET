@@ -103,7 +103,7 @@ Penarikan dipakai Admin Asset untuk **menarik asset** yang sedang dipegang seora
 
 | Aktor | Role | Fungsi |
 |---|---|---|
-| Admin Asset | `asset_admin` + karyawan aktif | Membuat/mengubah/menghapus draft, submit, ubah jadwal, menerima penyerahan |
+| Admin Asset | `asset_role_admin` + karyawan aktif | Membuat/mengubah/menghapus draft, submit, ubah jadwal, menerima penyerahan |
 | Karyawan | User login aktif, pemegang asset | Melihat penarikan miliknya, mengisi kondisi asset, konfirmasi |
 | System | Backend + FCM | Validasi, lock, penomoran, deteksi sumber asset, transaksi child, update asset, log, notifikasi |
 
@@ -389,7 +389,7 @@ Status `asset_data`:
 | `asset_trx_log` | Log | `penarikan_karyawan`, `pengembalian_karyawan` |
 | `asset_trx_onboarding_karyawan(_item)`, `asset_trx_request_karyawan(_item)`, `asset_trx_retur_karyawan(_item)` | Sumber / cek | Deteksi sumber & cek flow lain |
 | `data_karyawan`, `master_cabang`, `master_departemen`, `master_jabatan` | Master HR | Karyawan aktif, cabang, departemen, jabatan |
-| `asset_admin`, `master_company` | Akses / lock | Admin & mutex |
+| `asset_role_admin`, `master_company` | Akses / lock | Admin & mutex |
 | `notif_data`, `users` | Notifikasi | Inbox & FCM |
 | `asset_offboarding_migration_state` | Teknis | Marker rollback migration |
 

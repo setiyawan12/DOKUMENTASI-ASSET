@@ -99,7 +99,7 @@ Serah terima dikonfirmasi **karyawan**. Jika ada unit pengganti, karyawan wajib 
 | Aktor | Role | Fungsi |
 |---|---|---|
 | Karyawan | User login, pemegang asset | Melapor, konfirmasi serah terima, checklist unit pengganti |
-| Admin Asset | `asset_admin` + karyawan aktif | Review, jadwal, pilih/ganti unit pengganti, selesaikan laporan |
+| Admin Asset | `asset_role_admin` + karyawan aktif | Review, jadwal, pilih/ganti unit pengganti, selesaikan laporan |
 | System | Backend + FCM | Validasi, lock, penomoran, update asset, log, notifikasi |
 
 ---
@@ -348,7 +348,7 @@ Status `asset_data`:
 | `asset_kategori_m` | Master | Kategori (syarat pengganti) |
 | `asset_trx_log` | Log | `rusak_karyawan` (enum ditambah oleh migration) |
 | `data_karyawan`, `master_cabang`, `master_departemen` | Master HR | Karyawan, cabang, divisi |
-| `asset_admin`, `master_company` | Akses / lock | |
+| `asset_role_admin`, `master_company` | Akses / lock | |
 | `notif_data`, `users` | Notifikasi | |
 
 > ⚠️ Belum ditemukan: migration `CREATE TABLE` untuk kedua tabel; migration `2026_09_25_000001` hanya menambah kolom workflow & index.

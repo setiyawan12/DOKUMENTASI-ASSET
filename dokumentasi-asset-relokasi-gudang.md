@@ -111,11 +111,11 @@ CATATAN: Belum ditemukan: aksi batal, tolak, ganti Pendamping, ubah jadwal (kepu
 
 | Aktor | Role | Fungsi |
 |---|---|---|
-| Admin Asset (Admin/HR) | `asset_admin` | Membuat relokasi (memilih gudang, Pendamping, aset, jadwal) dan menyetujui rekonsiliasi |
+| Admin Asset (Admin/HR) | `asset_role_admin` | Membuat relokasi (memilih gudang, Pendamping, aset, jadwal) dan menyetujui rekonsiliasi |
 | PIC Pendamping | Karyawan **aktif** yang tercatat di `id_karyawan_pendamping` header (berasal dari master `asset_pendamping_m`) | Melihat relokasinya, checklist ambil, checklist serah |
 | System | Backend + FCM | Validasi, lock company, penomoran, snapshot, cek lintas flow, update aset, log, notifikasi |
 
-Tidak ada PIC lokasi gudang, tidak ada approver terpisah. Satu karyawan dapat berperan ganda (admin sekaligus Pendamping); namun kepemilikan sisi Pendamping hanya mengikuti `id_karyawan_pendamping` header. Endpoint `asset/relokasi-gudang/*` memeriksa `asset_admin`; endpoint `asset/karyawan/relokasi-gudang/*` memeriksa karyawan aktif lalu kepemilikan header.
+Tidak ada PIC lokasi gudang, tidak ada approver terpisah. Satu karyawan dapat berperan ganda (admin sekaligus Pendamping); namun kepemilikan sisi Pendamping hanya mengikuti `id_karyawan_pendamping` header. Endpoint `asset/relokasi-gudang/*` memeriksa `asset_role_admin`; endpoint `asset/karyawan/relokasi-gudang/*` memeriksa karyawan aktif lalu kepemilikan header.
 
 ---
 

@@ -119,7 +119,7 @@ Serah terima dikonfirmasi oleh **salah satu PIC aktif ruangan**. Jika ada unit p
 | Aktor | Role | Fungsi |
 |---|---|---|
 | PIC Ruangan | Karyawan aktif yang terdaftar di `asset_lokasi_pic_m` untuk ruangan | Melapor, serah terima, checklist unit pengganti. Satu ruangan boleh punya banyak PIC; semua PIC aktif berhak bertindak dan dinotifikasi |
-| Admin/HR Asset | `asset_admin` + karyawan aktif | Review, jadwal, pilih/ganti unit pengganti |
+| Admin/HR Asset | `asset_role_admin` + karyawan aktif | Review, jadwal, pilih/ganti unit pengganti |
 | System | Backend + FCM | Validasi, lock, penomoran, update asset, log, notifikasi |
 
 ---
@@ -386,7 +386,7 @@ Status `asset_data`:
 | `asset_lokasi_pic_m` | Master | PIC ruangan; dasar hak akses dan penerima notifikasi |
 | `asset_trx_log` | Log | `jenis_log = kerusakan_ruangan` (sudah ada di enum) |
 | `data_karyawan`, `master_cabang`, `master_departemen` | Master HR | Karyawan/PIC, cabang, departemen |
-| `asset_admin`, `master_company` | Akses / lock | |
+| `asset_role_admin`, `master_company` | Akses / lock | |
 | `notif_data`, `users` | Notifikasi | |
 
 > **Skema dibuat lewat `ALTER`**, bukan `CREATE`: SQL `sql-alk-rgn05-kerusakan-ruangan.sql` mengubah dua tabel yang sudah ada sebelum RGN05 (komentar SQL: "Tabel ini belum dipakai kode sebelum RGN05"; guard mensyaratkan keduanya kosong). Blok SQL: (0) guard `SELECT`, (1) header, (2) item, (3) verifikasi `SHOW CREATE TABLE`, lalu rollback opsional.

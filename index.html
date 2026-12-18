@@ -355,12 +355,12 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
     </div>
     <div class="cards">
       <a class="card" href="dokumentasi-asset-hak-akses-admin.html" data-local="dokumentasi-asset-hak-akses-admin.html" data-online="https://claude.ai/artifact/M3GSKhMJ6PKhiMoAUPVR3L" data-search="hak akses admin aset aks role modul cabang pengaturan admin aset bawaan fail-closed middleware asset.modul asset.pengaturan akses saya master role tambah admin ubah akses">
-        <div class="tagline"><span class="code">AKS</span><span class="ver">v1.1</span></div>
+        <div class="tagline"><span class="code">AKS</span><span class="ver">v1.2</span></div>
         <h3>Hak Akses Admin Aset</h3>
         <p>Admin aset punya role, modul, dan cakupan cabang. Hak akses dibaca dari database tiap request; role bawaan Admin Aset memegang semua modul dan menu Pengaturan, sedangkan role kosong atau tidak valid berarti tanpa akses.</p>
         <div class="flow">role → modul → cakupan cabang → gerbang per request</div>
-        <div class="meta"><span>12 endpoint</span><span>42 test API</span><span>63 test mobile</span><span>10 modul</span></div>
-        <div class="risk"><span class="sev sev-h">TINGGI</span><span>SQL belum dijalankan dan harus mendahului deploy API; backfill mengubah cakupan cabang admin lama menjadi semua cabang; belum dicoba di server atau perangkat; web admin belum ada.</span></div>
+        <div class="meta"><span>12 endpoint</span><span>45 test API</span><span>63 test mobile</span><span>10 modul</span></div>
+        <div class="risk"><span class="sev sev-h">TINGGI</span><span>SQL skema baru (4 tabel role) harus mendahului deploy API dan belum diuji di MariaDB; backfill mengubah cakupan cabang admin lama menjadi semua cabang; belum dicoba di server atau perangkat; web admin belum ada.</span></div>
         <span class="open">Buka dokumen →</span>
       </a>
     </div>

@@ -457,7 +457,7 @@ Admin: bandingkan checklist Asal vs Tujuan
 <tbody>
 <tr>
 <td>Admin Asset (Admin/HR)</td>
-<td><code>asset_admin</code></td>
+<td><code>asset_role_admin</code></td>
 <td>Membuat relokasi, konfirmasi ambil (+ pilih gudang aset rusak), approve (+ pilih gudang aset rusak menurut PIC Tujuan)</td>
 </tr>
 <tr>
@@ -477,7 +477,7 @@ Admin: bandingkan checklist Asal vs Tujuan
 </tr>
 </tbody>
 </table></div>
-<p>Satu karyawan dapat berperan ganda: admin sekaligus PIC, atau <strong>PIC Asal sekaligus PIC Tujuan</strong>. Endpoint <code>asset/relokasi-ruangan/*</code> memeriksa <code>asset_admin</code>; endpoint <code>asset/karyawan/pic-ruangan/relokasi/*</code> memeriksa karyawan aktif lalu peran pada header (<code>rolesOf</code>).</p>
+<p>Satu karyawan dapat berperan ganda: admin sekaligus PIC, atau <strong>PIC Asal sekaligus PIC Tujuan</strong>. Endpoint <code>asset/relokasi-ruangan/*</code> memeriksa <code>asset_role_admin</code>; endpoint <code>asset/karyawan/pic-ruangan/relokasi/*</code> memeriksa karyawan aktif lalu peran pada header (<code>rolesOf</code>).</p>
 <hr />
 <h2 id="s7"><span class="sec-no">07</span>Hak Akses</h2>
 <div class="table-wrap"><table>
@@ -1027,7 +1027,7 @@ Admin: bandingkan checklist Asal vs Tujuan
 <td>Karyawan aktif, nama cabang, departemen</td>
 </tr>
 <tr>
-<td><code>asset_admin</code>, <code>master_company</code></td>
+<td><code>asset_role_admin</code>, <code>master_company</code></td>
 <td>Akses / lock</td>
 <td>Admin aset dan mutex company</td>
 </tr>
@@ -3147,7 +3147,7 @@ Rute <code>/asset_pic_ruangan_relokasi</code> dan <code>/asset_admin_detail_relo
 </table></div>
 <hr />
 <h2 id="s34"><span class="sec-no">34</span>Notification</h2>
-<p>Dikirim setelah commit oleh controller lewat <code>AssetNotification::send</code> (menelan exception ke log). Penerima <code>pic_asal</code> / <code>pic_tujuan</code> = <strong>satu</strong> karyawan snapshot header (<code>id_karyawan_pic_asal</code> / <code>id_karyawan_pic_tujuan</code>; <code>pic_asal_tujuan</code> digabung dan di-<code>unique</code>, sehingga satu orang yang berperan ganda menerima satu notifikasi); <code>ADMIN</code> = semua baris <code>asset_admin</code> company. Tiap penerima mendapat satu baris <code>notif_data</code> (<code>jenis = asset</code>, <code>id_ref</code> = id relokasi, <code>ket_notif</code>, <code>ket_notif_id</code>, <code>ket_notif_en</code>) dan, bila punya <code>token_fcm</code>, push FCM dengan bahasa dari <code>users.lang</code>. Bila tidak ada penerima, hanya log peringatan.</p>
+<p>Dikirim setelah commit oleh controller lewat <code>AssetNotification::send</code> (menelan exception ke log). Penerima <code>pic_asal</code> / <code>pic_tujuan</code> = <strong>satu</strong> karyawan snapshot header (<code>id_karyawan_pic_asal</code> / <code>id_karyawan_pic_tujuan</code>; <code>pic_asal_tujuan</code> digabung dan di-<code>unique</code>, sehingga satu orang yang berperan ganda menerima satu notifikasi); <code>ADMIN</code> = semua baris <code>asset_role_admin</code> company. Tiap penerima mendapat satu baris <code>notif_data</code> (<code>jenis = asset</code>, <code>id_ref</code> = id relokasi, <code>ket_notif</code>, <code>ket_notif_id</code>, <code>ket_notif_en</code>) dan, bila punya <code>token_fcm</code>, push FCM dengan bahasa dari <code>users.lang</code>. Bila tidak ada penerima, hanya log peringatan.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>

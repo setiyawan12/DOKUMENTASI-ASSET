@@ -63,7 +63,7 @@ Ruangan yang sudah beroperasi bisa **ditambah aset** lewat dua jalur dalam **sat
 
 | Aktor | Peran |
 |---|---|
-| Admin/HR | Terdaftar di `asset_admin`. Menginisiasi (Jalur B), menyetujui/menolak (Jalur A), memilih aset, menetapkan dan mengubah jadwal, mereview checklist, menjadwalkan pengganti, mengonfirmasi. |
+| Admin/HR | Terdaftar di `asset_role_admin`. Menginisiasi (Jalur B), menyetujui/menolak (Jalur A), memilih aset, menetapkan dan mengubah jadwal, mereview checklist, menjadwalkan pengganti, mengonfirmasi. |
 | PIC Ruangan | Karyawan di `asset_lokasi_pic_m` untuk ruangan tersebut. Mengajukan (Jalur A), menerima aset, mengisi checklist. |
 | Sistem | Mengunci aset (`proses`), menurunkan fase dari data, mencatat log aset, mengirim notifikasi. |
 
@@ -71,7 +71,7 @@ Ruangan yang sudah beroperasi bisa **ditambah aset** lewat dua jalur dalam **sat
 
 | Aksi | Admin/HR | PIC Ruangan | Keterangan |
 |---|---|---|---|
-| Lihat opsi/daftar/detail (admin) | ✔ | ✘ | `accessError` memeriksa `asset_admin`. |
+| Lihat opsi/daftar/detail (admin) | ✔ | ✘ | `accessError` memeriksa `asset_role_admin`. |
 | Inisiasi, setujui, tolak, ubah jadwal, pengganti, konfirmasi | ✔ | ✘ | Model memeriksa `findAssetAdmin`; pesan `Pengguna tidak terdaftar sebagai admin asset.` |
 | Ajukan penambahan | ✘ | ✔ | Hanya untuk ruangan yang PIC-nya pengaju. |
 | Lihat detail/daftar milik sendiri | ✘ | ✔ | Filter `id_karyawan_pic` = pengguna. PIC lain mendapat `NOT_FOUND`. |
@@ -509,7 +509,7 @@ Rute tujuan di aplikasi: `asset_pic_ruangan_request` (PIC) dan `asset_admin_deta
 ## 35. Security
 
 - JWT wajib; `ctx` memuat `id_company` dan `id_karyawan`. Seluruh query dibatasi `id_company`.
-- Aksi admin memeriksa keanggotaan `asset_admin`; sisi PIC dibatasi `id_karyawan_pic`.
+- Aksi admin memeriksa keanggotaan `asset_role_admin`; sisi PIC dibatasi `id_karyawan_pic`.
 - Aset dikunci `FOR UPDATE` dan company dikunci per transaksi untuk mencegah alokasi ganda dan nomor ganda.
 - Input divalidasi di controller dan model; tidak ada query mentah dari input pengguna.
 - Foto/berkas: tidak dipakai di alur ini.
@@ -629,7 +629,7 @@ Perbandingan dengan dokumen bisnis RGN04 v1.0.
 
 ## 42. Dependency
 
-- **Data master**: `asset_lokasi_m` (tipe `ruangan`, `status_aktif`), `asset_lokasi_pic_m`, `asset_kategori_m`, `data_karyawan`, `asset_admin`.
+- **Data master**: `asset_lokasi_m` (tipe `ruangan`, `status_aktif`), `asset_lokasi_pic_m`, `asset_kategori_m`, `data_karyawan`, `asset_role_admin`.
 - **Modul lain**: Onboarding Ruangan RGN01 (syarat ruangan beroperasi dan pola serah terima), `asset_data`, `asset_trx_log`, notifikasi (`notif_data`, FCM).
 - **Berbagi komponen**: `AssetAdminRuangan_m::getOptions`, `showAssetOnboardingAssetPicker`, `showAssetPickerSheet`, timeline `AssetRuanganTimeline`.
 

@@ -84,7 +84,7 @@ Asset yang **tersedia di gudang** dan punya jadwal PM (`flag_pemeliharaan = 1`) 
 | Daftar dan detail milik sendiri | ✅ (semua) | ✅ (hanya yang ditugaskan) |
 | Isi hasil | ✅ (cadangan) | ✅ (hanya PIC transaksi) |
 
-Admin ditentukan lewat `Asset_m::isAdmin` (tabel `asset_admin`). PIC divalidasi dari `id_pic_pendamping` header dan status karyawan aktif.
+Admin ditentukan lewat `Asset_m::isAdmin` (tabel `asset_role_admin`). PIC divalidasi dari `id_pic_pendamping` header dan status karyawan aktif.
 
 ## 8. Terminologi
 

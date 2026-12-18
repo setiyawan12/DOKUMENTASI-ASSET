@@ -105,7 +105,7 @@ Checklist hasil PM dinilai **per item asset** (unit utama & kelengkapan) dengan 
 
 | Aktor | Role | Fungsi |
 |---|---|---|
-| Admin Asset | `asset_admin` + karyawan aktif | Usul/ubah jadwal, atur pelaksanaan, checklist pengambilan, isi hasil (mekanisme diserahkan / fallback), review & tindak lanjut |
+| Admin Asset | `asset_role_admin` + karyawan aktif | Usul/ubah jadwal, atur pelaksanaan, checklist pengambilan, isi hasil (mekanisme diserahkan / fallback), review & tindak lanjut |
 | Karyawan pemegang | User login aktif, `id_karyawan` pada header | Setujui / usulkan jadwal lain, serahkan asset, terima asset kembali |
 | PIC Pendamping | Karyawan aktif, `id_pic_pendamping` pada header | Mengisi checklist hasil PM (khusus hadir langsung) |
 | Vendor / Teknisi | Di luar sistem | Melaksanakan PM. Dipilih dari `asset_vendor_m` atau teks bebas. ⚠️ Tidak menerima notifikasi |

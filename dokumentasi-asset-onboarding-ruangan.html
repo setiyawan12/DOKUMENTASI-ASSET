@@ -420,7 +420,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <tbody>
 <tr>
 <td>Admin/HR</td>
-<td>Pengguna terdaftar di <code>asset_admin</code>. Membuat alokasi, mengubah jadwal, menjadwalkan pengganti, mengonfirmasi</td>
+<td>Pengguna terdaftar di <code>asset_role_admin</code>. Membuat alokasi, mengubah jadwal, menjadwalkan pengganti, mengonfirmasi</td>
 </tr>
 <tr>
 <td>PIC Ruangan</td>
@@ -457,7 +457,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </tr>
 </tbody>
 </table></div>
-<p>Cek admin lewat <code>accessError</code> (tabel <code>asset_admin</code>). PIC dicek pada setiap query (<code>id_karyawan_pic</code> = karyawan login), jadi PIC lain mendapat <code>NOT_FOUND</code>.</p>
+<p>Cek admin lewat <code>accessError</code> (tabel <code>asset_role_admin</code>). PIC dicek pada setiap query (<code>id_karyawan_pic</code> = karyawan login), jadi PIC lain mendapat <code>NOT_FOUND</code>.</p>
 <h2 id="s8"><span class="sec-no">08</span>Terminologi</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -992,7 +992,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <p><code>tgl_dialokasikan</code> (date, NULL) ditulis API setiap <code>pemegang_asset</code> berubah: masuk dari gudang ke ruangan = tanggal konfirmasi (Y-m-d); kembali ke gudang = <code>'0000-00-00'</code> (sengaja bukan NULL). Aset yang belum pernah dialokasikan, atau dipegang sebelum fitur ini dan belum di-backfill, bernilai NULL. Tidak ada endpoint, payload, atau layar mobile yang membaca kolom ini. Detail operasional dan backfill: lihat dokumen Onboarding Karyawan (KRY01), RISK-012.</p>
 </aside>
 <h2 id="s23"><span class="sec-no">23</span>API Documentation</h2>
-<p>Base: <code>asset/</code> · Admin: Bearer + <code>asset_admin</code>.</p>
+<p>Base: <code>asset/</code> · Admin: Bearer + <code>asset_role_admin</code>.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -1349,7 +1349,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </table></div>
 <p>Penerima PIC diambil dari <code>id_karyawan_pic</code> header (penerima baru <code>PIC_RUANGAN</code>). Dikirim setelah transaksi database selesai.</p>
 <h2 id="s35"><span class="sec-no">35</span>Security</h2>
-<p>JWT; admin dicek lewat <code>asset_admin</code>; PIC dibatasi per transaksi; semua query memakai <code>id_company</code>; kunci per company mencegah balapan penomoran/alokasi.</p>
+<p>JWT; admin dicek lewat <code>asset_role_admin</code>; PIC dibatasi per transaksi; semua query memakai <code>id_company</code>; kunci per company mencegah balapan penomoran/alokasi.</p>
 <div class="group-divider" id="g6"><span>Manual Book</span></div>
 <h2 id="s36"><span class="sec-no">36</span>Manual Book User/Admin</h2>
 <h3>A. Admin/HR — Membuat alokasi</h3>
@@ -1541,7 +1541,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <p>Nilai <code>'0000-00-00'</code> pada <code>asset_data.tgl_dialokasikan</code> (aset kembali ke gudang) ditolak MySQL/MariaDB bila <code>sql_mode</code> memuat <code>NO_ZERO_DATE</code> atau strict mode, sehingga transaksi terkait gagal. Server dev sudah dicek dan aman; periksa <code>SELECT @@sql_mode</code> di tiap environment sebelum deploy API. Status: Terbuka. Konvensi tabel transaksi ruangan memakai NULL untuk tanggal kosong, tetapi kolom ini sengaja memakai <code>'0000-00-00'</code> (keputusan pemilik produk).</p>
 <div class="group-divider" id="g8"><span>Referensi Developer</span></div>
 <h2 id="s42"><span class="sec-no">42</span>Dependency</h2>
-<p><code>Asset_m/Asset_c</code>, <code>AssetNotification</code>, <code>asset_admin</code>, <code>asset_lokasi_m</code>, <code>asset_lokasi_pic_m</code>, <code>asset_kategori_m</code>, <code>asset_data</code>, <code>asset_trx_log</code>, <code>data_karyawan</code>, <code>master_cabang</code>, <code>master_departemen</code>; mobile: pemilih aset/karyawan dari <code>HalamanAssetAdminAddOnboardingKaryawan</code>, <code>AssetPemeliharaanStepper</code>, <code>AssetPeminjamanCard</code>.</p>
+<p><code>Asset_m/Asset_c</code>, <code>AssetNotification</code>, <code>asset_role_admin</code>, <code>asset_lokasi_m</code>, <code>asset_lokasi_pic_m</code>, <code>asset_kategori_m</code>, <code>asset_data</code>, <code>asset_trx_log</code>, <code>data_karyawan</code>, <code>master_cabang</code>, <code>master_departemen</code>; mobile: pemilih aset/karyawan dari <code>HalamanAssetAdminAddOnboardingKaryawan</code>, <code>AssetPemeliharaanStepper</code>, <code>AssetPeminjamanCard</code>.</p>
 <h2 id="s43"><span class="sec-no">43</span>Source Code Reference</h2>
 <div class="table-wrap"><table>
 <thead>

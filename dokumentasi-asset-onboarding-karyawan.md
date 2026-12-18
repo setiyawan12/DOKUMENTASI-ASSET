@@ -161,7 +161,7 @@ Cara kerja berdasarkan kode:
 
 | Aktor | Role (di sistem) | Fungsi |
 |---|---|---|
-| Admin Asset | Terdaftar di `asset_admin` dan karyawan aktif (`data_karyawan.status` ∈ '1','2','3','4') | Membuat/mengedit/menghapus draft, mengirim onboarding, melihat daftar & detail, memilih asset pengganti |
+| Admin Asset | Terdaftar di `asset_role_admin` dan karyawan aktif (`data_karyawan.status` ∈ '1','2','3','4') | Membuat/mengedit/menghapus draft, mengirim onboarding, melihat daftar & detail, memilih asset pengganti |
 | Karyawan (penerima) | User login (JWT) yang dipilih sebagai `id_karyawan` pada transaksi | Menerima notifikasi, mengecek asset (Normal/Rusak), mengonfirmasi |
 | System | Backend + FCM | Validasi, penguncian, penomoran, update `asset_data`, insert `asset_trx_log`, notifikasi |
 
@@ -215,7 +215,7 @@ Cara kerja berdasarkan kode:
 
 ### BR-001 — Hanya Admin Asset yang dapat mengelola onboarding
 - **Kondisi:** endpoint `/asset/onboarding-karyawan*`.
-- **Validation:** `Asset_m::isAdmin` → ada di `asset_admin` untuk company yang sama dan `data_karyawan.status` ∈ '1','2','3','4'. Model juga memanggil `findAssetAdmin` untuk mengambil `nik - nama` aktor.
+- **Validation:** `Asset_m::isAdmin` → ada di `asset_role_admin` untuk company yang sama dan `data_karyawan.status` ∈ '1','2','3','4'. Model juga memanggil `findAssetAdmin` untuk mengambil `nik - nama` aktor.
 - **Error:** 403 `FORBIDDEN` "Pengguna tidak memiliki akses admin asset." / 422 "Pengguna tidak terdaftar sebagai admin asset."
 
 ### BR-002 — Karyawan penerima wajib dipilih dan aktif
@@ -567,7 +567,7 @@ Status `asset_data.status_asset` akibat onboarding:
 | `asset_kategori_m` | Master | Nama kategori (snapshot) & pohon kategori untuk picker |
 | `data_karyawan` | Master (HR) | Karyawan aktif, NIK, nama, cabang, departemen |
 | `master_cabang`, `master_departemen` | Master | Nama cabang/divisi pada detail |
-| `asset_admin` | Master akses | Daftar admin asset per company |
+| `asset_role_admin` | Master akses | Daftar admin asset per company |
 | `master_company` | Master | Dipakai sebagai lock (`SELECT ... FOR UPDATE`) |
 | `asset_trx_log` | Log | Histori perpindahan asset ke karyawan |
 | `notif_data` | Notifikasi | Inbox notifikasi |
@@ -1592,7 +1592,7 @@ Mekanisme: INSERT `notif_data` (`jenis='asset'`, `id_ref` = id onboarding, `rute
 | Bearer Token | Middleware `jwt.api` (tymon JWT) wajib untuk seluruh route modul asset; expired/invalid → 401 |
 | Context | `jwt.ctx` membentuk `id_company` dan `id_karyawan` **dari user JWT**, bukan dari header client. Mobile secara eksplisit menghapus header legacy `id-company`, `id-karyawan`, dll |
 | Company isolation | Seluruh query memakai `WHERE id_company = ctx.id_company`, termasuk JOIN (`on id_company`) |
-| Authorization admin | `Asset_c::accessError` → `asset_admin` + karyawan aktif; model mengecek ulang `findAssetAdmin` |
+| Authorization admin | `Asset_c::accessError` → `asset_role_admin` + karyawan aktif; model mengecek ulang `findAssetAdmin` |
 | Ownership karyawan | Detail & konfirmasi memfilter `id_karyawan = ctx.id_karyawan` dan bukan draft |
 | Employee validation | Penerima harus aktif saat create/update/konfirmasi |
 | Request validation | Validator Lumen untuk semua input tulis |
@@ -2039,7 +2039,7 @@ Company `CMP001`. Tanggal kejadian 22 Oktober 2026, sehingga periode ID adalah `
 | KRY0100 | ADM-002 | Rudi Admin | Admin Asset lain (ikut menerima notifikasi) |
 | KRY0001 | EMP-001 | Budi Contoh | Karyawan penerima |
 
-KRY0099 dan KRY0100 terdaftar di `asset_admin` untuk `CMP001`.
+KRY0099 dan KRY0100 terdaftar di `asset_role_admin` untuk `CMP001`.
 
 **`asset_data`**
 
@@ -2067,7 +2067,7 @@ Authorization: Bearer <access_token_admin>
 
 **Diproses API**
 1. `JwtAuth` memvalidasi token, `ResolveContext` membentuk `ctx` (`id_karyawan = KRY0099`, `id_company = CMP001`).
-2. `accessError()` memastikan KRY0099 ada di `asset_admin`.
+2. `accessError()` memastikan KRY0099 ada di `asset_role_admin`.
 3. `AssetAdmin_m::getOnboardingOptions`:
    - karyawan aktif **yang belum pernah punya baris onboarding apa pun** (semua status, lihat BR-020) → KRY0001 lolos;
    - asset `tersedia` di `gudang` dan tidak punya item `belum_dicek` pada onboarding `proses` → A1, A2, A3;
@@ -2331,7 +2331,7 @@ POST /asset/karyawan/onboarding/CMP001202610001/konfirmasi
 8. Status header dihitung dari **semua item aktif** (item yang sudah diganti tidak dihitung). Laptop `rusak` → `semuaNormal = false` → status tetap **proses**.
 9. UPDATE header: `user_approval`, `tgl_approval = now` (mulai sekarang dianggap "sudah pernah dicek"), `tgl_update`, `user_update`.
 10. Item normal (mouse): `asset_data` dikunci, harus `proses` + `gudang` → `terpakai`, pemegang `karyawan`, `id_pemegang_asset = KRY0001`, `tgl_dialokasikan = 2026-10-22` (tanggal konfirmasi), `id_asset_lokasi_m = NULL`. INSERT `asset_trx_log` per asset normal.
-11. Commit, lalu `AssetNotification::send('onboarding.rusak', …)` ke seluruh admin asset di company (semua baris `asset_admin`).
+11. Commit, lalu `AssetNotification::send('onboarding.rusak', …)` ke seluruh admin asset di company (semua baris `asset_role_admin`).
 
 **Hasil database**
 

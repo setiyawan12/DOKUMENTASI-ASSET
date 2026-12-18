@@ -451,7 +451,7 @@ Admin/HR: tinjau checklist ambil vs serah (perbedaan = informasi)  -&gt;  Setuju
 <tbody>
 <tr>
 <td>Admin Asset (Admin/HR)</td>
-<td><code>asset_admin</code></td>
+<td><code>asset_role_admin</code></td>
 <td>Membuat relokasi (memilih gudang, Pendamping, aset, jadwal) dan menyetujui rekonsiliasi</td>
 </tr>
 <tr>
@@ -466,7 +466,7 @@ Admin/HR: tinjau checklist ambil vs serah (perbedaan = informasi)  -&gt;  Setuju
 </tr>
 </tbody>
 </table></div>
-<p>Tidak ada PIC lokasi gudang, tidak ada approver terpisah. Satu karyawan dapat berperan ganda (admin sekaligus Pendamping); namun kepemilikan sisi Pendamping hanya mengikuti <code>id_karyawan_pendamping</code> header. Endpoint <code>asset/relokasi-gudang/*</code> memeriksa <code>asset_admin</code>; endpoint <code>asset/karyawan/relokasi-gudang/*</code> memeriksa karyawan aktif lalu kepemilikan header.</p>
+<p>Tidak ada PIC lokasi gudang, tidak ada approver terpisah. Satu karyawan dapat berperan ganda (admin sekaligus Pendamping); namun kepemilikan sisi Pendamping hanya mengikuti <code>id_karyawan_pendamping</code> header. Endpoint <code>asset/relokasi-gudang/*</code> memeriksa <code>asset_role_admin</code>; endpoint <code>asset/karyawan/relokasi-gudang/*</code> memeriksa karyawan aktif lalu kepemilikan header.</p>
 <h2 id="s7"><span class="sec-no">07</span>Hak Akses</h2>
 <div class="table-wrap"><table>
 <thead>

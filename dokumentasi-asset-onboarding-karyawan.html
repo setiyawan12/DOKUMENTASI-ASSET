@@ -437,7 +437,7 @@ Semua item aktif Normal → status_approval = dikonfirmasi (&quot;Selesai&quot;)
 <tbody>
 <tr>
 <td>Admin Asset</td>
-<td>Terdaftar di <code>asset_admin</code> dan karyawan aktif (<code>data_karyawan.status</code> ∈ '1','2','3','4')</td>
+<td>Terdaftar di <code>asset_role_admin</code> dan karyawan aktif (<code>data_karyawan.status</code> ∈ '1','2','3','4')</td>
 <td>Membuat/mengedit/menghapus draft, mengirim onboarding, melihat daftar &amp; detail, memilih asset pengganti</td>
 </tr>
 <tr>
@@ -617,7 +617,7 @@ Semua item aktif Normal → status_approval = dikonfirmasi (&quot;Selesai&quot;)
 <h3>BR-001 — Hanya Admin Asset yang dapat mengelola onboarding</h3>
 <ul>
 <li><strong>Kondisi:</strong> endpoint <code>/asset/onboarding-karyawan*</code>.</li>
-<li><strong>Validation:</strong> <code>Asset_m::isAdmin</code> → ada di <code>asset_admin</code> untuk company yang sama dan <code>data_karyawan.status</code> ∈ '1','2','3','4'. Model juga memanggil <code>findAssetAdmin</code> untuk mengambil <code>nik - nama</code> aktor.</li>
+<li><strong>Validation:</strong> <code>Asset_m::isAdmin</code> → ada di <code>asset_role_admin</code> untuk company yang sama dan <code>data_karyawan.status</code> ∈ '1','2','3','4'. Model juga memanggil <code>findAssetAdmin</code> untuk mengambil <code>nik - nama</code> aktor.</li>
 <li><strong>Error:</strong> 403 <code>FORBIDDEN</code> "Pengguna tidak memiliki akses admin asset." / 422 "Pengguna tidak terdaftar sebagai admin asset."</li>
 </ul>
 <h3>BR-002 — Karyawan penerima wajib dipilih dan aktif</h3>
@@ -1113,7 +1113,7 @@ Tambah (+) → Pilih Karyawan → Tambah Asset (kategori → asset) → Catatan 
 <td>Nama cabang/divisi pada detail</td>
 </tr>
 <tr>
-<td><code>asset_admin</code></td>
+<td><code>asset_role_admin</code></td>
 <td>Master akses</td>
 <td>Daftar admin asset per company</td>
 </tr>
@@ -3654,7 +3654,7 @@ Backend
 </tr>
 <tr>
 <td>Authorization admin</td>
-<td><code>Asset_c::accessError</code> → <code>asset_admin</code> + karyawan aktif; model mengecek ulang <code>findAssetAdmin</code></td>
+<td><code>Asset_c::accessError</code> → <code>asset_role_admin</code> + karyawan aktif; model mengecek ulang <code>findAssetAdmin</code></td>
 </tr>
 <tr>
 <td>Ownership karyawan</td>
@@ -4789,7 +4789,7 @@ UI: &quot;Kelengkapan&quot; pada Detail / Konfirmasi Asset Baru
 </tr>
 </tbody>
 </table></div>
-<p>KRY0099 dan KRY0100 terdaftar di <code>asset_admin</code> untuk <code>CMP001</code>.</p>
+<p>KRY0099 dan KRY0100 terdaftar di <code>asset_role_admin</code> untuk <code>CMP001</code>.</p>
 <p><strong><code>asset_data</code></strong></p>
 <div class="table-wrap"><table>
 <thead>
@@ -4849,7 +4849,7 @@ Authorization: Bearer &lt;access_token_admin&gt;
 </code></pre></div>
 <p><strong>Diproses API</strong>
 1. <code>JwtAuth</code> memvalidasi token, <code>ResolveContext</code> membentuk <code>ctx</code> (<code>id_karyawan = KRY0099</code>, <code>id_company = CMP001</code>).
-2. <code>accessError()</code> memastikan KRY0099 ada di <code>asset_admin</code>.
+2. <code>accessError()</code> memastikan KRY0099 ada di <code>asset_role_admin</code>.
 3. <code>AssetAdmin_m::getOnboardingOptions</code>:
    - karyawan aktif <strong>yang belum pernah punya baris onboarding apa pun</strong> (semua status, lihat BR-020) → KRY0001 lolos;
    - asset <code>tersedia</code> di <code>gudang</code> dan tidak punya item <code>belum_dicek</code> pada onboarding <code>proses</code> → A1, A2, A3;
@@ -5212,7 +5212,7 @@ Authorization: Bearer &lt;access_token_budi&gt;
 8. Status header dihitung dari <strong>semua item aktif</strong> (item yang sudah diganti tidak dihitung). Laptop <code>rusak</code> → <code>semuaNormal = false</code> → status tetap <strong>proses</strong>.
 9. UPDATE header: <code>user_approval</code>, <code>tgl_approval = now</code> (mulai sekarang dianggap "sudah pernah dicek"), <code>tgl_update</code>, <code>user_update</code>.
 10. Item normal (mouse): <code>asset_data</code> dikunci, harus <code>proses</code> + <code>gudang</code> → <code>terpakai</code>, pemegang <code>karyawan</code>, <code>id_pemegang_asset = KRY0001</code>, <code>tgl_dialokasikan = 2026-10-22</code> (tanggal konfirmasi), <code>id_asset_lokasi_m = NULL</code>. INSERT <code>asset_trx_log</code> per asset normal.
-11. Commit, lalu <code>AssetNotification::send('onboarding.rusak', …)</code> ke seluruh admin asset di company (semua baris <code>asset_admin</code>).</p>
+11. Commit, lalu <code>AssetNotification::send('onboarding.rusak', …)</code> ke seluruh admin asset di company (semua baris <code>asset_role_admin</code>).</p>
 <p><strong>Hasil database</strong></p>
 <p>Item (kolom yang berubah)</p>
 <div class="table-wrap"><table>

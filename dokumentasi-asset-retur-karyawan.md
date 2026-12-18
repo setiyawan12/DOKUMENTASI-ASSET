@@ -98,10 +98,10 @@ Admin meninjau per asset. Untuk *tukar unit*, admin memilih asset pengganti dari
 | Aktor | Role | Fungsi |
 |---|---|---|
 | Karyawan | User login (JWT), pemegang asset | Mengajukan retur dan menyerahkan asset; tidak lagi memfinalisasi (v1.4) |
-| Admin Asset | `asset_admin` + karyawan aktif | Menyetujui/menolak per asset, memilih pengganti, menentukan metode serah terima, menyelesaikan serah terima, memilih lokasi gudang per asset |
+| Admin Asset | `asset_role_admin` + karyawan aktif | Menyetujui/menolak per asset, memilih pengganti, menentukan metode serah terima, menyelesaikan serah terima, memilih lokasi gudang per asset |
 | System | Backend + FCM | Validasi, lock, penomoran, update asset, log, notifikasi |
 
-> Dokumen lama menyebut aktor "Admin/HR". Di kode, aksi admin dibatasi pada `asset_admin`.
+> Dokumen lama menyebut aktor "Admin/HR". Di kode, aksi admin dibatasi pada `asset_role_admin`.
 
 ---
 
@@ -351,7 +351,7 @@ Status `asset_data`:
 | `asset_data` | Master | Status & pemegang asset |
 | `asset_kategori_m` | Master | Snapshot kategori; pohon kategori picker pengganti |
 | `data_karyawan`, `master_cabang`, `master_departemen`, `master_jabatan` | Master HR | Karyawan aktif, cabang, departemen, jabatan |
-| `asset_admin`, `master_company` | Akses / lock | Admin & mutex |
+| `asset_role_admin`, `master_company` | Akses / lock | Admin & mutex |
 | `asset_trx_log` | Log | `retur_karyawan` |
 | `notif_data`, `users` | Notifikasi | Inbox & FCM |
 

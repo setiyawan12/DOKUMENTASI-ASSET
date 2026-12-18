@@ -439,7 +439,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 </tr>
 <tr>
 <td>Admin/HR</td>
-<td>Terdaftar di <code>asset_admin</code>. Menginisiasi (Jalur B), mereview pengajuan, menetapkan/mengubah jadwal, mencatat hasil upgrade dan jadwal pengembalian. Tidak ada lagi checklist maupun review akhir.</td>
+<td>Terdaftar di <code>asset_role_admin</code>. Menginisiasi (Jalur B), mereview pengajuan, menetapkan/mengubah jadwal, mencatat hasil upgrade dan jadwal pengembalian. Tidak ada lagi checklist maupun review akhir.</td>
 </tr>
 <tr>
 <td>Sistem</td>
@@ -462,7 +462,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <td>Lihat opsi/daftar/detail (admin)</td>
 <td>✔</td>
 <td>✘</td>
-<td>Controller admin memeriksa <code>asset_admin</code>; selain admin mendapat <code>FORBIDDEN</code>.</td>
+<td>Controller admin memeriksa <code>asset_role_admin</code>; selain admin mendapat <code>FORBIDDEN</code>.</td>
 </tr>
 <tr>
 <td>Inisiasi, review, jadwal, hasil</td>
@@ -1761,7 +1761,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <h2 id="s35"><span class="sec-no">35</span>Security</h2>
 <ul>
 <li>JWT wajib; <code>ctx</code> memuat <code>id_company</code> dan <code>id_karyawan</code>. Seluruh query dibatasi <code>id_company</code> (diuji: company lain tidak dapat melihat atau mengubah).</li>
-<li>Endpoint admin memeriksa <code>asset_admin</code>; sisi PIC dibatasi <code>wherePic</code> (PIC ruangan saat ini), termasuk pada pelepasan dan terima lewat <code>lockHeader</code>: hanya PIC aktif ruangan yang sah dapat menyerahkan atau menerima aset. Karena Terima kini langsung menyelesaikan upgrade tanpa pemeriksaan admin, hak akses PIC ini satu-satunya kontrol atas penyelesaian (lihat RISK-012).</li>
+<li>Endpoint admin memeriksa <code>asset_role_admin</code>; sisi PIC dibatasi <code>wherePic</code> (PIC ruangan saat ini), termasuk pada pelepasan dan terima lewat <code>lockHeader</code>: hanya PIC aktif ruangan yang sah dapat menyerahkan atau menerima aset. Karena Terima kini langsung menyelesaikan upgrade tanpa pemeriksaan admin, hak akses PIC ini satu-satunya kontrol atas penyelesaian (lihat RISK-012).</li>
 <li>Aset dikunci <code>FOR UPDATE</code>, company dikunci per transaksi untuk mencegah nomor ganda; pemeriksaan fase di dalam transaksi mencegah submit ganda.</li>
 <li>Input divalidasi di controller dan model; tidak ada query mentah dari input pengguna.</li>
 <li>Foto/berkas: tidak dipakai di alur ini.</li>
@@ -2266,7 +2266,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <div class="group-divider" id="g8"><span>Referensi Developer</span></div>
 <h2 id="s42"><span class="sec-no">42</span>Dependency</h2>
 <ul>
-<li><strong>Data master</strong>: <code>asset_lokasi_m</code> (tipe <code>ruangan</code>, <code>status_aktif</code>), <code>asset_lokasi_pic_m</code>, <code>asset_kategori_m</code>, <code>data_karyawan</code>, <code>asset_admin</code>, <code>asset_data</code>, <code>asset_data_item</code>.</li>
+<li><strong>Data master</strong>: <code>asset_lokasi_m</code> (tipe <code>ruangan</code>, <code>status_aktif</code>), <code>asset_lokasi_pic_m</code>, <code>asset_kategori_m</code>, <code>data_karyawan</code>, <code>asset_role_admin</code>, <code>asset_data</code>, <code>asset_data_item</code>.</li>
 <li><strong>Modul lain</strong>: Upgrade Karyawan KRY03 (helper bersama), Retur Ruangan RGN06, Onboarding Ruangan RGN01, Penambahan Ruangan RGN04 (saling mengunci aset), <code>asset_trx_log</code>, notifikasi (<code>notif_data</code>, FCM).</li>
 <li><strong>Urutan SQL</strong>: PML04 (disposal) → RGN06 (retur ruangan) → upgrade ruangan, karena enum <code>jenis_log</code> dibangun berurutan dan diakhiri <code>retur_ruangan</code> sebelum <code>upgrade_ruangan</code> ditambahkan.</li>
 <li><strong>SQL migrasi data lama</strong> (ketergantungan rilis v1.2): <code>Claude outputs/sql-upgrade-hapus-checklist-review-lama.sql</code>, belum dijalankan; mencakup upgrade karyawan dan ruangan. Skema tidak berubah sehingga tidak ada SQL DDL baru.</li>

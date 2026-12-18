@@ -1,6 +1,6 @@
 # Dokumentasi Teknis & Manual Book — Hak Akses Admin Aset (AKS)
 
-> Dokumen ini disusun **dari source code lokal** (`API/` Lumen dan `MOBILE/` Flutter) per 17 Desember 2026: model, controller, middleware, route, DBML, SQL, halaman Flutter, dan test.
+> Dokumen ini disusun **dari source code lokal** (`API/` Lumen dan `MOBILE/` Flutter) per 18 Desember 2026: model, controller, middleware, route, DBML, SQL, halaman Flutter, dan test.
 > Cakupan: **role admin aset, modul yang boleh dibuka tiap role, dan cakupan cabang per admin**, termasuk gerbang akses di setiap route admin, filter ringkasan dan notifikasi per modul, serta layar **Hak Akses** di mobile. Mockup web admin untuk fitur ini **belum dibangun di workspace ini** (lihat §44). Bagian yang tidak ditemukan ditandai **⚠️ Belum ditemukan**.
 > Contoh ID, nama, dan path pada payload adalah **data sintetis**.
 
@@ -14,13 +14,13 @@
 | Kode Fitur | **AKS** (tanpa `no_trx`; bukan transaksi ber-approval) |
 | Modul | Asset Management — Pengaturan / Hak Akses |
 | Backend | Laravel **Lumen ^10.0**, PHP ^8.1, JWT, Query Builder |
-| Database | `API/diagram-asset.dbml` (tanda `[NEW ROLE]`) dan SQL manual `Claude outputs/sql-asset-role-akses.sql` (**belum dijalankan**). Tidak ada migration Lumen |
+| Database | `API/diagram-asset.dbml` (tanda `[NEW ROLE]`) dan SQL manual `Claude outputs/sql-asset-role-akses.sql` (ditulis ulang 18 Des 2026; dijalankan manual oleh user, **belum diuji di MariaDB oleh pengembang**). Tidak ada migration Lumen |
 | Mobile | Flutter (`professional_flutter_3_35`), `flutter_bloc`, `dio` |
 | Web (kelola hak akses) | ⚠️ Belum ditemukan: tidak ada source web atau mockup di workspace; mockup yang direncanakan memakai endpoint yang sama |
-| Test otomatis | API: `AssetAksesMiddlewareTest` (14 test, 147 assertion), `AssetAksesAdminTest` (19 test, 147 assertion), dan 9 test summary di `AssetAdminBerjalanTest` (**42 test khusus akses**; menjalankan ketiga file utuh = 56 test/998 assertion, 14 di antaranya tentang `berjalan`); lulus 17 Des 2026 (v1.1), PHP 8.2.31. Mobile: `asset_akses_model_test.dart` (19), `asset_akses_bloc_test.dart` (20), `asset_hak_akses_widget_test.dart` (24) = **63 test**, lulus 17 Des 2026. Suite terakhir (v1.1): `tests/Asset` 997 lulus (10180 assertion); `tests/Routing` + `tests/Auth` + `ExampleTest` 33 lulus (119 assertion); `flutter test test/asset` 1682 lulus dan 5 gagal lama yang tidak terkait (dijalankan 17 Des 2026, Flutter 3.35.6) |
-| Status rilis | Belum di-commit (`git status` API: file `M`/`??`), SQL belum dijalankan, **belum dicoba di server maupun perangkat** |
-| Versi Dokumen | 1.1 |
-| Tanggal Dokumentasi | 2026-12-17 |
+| Test otomatis | API: `AssetAksesMiddlewareTest` (14 test, 147 assertion), `AssetAksesAdminTest` (22 test, 170 assertion), dan 9 test summary di `AssetAdminBerjalanTest` (**45 test khusus akses**; menjalankan ketiga file utuh = 59 test/1021 assertion, 14 di antaranya tentang `berjalan`); lulus 18 Des 2026 (v1.2), PHP 8.2.31. Mobile: `asset_akses_model_test.dart` (19), `asset_akses_bloc_test.dart` (20), `asset_hak_akses_widget_test.dart` (24) = **63 test**, lulus 17 Des 2026. Suite terakhir (v1.2): `tests/Asset` 1000 lulus (10203 assertion); `tests/Routing` + `tests/Auth` + `ExampleTest` 33 lulus (119 assertion); `flutter test test/asset` 1682 lulus dan 5 gagal lama yang tidak terkait (dijalankan 17 Des 2026, Flutter 3.35.6) |
+| Status rilis | Belum di-commit (`git status` API: file `M`/`??`), SQL skema baru dijalankan manual oleh user (hasilnya belum dikonfirmasi di dokumen ini), **belum dicoba di server maupun perangkat** |
+| Versi Dokumen | 1.2 |
+| Tanggal Dokumentasi | 2026-12-18 |
 
 ---
 
@@ -34,18 +34,18 @@
 
 | Item | Informasi |
 |---|---|
-| Feature | Hak akses admin aset berbasis **role + modul + cakupan cabang**. Admin lama yang hanya "terdaftar di `asset_admin`" kini wajib punya role |
+| Feature | Hak akses admin aset berbasis **role + modul + cakupan cabang**. Admin yang dulu hanya "terdaftar" tanpa role (data lama di `asset_admin`) dipindah ke `asset_role_admin` dan wajib punya role |
 | Actor | Admin Aset (role bawaan) yang mengelola; admin dengan role lain yang dibatasi; karyawan biasa (hanya membaca `akses/saya`) |
-| Main Table | `asset_role` (master role), `asset_role_modul` (modul per role), `asset_admin.id_role` + `asset_admin.id_cabang` |
+| Main Table | `asset_role_modul_m` (master modul, memuat `kode_modul`), `asset_role_m` (master role), `asset_role_akses` (modul per role), `asset_role_admin` (role + cabang per admin) |
 | Sumber hak akses | **Database setiap request**, bukan klaim JWT: perubahan berlaku langsung |
-| Role bawaan | "Admin Aset" (`is_bawaan = 1`): semua modul + Pengaturan, cabang selalu `all`, modul **tidak** disimpan di `asset_role_modul` |
-| Fail-closed | `id_role` kosong, role tidak ditemukan, atau role company lain = **bukan admin** (403) |
+| Role bawaan | "Admin Aset" (`flag_default = 1`): semua modul + Pengaturan, cabang selalu `all`, modul **tidak** disimpan di `asset_role_akses` |
+| Fail-closed | `id_asset_role_m` kosong, role tidak ditemukan, atau role company lain = **bukan admin** (403) |
 | Modul | 10 kode di katalog; 6 dijaga di route (`daftar_aset`, `alokasi_ruangan`, `alokasi_karyawan`, `pemeliharaan`, `disposal`, `gudang`); 4 belum punya endpoint (`stock_opname`, `penyusutan`, `laporan`, `master_data`) |
 | API | **12 endpoint** di `asset/akses/*` + middleware `asset.modul:<kode>` pada 164 route admin, `asset.admin` pada 1 route (`GET asset/summary`), dan `asset.pengaturan` pada 11 endpoint pengaturan |
 | Mobile Screen | Hak Akses (tab Admin, tab Master Role), sheet Tambah/Ubah Admin dan Tambah/Ubah Role, serta penyembunyian menu per modul di beranda dan halaman admin gabungan |
 
 ```text
-SQL manual (belum dijalankan): asset_role, asset_role_modul, asset_admin.id_role
+SQL manual (skema baru): asset_role_modul_m, asset_role_m, asset_role_akses, asset_role_admin
    ▼  seed role bawaan "Admin Aset" per company + backfill admin lama (id_cabang dipaksa 'all')
 Admin Aset (bawaan) membuka Beranda Aset -> menu Hak Akses
    ▼
@@ -60,7 +60,7 @@ Lolos -> controller accessError() -> filter cabang -> data. Ditolak -> 403 FORBI
 
 ## 4. Ringkasan Fitur
 
-Sebelumnya siapa pun yang terdaftar di `asset_admin` otomatis boleh membuka semua menu admin. Fitur ini menambahkan tiga hal: **role** (kumpulan modul), **penetapan role pada admin**, dan **cakupan cabang per admin**. Hak akses dibaca dari database pada setiap request lewat middleware `asset.modul:<kode_modul>` (modul) dan `asset.pengaturan` (hanya role bawaan), lalu `accessError()` di controller tetap dipanggil sebagai lapis kedua (admin valid + cakupan cabang aktif). Ringkasan `GET asset/summary` dan penerima notifikasi admin ikut disaring menurut modul. Di mobile, menu beranda admin dan tab di halaman gabungan hanya muncul untuk modul yang diizinkan, dan hak akses disimpan di cache global (`AssetAksesBloc`).
+Sebelumnya siapa pun yang terdaftar di `asset_admin` (kini `asset_role_admin`) otomatis boleh membuka semua menu admin. Fitur ini menambahkan tiga hal: **role** (kumpulan modul), **penetapan role pada admin**, dan **cakupan cabang per admin**. Hak akses dibaca dari database pada setiap request lewat middleware `asset.modul:<kode_modul>` (modul) dan `asset.pengaturan` (hanya role bawaan), lalu `accessError()` di controller tetap dipanggil sebagai lapis kedua (admin valid + cakupan cabang aktif). Ringkasan `GET asset/summary` dan penerima notifikasi admin ikut disaring menurut modul. Di mobile, menu beranda admin dan tab di halaman gabungan hanya muncul untuk modul yang diizinkan, dan hak akses disimpan di cache global (`AssetAksesBloc`).
 
 ---
 
@@ -100,7 +100,7 @@ Sebelumnya siapa pun yang terdaftar di `asset_admin` otomatis boleh membuka semu
 |---|---|---|---|
 | `GET akses/saya` | Ya | Ya | Ya (200, `is_admin = false`) |
 | Daftar modul, role, admin, opsi; tambah/ubah/hapus role dan admin | Ya | 403 | 403 |
-| Modul sesuai role | Semua modul | Hanya modul pada `asset_role_modul` | 403 |
+| Modul sesuai role | Semua modul | Hanya modul pada `asset_role_akses` | 403 |
 | Pengaturan / Hak Akses | Ya | 403 | 403 |
 | Cakupan cabang | Selalu `all` | `all` atau daftar cabang | - |
 
@@ -146,11 +146,11 @@ Kebijakan: **Dashboard/Beranda selalu boleh** (bagian karyawan tidak memakai mid
 
 | Istilah | Arti |
 |---|---|
-| Role | Kumpulan modul (`asset_role` + `asset_role_modul`), milik satu company |
-| Role bawaan | Baris `asset_role` dengan `is_bawaan = 1`, bernama "Admin Aset" |
+| Role | Kumpulan modul (`asset_role_m` + `asset_role_akses`), milik satu company |
+| Role bawaan | Baris `asset_role_m` dengan `flag_default = 1`, bernama "Admin Aset" |
 | Modul | Satu kode dari katalog 10 kode |
-| Cakupan cabang | `asset_admin.id_cabang`: `all` atau daftar `id_cabang` dipisah koma |
-| Admin valid | Karyawan aktif pada `asset_admin` yang `id_role`-nya menunjuk role di company yang sama |
+| Cakupan cabang | `asset_role_admin.id_cabang`: `all` atau daftar `id_cabang` dipisah koma |
+| Admin valid | Karyawan aktif pada `asset_role_admin` yang `id_asset_role_m`-nya menunjuk role di company yang sama |
 | Fail-closed | Data kosong/tidak lengkap dianggap tanpa akses |
 | `asset_akses` | Hasil baca hak akses yang ditaruh middleware di `$request->attributes` |
 | Gerbang | Middleware `asset.modul:<kode>`, `asset.admin` (hanya `summary`) atau `asset.pengaturan` |
@@ -163,10 +163,10 @@ Kebijakan: **Dashboard/Beranda selalu boleh** (bagian karyawan tidak memakai mid
 Bukan dari token JWT. Mengubah modul role atau menghapus admin berlaku pada request berikutnya.
 
 ### BR-002 — Fail-closed
-Admin dengan `id_role` kosong, role tidak ditemukan, role milik company lain, atau karyawan tidak aktif dianggap **bukan admin** (403). `akses/saya` untuk mereka menjawab 200 dengan `is_admin = false`.
+Admin dengan `id_asset_role_m` kosong, role tidak ditemukan, role milik company lain, atau karyawan tidak aktif dianggap **bukan admin** (403). `akses/saya` untuk mereka menjawab 200 dengan `is_admin = false`.
 
 ### BR-003 — Role bawaan
-Semua modul + Pengaturan. Modulnya tidak disimpan di `asset_role_modul` (kode memakai seluruh katalog). Tidak bisa diubah (`422 BUSINESS_RULE_VIOLATION`: "Role bawaan tidak dapat diubah.") dan tidak bisa dihapus ("Role bawaan tidak dapat dihapus.").
+Semua modul + Pengaturan. Modulnya tidak disimpan di `asset_role_akses` (kode memakai seluruh katalog). Tidak bisa diubah (`422 BUSINESS_RULE_VIOLATION`: "Role bawaan tidak dapat diubah.") dan tidak bisa dihapus ("Role bawaan tidak dapat dihapus.").
 
 ### BR-004 — Role terpakai tidak bisa dihapus
 Bila masih dipakai admin: `409 DATA_IN_USE`, pesan memuat jumlah admin.
@@ -186,19 +186,19 @@ Bila role yang dipilih bawaan, API menyimpan `id_cabang = 'all'` apa pun isi `se
 ### BR-009 — Admin Aset terakhir dan akun sendiri
 - Menghapus admin: **akun sendiri ditolak** ("Anda tidak dapat menghapus akses admin akun sendiri."); menghapus Admin Aset terakhir ditolak ("Admin Aset terakhir tidak dapat dihapus.").
 - Mengubah admin: menurunkan Admin Aset dari role bawaan ditolak **bila tidak ada Admin Aset aktif lain** ("Admin Aset terakhir tidak dapat diturunkan dari role bawaan."). Bila ada Admin Aset aktif lain, menurunkan diri sendiri **diizinkan** (lihat INC-01 di §39).
-- "Admin Aset lain" = baris `asset_admin` lain dengan role bawaan dan karyawan aktif.
+- "Admin Aset lain" = baris `asset_role_admin` lain dengan role bawaan dan karyawan aktif.
 
 ### BR-010 — Syarat menambah admin
-Karyawan harus aktif (`status` 1–4), satu company dengan pemanggil, dan belum terdaftar di `asset_admin` (jika sudah: `409 DUPLICATE_DATA`). Pemanggil juga harus admin aktif (jika tidak: `422 BUSINESS_RULE_VIOLATION`). Role harus milik company yang sama; role tidak ada: `422`.
+Karyawan harus aktif (`status` 1–4), satu company dengan pemanggil, dan belum terdaftar di `asset_role_admin` (jika sudah: `409 DUPLICATE_DATA`). Pemanggil juga harus admin aktif (jika tidak: `422 BUSINESS_RULE_VIOLATION`). Role harus milik company yang sama; role tidak ada: `422`.
 
-### BR-011 — Hapus admin hanya mencabut baris `asset_admin`
+### BR-011 — Hapus admin hanya mencabut baris `asset_role_admin`
 Data karyawan dan riwayat transaksi tidak disentuh.
 
 ### BR-012 — Summary dan notifikasi tersaring per modul
 `GET asset/summary` mengosongkan blok modul yang tidak dipegang (angka 0, daftar `[]`) tanpa menjalankan query-nya; `total_asset` dan hitungan status aset hanya terisi bila role memegang `daftar_aset` (pemetaan blok ke modul di §21.5). Penerima notifikasi admin hanya admin valid yang memegang modul tabel transaksinya (`MODUL_ADMIN`).
 
 ### BR-013 — Id urut dua digit
-`id_role` dan `id_admin` = `id_company` + `YYYYMM` + 2 digit urut per company per bulan, maksimal 99 (lewat itu: `422` "Nomor transaksi untuk periode ini sudah mencapai batas.").
+`id_asset_role_m` dan `id_asset_role_admin` = `id_company` + `YYYYMM` + 2 digit urut per company per bulan, maksimal 99 (lewat itu: `422` "Nomor transaksi untuk periode ini sudah mencapai batas.").
 
 ### BR-014 — Summary terbuka untuk semua admin valid (v1.1)
 `GET asset/summary` memakai middleware `asset.admin` (`AssetAdminAccess`): lolos untuk admin valid mana pun tanpa syarat modul; bukan admin: `403 FORBIDDEN` "Pengguna tidak memiliki akses admin aset." Route `data`, `data/{id}`, `data/{id}/log`, dan `label` tetap `asset.modul:daftar_aset`. Bentuk key response tidak berubah; batas cabang tidak berubah.
@@ -278,7 +278,7 @@ flowchart TD
     W2 -->|Ya| W4[Simpan all atau CSV]
     T -->|Hapus admin| Y{Akun sendiri atau Admin Aset terakhir}
     Y -->|Ya| Y1[422 ditolak]
-    Y -->|Tidak| Y2[Hapus baris asset_admin]
+    Y -->|Tidak| Y2[Hapus baris asset_role_admin]
     T -->|Hapus role| Z{Bawaan atau masih dipakai}
     Z -->|Bawaan| Z1[422]
     Z -->|Dipakai| Z2[409 DATA_IN_USE]
@@ -298,7 +298,7 @@ sequenceDiagram
     participant D as Database
     M->>A: POST login lalu buka Beranda Aset
     M->>A: GET asset/akses/saya
-    A->>D: baca asset_admin, asset_role, asset_role_modul
+    A->>D: baca asset_role_admin, asset_role_m, asset_role_akses, asset_role_modul_m
     A-->>M: is_admin, modul, cabang
     M->>A: GET asset/summary
     A->>D: middleware asset.admin hanya memeriksa admin valid
@@ -324,7 +324,7 @@ sequenceDiagram
     U->>M: pilih role dan cabang, Simpan
     M->>A: POST asset/akses/admin
     A->>D: transaksi, kunci company, cek karyawan dan role
-    A->>D: INSERT asset_admin
+    A->>D: INSERT asset_role_admin
     A-->>M: 201 CREATED
     M->>A: muat ulang daftar admin dan role
 ```
@@ -340,7 +340,7 @@ sequenceDiagram
     U->>M: Tambah Role, pilih modul, Simpan
     M->>A: POST asset/akses/role
     A->>D: transaksi, kunci company, cek nama unik
-    A->>D: INSERT asset_role dan asset_role_modul
+    A->>D: INSERT asset_role_m dan asset_role_akses
     A-->>M: 201 CREATED
     U->>M: Hapus Role
     M->>A: DELETE asset/akses/role/id
@@ -356,10 +356,10 @@ Fitur ini tidak punya status transaksi. Yang ada adalah **keadaan hak akses** se
 
 | Keadaan | Ciri di database | Hasil |
 |---|---|---|
-| Bukan admin | Tidak ada baris `asset_admin`, atau karyawan tidak aktif | `akses/saya`: `is_admin = false`; route admin: 403 |
-| Admin tanpa akses | Baris ada, `id_role` kosong / role tidak ada / role company lain | Sama seperti bukan admin (fail-closed); di daftar admin tampil chip "Tanpa akses" |
-| Admin role biasa | `id_role` menunjuk role non-bawaan | Hanya modul pada `asset_role_modul` |
-| Admin Aset | `id_role` menunjuk role `is_bawaan = 1` | Semua modul, Pengaturan, cabang `all` |
+| Bukan admin | Tidak ada baris `asset_role_admin`, atau karyawan tidak aktif | `akses/saya`: `is_admin = false`; route admin: 403 |
+| Admin tanpa akses | Baris ada, `id_asset_role_m` kosong / role tidak ada / role company lain | Sama seperti bukan admin (fail-closed); di daftar admin tampil chip "Tanpa akses" |
+| Admin role biasa | `id_asset_role_m` menunjuk role non-bawaan | Hanya modul pada `asset_role_akses` |
+| Admin Aset | `id_asset_role_m` menunjuk role `flag_default = 1` | Semua modul, Pengaturan, cabang `all` |
 
 ---
 
@@ -380,23 +380,38 @@ Tidak ada pembatalan atau approval.
 
 ## 16. Struktur Database
 
-Dua tabel baru dan satu kolom baru, semua `InnoDB`, charset `latin1`:
+Skema 18 Des 2026 menggantikan rancangan 17 Des 2026 (`asset_admin` + kolom `id_role`, `asset_role`, `asset_role_modul`). Empat tabel, semua `InnoDB`, charset `latin1`:
 
-- `asset_role` — master role per company.
-- `asset_role_modul` — modul yang boleh dibuka tiap role non-bawaan.
-- `asset_admin.id_role` (kolom baru) dan index `asset_admin_company_karyawan_idx`.
+- `asset_role_modul_m` — master modul (global, tanpa `id_company`): `id_asset_role_modul_m`, `nama_modul`, `no_urut`, dan `kode_modul`.
+- `asset_role_m` — master role per company.
+- `asset_role_akses` — modul yang boleh dibuka tiap role non-bawaan (per company).
+- `asset_role_admin` — penetapan role dan cakupan cabang pada admin; menggantikan `asset_admin`.
 
-### 16.1 Prasyarat, urutan jalan, dan rollback
+Kolom `kode_modul` di `asset_role_modul_m` ditambahkan atas keputusan user, karena skema baru hanya punya id angka dan nama. Tanpa kode itu, route `asset.modul:<kode>` dan kode modul di mobile harus ikut berubah.
 
-1. **Jalankan SQL sebelum deploy API.** Tanpa `asset_role`/`asset_admin.id_role`, middleware gagal membaca hak akses dan semua endpoint admin asset menjawab 500.
-2. `sql-asset-role-akses.sql` (komentar ASCII saja, aman dijalankan ulang): `CREATE TABLE IF NOT EXISTS` untuk dua tabel, `ADD COLUMN IF NOT EXISTS id_role` dan `ADD INDEX IF NOT EXISTS`.
-3. Seed role bawaan: satu baris "Admin Aset" per `id_company` yang punya baris di `asset_admin` dan belum punya role bawaan. Id = `id_company` + bulan berjalan + `01`.
-4. Backfill: untuk setiap admin dengan `id_role = ''`, `id_role` diisi role bawaan company-nya **dan `id_cabang` dipaksa `'all'`** (keputusan user 17 Des 2026; admin lama yang tadinya dibatasi cabang menjadi semua cabang). Hanya baris `id_role` kosong yang disentuh.
-5. Verifikasi (komentar di file): admin tanpa role harus 0 baris; role bawaan per company harus tepat 1.
-6. Rollback (komentar): drop index, drop kolom `id_role`, drop `asset_role_modul`, drop `asset_role`.
-7. Tidak ada guard `SELECT` seperti SQL fitur lain dan tidak ada foreign key.
+### 16.1 Pemetaan skema lama ke baru
 
-File SQL **belum dijalankan**. Company yang tidak punya baris di `asset_admin` tidak mendapat role bawaan (lihat RISK-005).
+| Lama | Baru | Perubahan |
+|---|---|---|
+| `asset_admin` | `asset_role_admin` | `id_admin` menjadi `id_asset_role_admin`; `id_role` menjadi `id_asset_role_m`; kolom lain sama |
+| `asset_role` | `asset_role_m` | `id_role` menjadi `id_asset_role_m`; `is_bawaan` menjadi `flag_default` |
+| `asset_role_modul` (`id_role`, `kode_modul`) | `asset_role_akses` | Modul disimpan sebagai `id_asset_role_modul_m` (angka) dan `id_company`; kode teks dibaca lewat master |
+| Konstanta `KATALOG_MODUL` di PHP | `asset_role_modul_m` | Master modul di database; `KATALOG_MODUL` tetap dipakai untuk validasi dan urutan, kesamaannya dijaga tes |
+
+Kontrak JSON ke mobile **tidak berubah**: key tetap `id_admin`, `id_role`, `is_bawaan`, `kode_modul`, `modul`. Pemetaan nama hanya ada di `AssetAkses_m` lewat alias SQL (mis. `id_asset_role_m as id_role`, `flag_default as is_bawaan`).
+
+### 16.2 Prasyarat, urutan jalan, dan rollback
+
+1. **Jalankan SQL sebelum deploy API.** Tanpa keempat tabel baru dan seed master modul, middleware gagal membaca hak akses dan semua endpoint admin asset menjawab 500.
+2. `sql-asset-role-akses.sql` (komentar ASCII saja, aman dijalankan ulang). Bagian 0: query pra-migrasi baca-saja (dikomentari, dijalankan satu per satu). Bagian 1–4: `CREATE TABLE IF NOT EXISTS` untuk empat tabel, `ADD COLUMN IF NOT EXISTS kode_modul`, dan index. Tabel baru mungkin sudah dibuat manual: `IF NOT EXISTS` melewati tabel yang ada, jadi cocokkan bentuknya dengan `DESCRIBE` (bagian 0e).
+3. Bagian 5: seed 10 modul dengan `ON DUPLICATE KEY UPDATE` (baris ber-id 1 sampai 10 yang sudah ada **ditimpa** `nama_modul`, `no_urut`, `kode_modul`), lalu unique index `kode_modul`.
+4. Bagian 6: seed role bawaan "Admin Aset" (`flag_default = 1`), satu per `id_company` yang punya admin lama di `asset_admin` atau sudah punya baris `asset_role_admin`, dan belum punya role bawaan. Id = `id_company` + bulan berjalan + 2 digit (nomor terbesar untuk company dan bulan itu ditambah 1).
+5. Bagian 7: salin `asset_admin` lama ke `asset_role_admin`, satu baris per `id_company` + `id_karyawan` (`MIN(id_admin)` menjadi `id_asset_role_admin`), diberi role bawaan, dan **`id_cabang` dipaksa `'all'`** (keputusan user 17 Des 2026; admin lama yang tadinya dibatasi cabang menjadi semua cabang). Idempoten: karyawan yang sudah ada di `asset_role_admin` dilewati.
+6. Bagian 8, verifikasi: karyawan ganda, company dengan admin lama tetapi tanpa role bawaan, dan role bernama "Admin Aset" yang bukan bawaan. Semuanya harus kosong.
+7. Bagian 9, rollback (komentar): drop keempat tabel baru. Tabel lama `asset_admin` tidak disentuh; DROP-nya adalah bagian 10, terpisah dan opsional.
+8. Tidak ada foreign key (validasi di API).
+
+SQL ditulis ulang 18 Des 2026 dan dijalankan manual oleh user; sintaksnya belum diuji di MariaDB oleh pengembang (tes API memakai SQLite). Company yang tidak punya admin lama tidak mendapat role bawaan (lihat RISK-005).
 
 ---
 
@@ -404,45 +419,58 @@ File SQL **belum dijalankan**. Company yang tidak punya baris di `asset_admin` t
 
 | Dari | Ke | Jenis |
 |---|---|---|
-| `asset_admin.id_role` | `asset_role.id_role` | Banyak ke satu. Di DBML ditulis `ref`, tetapi **tidak ada FK di SQL** (validasi di API) |
-| `asset_role_modul.id_role` | `asset_role.id_role` | Banyak ke satu. Di DBML `ref`; tidak ada FK di SQL |
-| `asset_admin.id_karyawan` | `data_karyawan.id_karyawan` | Dipakai join (id_company sama), bukan FK |
-| `asset_admin.id_cabang` | `master_cabang.id_cabang` | CSV atau `all`, divalidasi di API |
+| `asset_role_admin.id_asset_role_m` | `asset_role_m.id_asset_role_m` | Banyak ke satu. Di DBML ditulis `ref`, tetapi **tidak ada FK di SQL** (validasi di API) |
+| `asset_role_akses.id_asset_role_m` | `asset_role_m.id_asset_role_m` | Banyak ke satu. Di DBML `ref`; tidak ada FK di SQL |
+| `asset_role_akses.id_asset_role_modul_m` | `asset_role_modul_m.id_asset_role_modul_m` | Banyak ke satu. Kode modul dibaca lewat master ini. Di DBML `ref`; tidak ada FK di SQL |
+| `asset_role_admin.id_karyawan` | `data_karyawan.id_karyawan` | Dipakai join (id_company sama), bukan FK |
+| `asset_role_admin.id_cabang` | `master_cabang.id_cabang` | CSV atau `all`, divalidasi di API |
 
-`id_company` disaring pada setiap join dan query.
+`id_company` disaring pada setiap join dan query, kecuali pada master modul yang global.
 
 ---
 
 ## 18. Data Dictionary
 
-### 18.1 asset_role
+### 18.1 asset_role_modul_m
 
 | Kolom | Tipe | Keterangan |
 |---|---|---|
-| `id_role` | varchar(50), PK | `id_company` + `YYYYMM` + 2 digit urut |
-| `id_company` | varchar(50) | Tenant |
+| `id_asset_role_modul_m` | tinyint, PK | 1 sampai 10; sama dengan `no_urut` |
+| `nama_modul` | varchar(50) | Nama tampilan |
+| `no_urut` | tinyint, default 1 | Urutan katalog |
+| `kode_modul` | varchar(50), default `''`, unik | Kode tetap yang dipakai route `asset.modul:<kode>` dan mobile; **tidak boleh diubah**. Harus sama dengan `AssetAkses_m::KATALOG_MODUL` |
+
+### 18.2 asset_role_m
+
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `id_asset_role_m` | varchar(50), PK | `id_company` + `YYYYMM` + 2 digit urut |
 | `nama_role` | varchar(100) | Unik per company |
 | `deskripsi` | varchar(255) | Opsional |
-| `is_bawaan` | tinyint(1), default 0 | 1 = Admin Aset (tidak bisa diubah/dihapus) |
+| `flag_default` | tinyint(1), default 0 | 1 = Admin Aset (tidak bisa diubah/dihapus) |
+| `id_company` | varchar(50) | Tenant |
 | `tgl_input`, `user_input` | timestamp, varchar(255) | `nik - nama` pembuat; role bawaan seed: `sistem` |
 | `tgl_update`, `user_update` | timestamp NULL, varchar(255) | Diisi saat ubah role |
 
-### 18.2 asset_role_modul
+### 18.3 asset_role_akses
 
 | Kolom | Tipe | Keterangan |
 |---|---|---|
-| `id_role_modul` | bigint, PK auto increment | |
-| `id_role` | varchar(50) | Role pemilik |
-| `kode_modul` | varchar(50) | Salah satu dari 10 kode katalog. Role bawaan **tidak** punya baris di sini |
+| `id_asset_role_akses` | bigint, PK auto increment | |
+| `id_asset_role_m` | varchar(50) | Role pemilik |
+| `id_asset_role_modul_m` | tinyint | Modul yang boleh dibuka (id master). Role bawaan **tidak** punya baris di sini |
+| `id_company` | varchar(50) | Wajib diisi dan wajib difilter pada setiap query |
+| `tgl_input`, `user_input` | timestamp, varchar(255) | Pembuat. Tidak ada `tgl_update`: ubah role = hapus lalu isi ulang |
 
-### 18.3 asset_admin (kolom terkait fitur ini)
+### 18.4 asset_role_admin
 
 | Kolom | Tipe | Keterangan |
 |---|---|---|
-| `id_admin` | varchar(50), PK | `id_company` + `YYYYMM` + 2 digit urut |
+| `id_asset_role_admin` | varchar(50), PK | `id_company` + `YYYYMM` + 2 digit urut (JSON: `id_admin`) |
 | `id_karyawan` | varchar(150) | Karyawan admin |
-| `id_role` | varchar(50), default `''` | **Baru.** Kosong = tanpa akses |
-| `id_cabang` | varchar(150) | `all` atau CSV `id_cabang`; role bawaan selalu `all` |
+| `id_asset_role_m` | varchar(50), default `''` | Kosong = tanpa akses (JSON: `id_role`) |
+| `id_cabang` | varchar(150), default `''` | `all` atau CSV `id_cabang`; role bawaan selalu `all` |
+| `id_company` | varchar(50) | Tenant |
 | `tgl_input`, `user_input`, `tgl_update`, `user_update` | | Jejak pembuat/pengubah |
 
 ---
@@ -451,11 +479,14 @@ File SQL **belum dijalankan**. Company yang tidak punya baris di `asset_admin` t
 
 | Index | Kolom | Fungsi |
 |---|---|---|
-| PRIMARY `asset_role` | `id_role` | Akses baris |
-| `asset_role_company_nama_uq` (unik) | `id_company`, `nama_role` | Nama role unik per company (collation latin1 bawaan tidak membedakan huruf besar/kecil; API tetap mengecek dengan `LOWER`) |
-| PRIMARY `asset_role_modul` | `id_role_modul` | Akses baris |
-| `asset_role_modul_uq` (unik) | `id_role`, `kode_modul` | Cegah modul ganda pada satu role |
-| `asset_admin_company_karyawan_idx` | `id_company`, `id_karyawan` | Mempercepat baca hak akses per karyawan; **tidak unik**, jadi keunikan admin per karyawan hanya dijaga API |
+| PRIMARY `asset_role_modul_m` | `id_asset_role_modul_m` | Akses baris |
+| `asset_role_modul_m_kode_uq` (unik) | `kode_modul` | Kode modul tidak kembar; dibuat setelah seed |
+| PRIMARY `asset_role_m` | `id_asset_role_m` | Akses baris |
+| `asset_role_m_company_nama_uq` (unik) | `id_company`, `nama_role` | Nama role unik per company (collation latin1 bawaan tidak membedakan huruf besar/kecil; API tetap mengecek dengan `LOWER`) |
+| PRIMARY `asset_role_akses` | `id_asset_role_akses` | Akses baris |
+| `asset_role_akses_uq` (unik) | `id_company`, `id_asset_role_m`, `id_asset_role_modul_m` | Cegah modul ganda pada satu role |
+| PRIMARY `asset_role_admin` | `id_asset_role_admin` | Akses baris |
+| `asset_role_admin_company_karyawan_idx` | `id_company`, `id_karyawan` | Mempercepat baca hak akses per karyawan; **tidak unik**, jadi keunikan admin per karyawan hanya dijaga API |
 
 ---
 
@@ -476,7 +507,7 @@ File SQL **belum dijalankan**. Company yang tidak punya baris di `asset_admin` t
 ## 21. Backend Business Logic
 
 ### 21.1 Baca hak akses — `AssetAkses_m::aksesAdmin`
-Satu query: `asset_admin` join `data_karyawan` (aktif, company sama) join `asset_role` (company sama, `id_role <> ''`) left join `asset_role_modul`. Tanpa baris: `null`. Role bawaan: modul = seluruh katalog. Role lain: modul tersimpan diurut menurut katalog. Cakupan cabang: `all` bila ada nilai `all`; selain itu daftar unik. Bila ada beberapa baris admin untuk satu karyawan (data lama), cabang dan modul **digabung** dan role bawaan didahulukan.
+Satu query: `asset_role_admin` join `data_karyawan` (aktif, company sama) join `asset_role_m` (company sama, `id_asset_role_m <> ''`) left join `asset_role_akses` lalu `asset_role_modul_m` (sumber `kode_modul`), dengan alias ke key JSON lama (`id_asset_role_m as id_role`, `flag_default as is_bawaan`). Tanpa baris: `null`. Role bawaan: modul = seluruh katalog. Role lain: modul tersimpan diurut menurut katalog. Cakupan cabang: `all` bila ada nilai `all`; selain itu daftar unik. Bila ada beberapa baris admin untuk satu karyawan (data lama), cabang dan modul **digabung** dan role bawaan didahulukan.
 
 ### 21.2 Middleware
 - `AssetModulAccess::handle`: tanpa `ctx` → `UNAUTHORIZED` (401). Admin tidak valid → `FORBIDDEN` "Pengguna tidak memiliki akses admin aset."; role tanpa modul → `FORBIDDEN` "Role Anda tidak memiliki akses ke modul ini." Lolos → `asset_akses` diisi.
@@ -484,10 +515,10 @@ Satu query: `asset_admin` join `data_karyawan` (aktif, company sama) join `asset
 - Pesan mengikuti `locale` konteks (id/en).
 
 ### 21.3 Lapis kedua di controller — `Asset_c::accessError`
-Mereset state cabang statis, memanggil `Asset_m::isAdmin` (memakai `aksesAdmin`), lalu `cabangAdmin` (query ke `asset_admin`) dan mengaturnya sebagai cabang aktif. Setiap request admin jadi menjalankan `aksesAdmin` dua kali (middleware + `isAdmin`) dan satu query cabang (RISK-010).
+Mereset state cabang statis, memanggil `Asset_m::isAdmin` (memakai `aksesAdmin`), lalu `cabangAdmin` (query ke `asset_role_admin`) dan mengaturnya sebagai cabang aktif. Setiap request admin jadi menjalankan `aksesAdmin` dua kali (middleware + `isAdmin`) dan satu query cabang (RISK-010).
 
 ### 21.4 Kelola role dan admin (semua dalam `DB::transaction`, 3 percobaan)
-Setiap aksi tulis: kunci baris `master_company` (`lockCompany`), pastikan pemanggil admin aktif (`actorAdmin`, ambil `nik - nama` untuk jejak), baru menjalankan aturan §9. `updateRole` mengganti seluruh baris `asset_role_modul` (hapus lalu isi). `deleteRole` menghapus modul lalu role.
+Setiap aksi tulis: kunci baris `master_company` (`lockCompany`), pastikan pemanggil admin aktif (`actorAdmin`, ambil `nik - nama` untuk jejak), baru menjalankan aturan §9. `updateRole` mengganti seluruh baris `asset_role_akses` (hapus lalu isi). `deleteRole` menghapus modul lalu role. `simpanModulRole` mencari `id_asset_role_modul_m` dari kode lewat master `asset_role_modul_m`, mengisi `id_company` dan `user_input`, dan menolak kode yang tidak ada di master (`422 BUSINESS_RULE_VIOLATION`, transaksi dibatalkan).
 
 ### 21.5 Summary tersaring modul
 `AssetAdmin_c::modulAdmin` memberi `null` (semua) untuk role bawaan, atau daftar modul role. `AssetAdmin_m::getSummary` mengisi blok per modul; blok yang tidak dipegang bernilai 0 atau `[]` tanpa menjalankan query-nya (bentuk key tetap sama). `total_asset` dan hitungan status aset hanya dihitung bila role memegang `daftar_aset`; selain itu bernilai 0 dan query `asset_data` tidak dijalankan. Blok `perlu_proses_tab` tetap dihitung lalu jenis modul yang tidak dipegang dinolkan (RISK-007). `berjalan` memakai `$izin` per jenis. Modul `disposal` tidak punya blok summary.
@@ -510,7 +541,7 @@ Setiap aksi tulis: kunci baris `master_company` (`lockCompany`), pastikan pemang
 
 ## 22. Dampak terhadap asset_data
 
-Tidak ada kolom `asset_data` yang diubah. Fitur ini memengaruhi **apa yang boleh dilihat dan diubah** admin: cakupan `asset_admin.id_cabang` memfilter `asset_data.id_cabang` pada query admin (`batasiCabangAdmin`) dan angka `GET asset/summary`. Cabang kosong berarti tidak ada data (`1 = 0`).
+Tidak ada kolom `asset_data` yang diubah. Fitur ini memengaruhi **apa yang boleh dilihat dan diubah** admin: cakupan `asset_role_admin.id_cabang` memfilter `asset_data.id_cabang` pada query admin (`batasiCabangAdmin`) dan angka `GET asset/summary`. Cabang kosong berarti tidak ada data (`1 = 0`).
 
 ---
 
@@ -612,7 +643,7 @@ Body sama dengan API-004. Mengganti nama, deskripsi, dan seluruh modul. 200 `UPD
 
 ### API-007 — Daftar admin
 
-Query: `limit` (1–50, default 20), `offset` (≥ 0), `search` (maks 100; mencari `nama_lengkap` atau `nik`, karakter `%` dan `_` di-escape). Urut nama lalu `id_admin`.
+Query: `limit` (1–50, default 20), `offset` (≥ 0), `search` (maks 100; mencari `nama_lengkap` atau `nik`, karakter `%` dan `_` di-escape). Urut nama lalu `id_admin` (kolom `id_asset_role_admin`).
 
 ```json
 {
@@ -635,7 +666,7 @@ Query: `limit` (1–50, default 20), `offset` (≥ 0), `search` (maks 100; menca
 
 ### API-008 — Cari karyawan
 
-Query: `search` (wajib, 2–100 karakter), `limit` (1–50, default 20). Hanya karyawan aktif satu company yang belum ada di `asset_admin`.
+Query: `search` (wajib, 2–100 karakter), `limit` (1–50, default 20). Hanya karyawan aktif satu company yang belum ada di `asset_role_admin`.
 
 ```json
 { "code": "SUCCESS", "message": "Karyawan berhasil ditemukan.",
@@ -675,7 +706,7 @@ Body seperti API-010 tanpa `id_karyawan` (karyawan tidak bisa diganti). 200 `UPD
 
 ### API-013 — Summary admin (terdampak v1.1, bukan endpoint `akses/*`)
 
-`GET asset/summary` dijaga `asset.admin`: semua admin valid lolos (role bawaan maupun role non-bawaan tanpa `daftar_aset`); bukan admin: `403 FORBIDDEN` "Pengguna tidak memiliki akses admin aset." Isi response disaring per modul menurut tabel di §21.5; key tetap ada dengan nilai 0 atau `[]`, dan batas cabang `asset_admin.id_cabang` tetap berlaku. Contoh: role "Staf Gudang" (`pemeliharaan` + `gudang`) menerima 200 dengan `total_asset` 0, `asset_tersedia` 0 dan `gudang_relokasi_perlu_proses`/`pemeliharaan_perlu_proses` terisi, sedangkan blok `alokasi_*` bernilai 0.
+`GET asset/summary` dijaga `asset.admin`: semua admin valid lolos (role bawaan maupun role non-bawaan tanpa `daftar_aset`); bukan admin: `403 FORBIDDEN` "Pengguna tidak memiliki akses admin aset." Isi response disaring per modul menurut tabel di §21.5; key tetap ada dengan nilai 0 atau `[]`, dan batas cabang `asset_role_admin.id_cabang` tetap berlaku. Contoh: role "Staf Gudang" (`pemeliharaan` + `gudang`) menerima 200 dengan `total_asset` 0, `asset_tersedia` 0 dan `gudang_relokasi_perlu_proses`/`pemeliharaan_perlu_proses` terisi, sedangkan blok `alokasi_*` bernilai 0.
 
 Tidak dihitung dalam 12 endpoint `akses/*`; endpoint `data`, `data/{id}`, `data/{id}/log`, dan `label` tetap `403` untuk role tanpa `daftar_aset`.
 
@@ -757,13 +788,13 @@ Peta modul di mobile: lihat §37. Pemetaan `perlu_proses_tab` memakai heuristik 
 
 | Mobile | Field API | Kolom |
 |---|---|---|
-| Karyawan | `id_karyawan` | `asset_admin.id_karyawan` |
-| Role | `id_role` | `asset_admin.id_role` |
-| Semua Cabang / Cabang Tertentu | `semua_cabang` | `asset_admin.id_cabang` (`all` atau CSV) |
-| Cabang dipilih | `id_cabang[]` | `asset_admin.id_cabang` (CSV terurut) |
-| Nama Role | `nama_role` | `asset_role.nama_role` |
-| Deskripsi | `deskripsi` | `asset_role.deskripsi` |
-| Checklist modul | `modul[]` | baris `asset_role_modul.kode_modul` |
+| Karyawan | `id_karyawan` | `asset_role_admin.id_karyawan` |
+| Role | `id_role` | `asset_role_admin.id_asset_role_m` |
+| Semua Cabang / Cabang Tertentu | `semua_cabang` | `asset_role_admin.id_cabang` (`all` atau CSV) |
+| Cabang dipilih | `id_cabang[]` | `asset_role_admin.id_cabang` (CSV terurut) |
+| Nama Role | `nama_role` | `asset_role_m.nama_role` |
+| Deskripsi | `deskripsi` | `asset_role_m.deskripsi` |
+| Checklist modul | `modul[]` | baris `asset_role_akses`, kode lewat `asset_role_modul_m.kode_modul` |
 | (JWT) | - | `user_input`/`user_update` (`nik - nama`), `id_company` diisi server |
 
 ---
@@ -772,11 +803,13 @@ Peta modul di mobile: lihat §37. Pemetaan `perlu_proses_tab` memakai heuristik 
 
 | Kolom | Field API | Tampilan |
 |---|---|---|
-| `asset_role.nama_role` | `role.nama_role` / `nama_role` | Chip role, kartu role |
-| `asset_role.is_bawaan` | `is_bawaan` | Lencana "Bawaan"; tombol Ubah/Hapus nonaktif; cakupan cabang terkunci |
-| `asset_role_modul.kode_modul` | `modul[]` | Checklist; nama dari katalog API, cadangan teks lokal `modul_<kode>` |
-| jumlah `asset_admin` per role | `jumlah_admin` | "n admin"; Hapus nonaktif bila > 0 |
-| `asset_admin.id_cabang` | `semua_cabang`, `cabang[]` | "Semua Cabang" / "n cabang" |
+| `asset_role_m.nama_role` | `role.nama_role` / `nama_role` | Chip role, kartu role |
+| `asset_role_m.flag_default` | `is_bawaan` | Lencana "Bawaan"; tombol Ubah/Hapus nonaktif; cakupan cabang terkunci |
+| `asset_role_modul_m.kode_modul` | `modul[]` | Checklist; nama dari katalog API, cadangan teks lokal `modul_<kode>` |
+| jumlah `asset_role_admin` per role | `jumlah_admin` | "n admin"; Hapus nonaktif bila > 0 |
+| `asset_role_admin.id_asset_role_admin` | `id_admin` | Id admin pada daftar dan pada route ubah/hapus |
+| `asset_role_m.id_asset_role_m` | `id_role` | Id role pada daftar role dan opsi |
+| `asset_role_admin.id_cabang` | `semua_cabang`, `cabang[]` | "Semua Cabang" / "n cabang" |
 | `data_karyawan.nik`, `nama_lengkap` | `nik`, `nama` | Kartu admin |
 | `master_jabatan.nama`, `master_cabang.nama`, `master_departemen.nama` | `jabatan`, `cabang_karyawan`, `departemen` | Kartu admin |
 | (tidak ada role valid) | `role: null` | Chip "Tanpa akses" |
@@ -795,7 +828,7 @@ Peta modul di mobile: lihat §37. Pemetaan `perlu_proses_tab` memakai heuristik 
 Lihat §9 dan §24. Ringkas: `nama_role` required maks 100; `deskripsi` maks 255; `modul` array min 1 dengan `modul.*` distinct dan `in` katalog; `id_role` required maks 50; `semua_cabang` required boolean; `id_cabang.*` maks 50; `id_karyawan` required maks 150 (tambah); daftar admin `limit` 1–50, `offset` ≥ 0, `search` maks 100; cari karyawan `search` 2–100. Pesan validasi tersedia id/en.
 
 ### 31.3 Database
-Unik `(id_company, nama_role)` dan `(id_role, kode_modul)`. Tidak ada FK.
+Unik `(id_company, nama_role)` pada `asset_role_m`, `(id_company, id_asset_role_m, id_asset_role_modul_m)` pada `asset_role_akses`, dan `kode_modul` pada `asset_role_modul_m`. Tidak ada FK.
 
 ---
 
@@ -818,7 +851,7 @@ Di mobile, pesan server ditampilkan apa adanya; gagal baca `akses/saya` karena j
 
 ## 33. Audit Trail
 
-`asset_role` dan `asset_admin` menyimpan `user_input` dan `user_update` (`nik - nama` pemanggil) serta `tgl_input` dan `tgl_update`. Role bawaan hasil seed mencatat `user_input = 'sistem'`. Menghapus admin atau role adalah **hapus fisik** tanpa jejak: tidak ada entri `asset_trx_log` maupun arsip. Perubahan modul role menimpa baris `asset_role_modul` tanpa riwayat.
+`asset_role_m` dan `asset_role_admin` menyimpan `user_input` dan `user_update` (`nik - nama` pemanggil) serta `tgl_input` dan `tgl_update`. Role bawaan hasil seed mencatat `user_input = 'sistem'`. Menghapus admin atau role adalah **hapus fisik** tanpa jejak: tidak ada entri `asset_trx_log` maupun arsip. Perubahan modul role menimpa baris `asset_role_akses` tanpa riwayat.
 
 ---
 
@@ -912,7 +945,7 @@ Halaman gabungan: Pemeliharaan (tab Servis Berkala, Aset Rusak, Perbaikan, Klaim
 | TC-11 | Daftar admin: paginasi, pencarian, batas company; opsi karyawan dan opsi admin | API admin |
 | TC-12 | Tambah admin: simpan CSV cabang, bawaan memaksa `all`, aturan penolakan | API admin |
 | TC-13 | Ubah admin: role/cabang; Admin Aset terakhir tidak boleh diturunkan; admin nonaktif tidak dihitung | API admin |
-| TC-14 | Hapus admin: akun sendiri dan Admin Aset terakhir ditolak; hanya baris `asset_admin` | API admin |
+| TC-14 | Hapus admin: akun sendiri dan Admin Aset terakhir ditolak; hanya baris `asset_role_admin` | API admin |
 | TC-15 | Penerima notifikasi: hanya role valid, aktif, pemegang modul | API admin |
 | TC-16 | Summary dibatasi modul (daftar_aset saja; hanya modul dipegang terisi; role tanpa daftar_aset: `total_asset` dan hitungan status 0; role terbatas tidak menjalankan query tabel modul lain) | API `AssetAdminBerjalanTest` (9 test, termasuk kompatibilitas key lama) |
 | TC-17 | Parsing model akses, `bisaModul`, `ditolakModul`, tombol hapus role, paginasi, ringkasan dibatasi | Mobile model (19) |
@@ -933,7 +966,7 @@ Halaman gabungan: Pemeliharaan (tab Servis Berkala, Aset Rusak, Perbaikan, Klaim
 | ID | Temuan |
 |---|---|
 | INC-01 | Aturan yang dirumuskan "akun sendiri tidak bisa dihapus/diturunkan" hanya berlaku penuh untuk **hapus**. Untuk **turun role**, kode hanya menolak bila tidak ada Admin Aset aktif lain; bila ada, menurunkan diri sendiri diizinkan (test `test_update_admin_mengubah_role_dan_cabang` memang mengujinya). Cabang kode "Admin Aset terakhir tidak dapat dihapus" pada hapus praktis tidak tercapai lewat HTTP karena pemanggil sendiri adalah Admin Aset aktif lain; yang menolak lebih dulu adalah aturan akun sendiri |
-| INC-02 | `diagram-asset.dbml` menulis `ref: > asset_role.id_role` pada `asset_admin.id_role` dan `asset_role_modul.id_role`, sedangkan SQL tidak membuat foreign key (komentar SQL: validasi di API) |
+| INC-02 | `diagram-asset.dbml` menulis `ref: > asset_role_m.id_asset_role_m` pada `asset_role_admin.id_asset_role_m` dan `asset_role_akses.id_asset_role_m` (serta `asset_role_akses.id_asset_role_modul_m` ke `asset_role_modul_m`), sedangkan SQL tidak membuat foreign key (komentar SQL: validasi di API) |
 | INC-03 | Backfill SQL mengubah **cakupan cabang** admin lama menjadi `all` (bukan hanya menambah role). Ini keputusan user 17 Des 2026, tetapi mengubah perilaku admin lama yang tadinya dibatasi cabang |
 | INC-04 | Katalog memuat empat modul (`stock_opname`, `penyusutan`, `laporan`, `master_data`) yang belum punya endpoint atau menu; role yang hanya berisi modul itu menghasilkan admin valid tanpa menu apa pun |
 | INC-05 | Daftar admin menampilkan baris admin walau karyawannya sudah nonaktif; mobile tidak menandai bahwa akses mereka sebenarnya tidak berlaku (`aksesAdmin` mensyaratkan karyawan aktif) |
@@ -944,11 +977,11 @@ Halaman gabungan: Pemeliharaan (tab Servis Berkala, Aset Rusak, Perbaikan, Klaim
 
 | Kasus | Perilaku |
 |---|---|
-| Admin tanpa role (`id_role` kosong) | Dianggap bukan admin; tampil "Tanpa akses"; bisa diperbaiki lewat Ubah Akses |
-| Role company lain pada `asset_admin` | Dianggap tanpa akses |
+| Admin tanpa role (`id_asset_role_m` kosong) | Dianggap bukan admin; tampil "Tanpa akses"; bisa diperbaiki lewat Ubah Akses |
+| Role company lain pada `asset_role_admin` | Dianggap tanpa akses |
 | Admin diubah role-nya saat sedang memakai aplikasi | Request berikutnya langsung memakai modul baru; menu di mobile baru menyesuaikan saat Beranda dimuat ulang (RISK-015) |
 | Karyawan admin menjadi nonaktif | Akses hilang, baris tetap ada di daftar admin |
-| Dua baris `asset_admin` untuk satu karyawan (data lama) | Modul dan cabang digabung; role bawaan didahulukan |
+| Dua baris `asset_role_admin` untuk satu karyawan (data lama) | Modul dan cabang digabung; role bawaan didahulukan |
 | Cabang CSV melebihi 150 karakter | Ditolak; gunakan Semua Cabang |
 | Memilih cabang milik company lain atau tidak ada | 422 "Ada cabang yang tidak valid." |
 | Role bawaan dipilih dengan `semua_cabang = false` | Disimpan `all` |
@@ -962,8 +995,8 @@ Halaman gabungan: Pemeliharaan (tab Servis Berkala, Aset Rusak, Perbaikan, Klaim
 
 ## 41. Potential Bug / Technical Risk
 
-### RISK-001 — SQL belum dijalankan dan urutan deploy (TINGGI)
-Tanpa `asset_role` dan `asset_admin.id_role`, middleware gagal dan **semua endpoint admin asset menjawab 500**. Jalankan SQL **sebelum** deploy API.
+### RISK-001 — SQL skema baru dan urutan deploy (TINGGI)
+Tanpa keempat tabel baru (`asset_role_modul_m`, `asset_role_m`, `asset_role_akses`, `asset_role_admin`) dan seed master modul, middleware gagal dan **semua endpoint admin asset menjawab 500**. Jalankan SQL **sebelum** deploy API.
 
 ### RISK-002 — Belum diuji di server dan perangkat, belum di-commit (TINGGI)
 Test memakai SQLite; `lockForUpdate`, seed/backfill, dan perilaku di MariaDB belum terbukti. Perubahan API/mobile masih `M`/`??` di working tree.
@@ -975,10 +1008,10 @@ Keputusan user 17 Des 2026. Admin lama yang dibatasi cabang akan melihat semua c
 Admin dengan modul apa pun (mis. hanya `gudang`) dapat menulis master PIC Pendamping (`POST pendamping`, `POST pendamping/{id}/status`). Keputusan modul untuk Pendamping belum diambil.
 
 ### RISK-005 — Company tanpa admin saat migrasi tidak mendapat role bawaan (SEDANG)
-Seed hanya untuk `id_company` yang punya baris `asset_admin`. Tidak ada endpoint yang membuat role bawaan atau admin pertama (menambah admin membutuhkan pemanggil admin aktif), jadi company seperti itu butuh bootstrap manual.
+Seed hanya untuk `id_company` yang punya admin lama di `asset_admin` atau sudah punya baris `asset_role_admin`. Tidak ada endpoint yang membuat role bawaan atau admin pertama (menambah admin membutuhkan pemanggil admin aktif), jadi company seperti itu butuh bootstrap manual.
 
 ### RISK-006 — Nomor urut dua digit per company per bulan, maksimal 99 (RENDAH)
-`id_role` dan `id_admin` penuh pada urutan ke-99 dalam satu bulan (422).
+`id_asset_role_m` dan `id_asset_role_admin` penuh pada urutan ke-99 dalam satu bulan (422).
 
 ### RISK-007 — `perlu_proses_tab` tetap dihitung lalu dinolkan (SEDANG)
 Biaya query tetap ada untuk admin yang tidak memegang modul terkait; hanya blok modul lain yang dilewati query-nya. Sejak v1.1 summary dibuka untuk semua admin valid, jadi biaya ini kini juga dibayar oleh admin tanpa `daftar_aset` (mis. Staf Gudang) pada setiap muat beranda.
@@ -1019,6 +1052,16 @@ Mobile v1.1 memuat summary untuk semua admin valid. Dengan API lama (summary mas
 ### RISK-019 — Cakupan cabang di summary hanya dibuktikan sebagian (RENDAH)
 Pembatasan cabang pada `GET asset/summary` terbukti oleh tes controller untuk `total_asset`, hitungan status aset, dan blok peminjaman karyawan (admin `all` lawan CB1/CB2, role gudang terbatas tanpa `daftar_aset`). Blok transaksi lain memakai mekanisme cabang yang sama (`batasiCabangAdmin`) tetapi tidak dites per blok.
 
+
+### RISK-020 — Skema baru belum diuji di MariaDB (SEDANG)
+Tes API memakai SQLite, jadi sintaks SQL (subquery `MAX`/`LPAD` pada `INSERT ... SELECT`, `GROUP BY` pada salin admin lama), collation latin1, dan idempotensi dua kali jalan belum terbukti. Seed modul memakai `ON DUPLICATE KEY UPDATE`: baris ber-id 1 sampai 10 yang sudah ada ditimpa. Jalankan bagian 0 (pra-migrasi) lebih dulu dan cocokkan bentuk tabel dengan `DESCRIBE`.
+
+### RISK-021 — Dua sumber katalog modul (RENDAH)
+Kode modul ada di `AssetAkses_m::KATALOG_MODUL` (validasi dan urutan) dan di `asset_role_modul_m.kode_modul` (master). Nilainya harus sama dan tidak boleh diubah karena dipakai route `asset.modul:<kode>` dan mobile. Tes `AssetAksesAdminTest` membandingkan master tes dan seed SQL dengan katalog, tetapi tidak membandingkan database sungguhan.
+
+### RISK-022 — Tabel `asset_admin` lama masih ada (RENDAH)
+API tidak lagi membaca `asset_admin`; tabel lama hanya sisa data dan baru dihapus lewat bagian 10 SQL (opsional, terpisah). Admin yang ditambahkan ke tabel lama oleh sistem lain tidak otomatis menjadi admin di skema baru. ⚠️ Belum diperiksa apakah ada sistem lain yang masih membaca atau menulis `asset_admin`.
+
 ---
 
 ## 42. Dependency
@@ -1052,7 +1095,7 @@ Pembatasan cabang pada `GET asset/summary` terbukti oleh tes controller untuk `t
 | `API/tests/Asset/AssetAksesMiddlewareTest.php`, `AssetAksesAdminTest.php`, `AksesSchema.php` | 14 + 19 test, skema SQLite |
 | `API/tests/Asset/AssetAdminBerjalanTest.php` | 9 test summary tersaring (dari 23) |
 | `API/tests/TestCase.php`, `API/tests/Routing/*` | Hook role bawaan fixture, kontrak route |
-| `API/diagram-asset.dbml` | `asset_role`, `asset_role_modul`, `asset_admin.id_role` |
+| `API/diagram-asset.dbml` | `asset_role_modul_m`, `asset_role_m`, `asset_role_akses`, `asset_role_admin` |
 | `Claude outputs/sql-asset-role-akses.sql` | DDL, seed, backfill, rollback |
 | `MOBILE/lib/Repository/Model/Asset/mAssetAkses.dart` | Model akses dan pembatasan summary |
 | `MOBILE/lib/Repository/Service/assetAksesApi.dart` | Panggilan API |
@@ -1100,14 +1143,14 @@ Pembatasan cabang pada `GET asset/summary` terbukti oleh tes controller untuk `t
 |---|---|---|---|
 | Baca akses sendiri | `AssetAksesBloc` / `LoadAssetAkses` | `AssetAdminAkses_c::getAksesSaya` → `AssetAkses_m::aksesSaya` | baca |
 | Daftar admin / role | `AssetHakAksesBloc` | `getAdmin`, `getRole` | baca |
-| Tambah/ubah role | `AssetRoleAksesSheet` → `simpanRole` | `storeRole`, `updateRole` | `asset_role`, `asset_role_modul` |
-| Tambah/ubah admin | `AssetAdminAksesSheet` → `tambahAdmin`/`ubahAdmin` | `storeAdmin`, `updateAdmin` | `asset_admin` |
+| Tambah/ubah role | `AssetRoleAksesSheet` → `simpanRole` | `storeRole`, `updateRole` | `asset_role_m`, `asset_role_akses` (id modul dibaca dari `asset_role_modul_m`) |
+| Tambah/ubah admin | `AssetAdminAksesSheet` → `tambahAdmin`/`ubahAdmin` | `storeAdmin`, `updateAdmin` | `asset_role_admin` |
 | Cabut admin / hapus role | `hapusAdmin`, `hapusRole` | `deleteAdmin`, `deleteRole` | hapus baris |
 | Gerbang per request | - | `AssetModulAccess`, `AssetPengaturanAccess` | baca |
 
 ### 45.2 Penentu hasil
 
-Hak akses sebuah request ditentukan oleh `aksesAdmin` pada saat request itu. Cakupan cabang ditentukan `asset_admin.id_cabang` (`all` menang atas daftar).
+Hak akses sebuah request ditentukan oleh `aksesAdmin` pada saat request itu. Cakupan cabang ditentukan `asset_role_admin.id_cabang` (`all` menang atas daftar).
 
 ### 45.3 Kunci lintas flow
 
@@ -1115,21 +1158,21 @@ Tidak berlaku: fitur ini tidak mengunci aset. Penulisan role/admin hanya mengunc
 
 ### 45.4 Walkthrough Lengkap dengan Contoh Data
 
-Skenario: company `C001`. **Dewi Lestari** (`K001`, NIK `199001`) adalah Admin Aset (role bawaan). **Budi Santoso** (`K045`, NIK `199045`, Jakarta Pusat) adalah karyawan aktif biasa. Cabang `CB01` Jakarta Pusat dan `CB02` Bandung. Seluruh data sintetis dan diasumsikan SQL sudah dijalankan pada Desember 2026.
+Skenario: company `C001`. **Dewi Lestari** (`K001`, NIK `199001`) adalah Admin Aset (role bawaan). **Budi Santoso** (`K045`, NIK `199045`, Jakarta Pusat) adalah karyawan aktif biasa. Cabang `CB01` Jakarta Pusat dan `CB02` Bandung. Seluruh data sintetis dan diasumsikan SQL sudah dijalankan pada Desember 2026. Tabel di bawah memakai nama kolom database (skema baru); payload JSON tetap memakai `id_role` dan `id_admin`.
 
 #### Data awal
 
-`asset_role`:
+`asset_role_m`:
 
-| id_role | nama_role | is_bawaan | user_input |
+| id_asset_role_m | nama_role | flag_default | user_input |
 |---|---|---|---|
 | C00120261201 | Admin Aset | 1 | sistem |
 
-`asset_role_modul`: kosong (role bawaan tidak menyimpan modul).
+`asset_role_akses`: kosong (role bawaan tidak menyimpan modul).
 
-`asset_admin`:
+`asset_role_admin`:
 
-| id_admin | id_karyawan | id_role | id_cabang |
+| id_asset_role_admin | id_karyawan | id_asset_role_m | id_cabang |
 |---|---|---|---|
 | C00120260901 | K001 | C00120261201 | all |
 
@@ -1139,17 +1182,17 @@ Skenario: company `C001`. **Dewi Lestari** (`K001`, NIK `199001`) adalah Admin A
 
 - **Mobile:** Hak Akses → tab Master Role → **+** → nama "Staf Gudang", modul Pemeliharaan dan Gudang → Simpan.
 - **Dikirim:** `POST asset/akses/role` dengan `{"nama_role": "Staf Gudang", "deskripsi": "Mengelola gudang dan pemeliharaan", "modul": ["gudang", "pemeliharaan"]}`.
-- **Diproses:** middleware `asset.pengaturan` lolos (Dewi role bawaan); transaksi, kunci `C001`, nama belum dipakai, urut berikutnya `02`.
+- **Diproses:** middleware `asset.pengaturan` lolos (Dewi role bawaan); transaksi, kunci `C001`, nama belum dipakai, urut berikutnya `02`; kode `gudang` dan `pemeliharaan` dicari di master `asset_role_modul_m` (id 7 dan 4), kode yang tidak ada di master ditolak (422).
 - **Hasil DB:**
 
-`asset_role` bertambah `C00120261202 | Staf Gudang | is_bawaan 0 | user_input "199001 - Dewi Lestari"`.
+`asset_role_m` bertambah `C00120261202 | Staf Gudang | flag_default 0 | user_input "199001 - Dewi Lestari"`.
 
-`asset_role_modul`:
+`asset_role_akses`:
 
-| id_role | kode_modul |
-|---|---|
-| C00120261202 | gudang |
-| C00120261202 | pemeliharaan |
+| id_asset_role_m | id_asset_role_modul_m | id_company |
+|---|---|---|
+| C00120261202 | 7 (gudang) | C001 |
+| C00120261202 | 4 (pemeliharaan) | C001 |
 
 - **Diterima:** 201 `CREATED`; `modul` diurut menurut katalog: `["pemeliharaan", "gudang"]`, `jumlah_admin` 0.
 
@@ -1161,10 +1204,10 @@ Skenario: company `C001`. **Dewi Lestari** (`K001`, NIK `199001`) adalah Admin A
 **Langkah A3 — Tambah admin**
 
 - **Dikirim:** `POST asset/akses/admin` dengan `{"id_karyawan": "K045", "id_role": "C00120261202", "semua_cabang": false, "id_cabang": ["CB01"]}`.
-- **Diproses:** karyawan aktif, satu company, belum admin; role milik company; cabang valid; nomor urut `asset_admin` Desember = `01` (urutan per tabel).
-- **Hasil DB:** `asset_admin` bertambah:
+- **Diproses:** karyawan aktif, satu company, belum admin; role milik company; cabang valid; nomor urut `asset_role_admin` Desember = `01` (urutan per tabel).
+- **Hasil DB:** `asset_role_admin` bertambah:
 
-| id_admin | id_karyawan | id_role | id_cabang | user_input |
+| id_asset_role_admin | id_karyawan | id_asset_role_m | id_cabang | user_input |
 |---|---|---|---|---|
 | C00120261201 | K045 | C00120261202 | CB01 | 199001 - Dewi Lestari |
 
@@ -1187,12 +1230,12 @@ Skenario: company `C001`. **Dewi Lestari** (`K001`, NIK `199001`) adalah Admin A
 
 - **C1 — Hapus akun sendiri.** Dikirim: `DELETE asset/akses/admin/C00120260901`. Diterima: 422 `BUSINESS_RULE_VIOLATION`, "Anda tidak dapat menghapus akses admin akun sendiri." Aturan akun sendiri menolak lebih dulu daripada aturan Admin Aset terakhir.
 - **C2 — Turunkan diri.** Dikirim: `PUT asset/akses/admin/C00120260901` dengan `{"id_role": "C00120261202", "semua_cabang": true}`. Diproses: Dewi satu-satunya Admin Aset aktif, role tujuan bukan bawaan. Diterima: 422 `BUSINESS_RULE_VIOLATION`, "Admin Aset terakhir tidak dapat diturunkan dari role bawaan."
-- **Hasil DB:** tidak ada perubahan; baris `C00120260901` tetap `id_role = C00120261201`, `id_cabang = all`.
+- **Hasil DB:** tidak ada perubahan; baris `C00120260901` tetap `id_asset_role_m = C00120261201`, `id_cabang = all`.
 - **Variasi:** bila Budi kemudian dijadikan Admin Aset kedua (role bawaan, cabang dipaksa `all`), Dewi boleh menurunkan dirinya (200), sesuai INC-01; menghapus diri sendiri tetap ditolak.
 
 #### Ringkasan
 
-Satu perubahan hak akses = satu transaksi pada `asset_role`/`asset_role_modul`/`asset_admin`, berlaku pada request berikutnya tanpa login ulang, dan setiap request admin diperiksa ulang terhadap database.
+Satu perubahan hak akses = satu transaksi pada `asset_role_m`/`asset_role_akses`/`asset_role_admin`, berlaku pada request berikutnya tanpa login ulang, dan setiap request admin diperiksa ulang terhadap database.
 
 ---
 
@@ -1200,9 +1243,10 @@ Satu perubahan hak akses = satu transaksi pada `asset_role`/`asset_role_modul`/`
 
 | Tabel | Operasi |
 |---|---|
-| `asset_role` | INSERT, UPDATE, DELETE, SELECT |
-| `asset_role_modul` | INSERT, DELETE, SELECT |
-| `asset_admin` | INSERT, UPDATE, DELETE, SELECT; kolom baru `id_role`; index baru |
+| `asset_role_m` | INSERT, UPDATE, DELETE, SELECT |
+| `asset_role_akses` | INSERT, DELETE, SELECT |
+| `asset_role_modul_m` | SELECT saja (master modul; diisi oleh seed SQL) |
+| `asset_role_admin` | INSERT, UPDATE, DELETE, SELECT; tabel baru pengganti `asset_admin` (tabel lama tidak dibaca lagi oleh API) |
 | `data_karyawan`, `master_cabang`, `master_departemen`, `master_jabatan`, `master_company`, `users` | SELECT (`master_company` juga `lockForUpdate`) |
 | `asset_data` | SELECT saja (filter cabang pada fitur lain) |
 
@@ -1211,15 +1255,15 @@ Satu perubahan hak akses = satu transaksi pada `asset_role`/`asset_role_modul`/`
 ## 47. Checklist Implementasi
 
 ### Database
-- [x] DBML `asset_role`, `asset_role_modul`, `asset_admin.id_role`
-- [x] File SQL ditulis (DDL, seed role bawaan, backfill, rollback)
-- [ ] SQL dijalankan
+- [x] DBML `asset_role_modul_m`, `asset_role_m`, `asset_role_akses`, `asset_role_admin`
+- [x] File SQL ditulis ulang untuk skema baru (DDL, seed modul, seed role bawaan, salin admin lama, verifikasi, rollback)
+- [ ] SQL dijalankan dan diverifikasi (bagian 8)
 
 ### Backend
 - [x] 12 endpoint `asset/akses/*`, model, controller, exception
 - [x] Middleware terpasang pada seluruh route admin (164 `asset.modul` + 1 `asset.admin` + 11 `asset.pengaturan`)
 - [x] Summary dan penerima notifikasi tersaring per modul
-- [x] Test API lulus (14 + 19 + 9 summary; `tests/Asset` 997 lulus)
+- [x] Test API lulus (14 + 22 + 9 summary; `tests/Asset` 1000 lulus, suite penuh 1033 lulus)
 - [ ] Diuji di server MariaDB
 - [ ] Keputusan modul untuk grup `pendamping`
 - [ ] Bootstrap company tanpa admin
@@ -1236,10 +1280,11 @@ Satu perubahan hak akses = satu transaksi pada `asset_role`/`asset_role_modul`/`
 ### Rilis
 - [ ] Commit
 - [ ] Jalankan SQL sebelum deploy API
+- [ ] Tinjau hasil query pra-migrasi (bagian 0), terutama admin yang cakupan cabangnya melebar menjadi `all`
 - [ ] Deploy API v1.1 sebelum MOBILE v1.1 (RISK-018)
 
 ### Documentation
-- [x] MD dan HTML v1.1
+- [x] MD dan HTML v1.2
 
 ---
 
@@ -1249,3 +1294,4 @@ Satu perubahan hak akses = satu transaksi pada `asset_role`/`asset_role_modul`/`
 |---|---|---|
 | 1.0 | 2026-12-17 | Dokumen pertama Hak Akses Admin Aset (AKS) |
 | 1.1 | 2026-12-17 | Sinkron dengan perubahan API: `GET asset/summary` terbuka untuk semua admin valid (`asset.admin`, kelas `AssetAdminAccess`) dan disaring per modul termasuk `total_asset`; `asset.modul` tanpa kode ditolak (fail-closed); hitungan route 164 + 1 + 11; tabel pemetaan blok summary ke modul (§21.5), API-013, BR-014/015, TC-20 s.d. TC-22, RISK-009 ditutup, RISK-018 baru; jumlah tes diperbarui; ditambah tes controller untuk cakupan cabang dan role pemeliharaan di summary (TC-23, TC-24, RISK-019) |
+| 1.2 | 2026-12-18 | Skema database diganti: `asset_admin` menjadi `asset_role_admin`, `asset_role` menjadi `asset_role_m` (`is_bawaan` menjadi `flag_default`), `asset_role_modul` menjadi `asset_role_akses` (modul disimpan sebagai `id_asset_role_modul_m`), ditambah master baru `asset_role_modul_m` dengan kolom `kode_modul`. Kontrak JSON ke mobile dan route `asset.modul:<kode>` tidak berubah (pemetaan alias di `AssetAkses_m`). SQL ditulis ulang (bagian 0 pra-migrasi, salin admin lama per karyawan, seed modul). §16 s.d. §19, §21.1, §29-§30, §45.4, §46, §47 diperbarui; RISK-001 dan RISK-005 disesuaikan; RISK-020 s.d. RISK-022 baru. Test API: `AssetAksesAdminTest` 22 test (3 baru: kode modul tak dikenal ditolak, akses per company, kesamaan master dengan katalog); suite penuh API 1033 lulus. Review independen APPROVE WITH CHANGES (ditutup di SQL). Mobile tidak berubah dan tidak dijalankan ulang. |

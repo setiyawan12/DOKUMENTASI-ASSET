@@ -457,7 +457,7 @@ Admin: Terima Penyerahan Aset + pilih gudang per aset
 <tbody>
 <tr>
 <td>Admin Asset</td>
-<td><code>asset_admin</code></td>
+<td><code>asset_role_admin</code></td>
 <td>Membuat, mengubah draft, menghapus draft, mengubah jadwal, menerima penyerahan, membatalkan</td>
 </tr>
 <tr>
@@ -472,7 +472,7 @@ Admin: Terima Penyerahan Aset + pilih gudang per aset
 </tr>
 </tbody>
 </table></div>
-<p>Satu karyawan dapat berperan ganda (admin sekaligus PIC). Peran ditentukan per endpoint: endpoint <code>asset/penarikan-ruangan/*</code> memeriksa <code>asset_admin</code>, endpoint <code>asset/karyawan/pic-ruangan/penarikan/*</code> memeriksa karyawan aktif dan keanggotaan PIC pada ruangan transaksi.</p>
+<p>Satu karyawan dapat berperan ganda (admin sekaligus PIC). Peran ditentukan per endpoint: endpoint <code>asset/penarikan-ruangan/*</code> memeriksa <code>asset_role_admin</code>, endpoint <code>asset/karyawan/pic-ruangan/penarikan/*</code> memeriksa karyawan aktif dan keanggotaan PIC pada ruangan transaksi.</p>
 
 <hr />
 
@@ -984,7 +984,7 @@ Admin: Terima Penyerahan Aset + pilih gudang per aset
 <td>Karyawan aktif, nama cabang, departemen</td>
 </tr>
 <tr>
-<td><code>asset_admin</code>, <code>master_company</code></td>
+<td><code>asset_role_admin</code>, <code>master_company</code></td>
 <td>Akses / lock</td>
 <td>Admin aset dan mutex company</td>
 </tr>
@@ -2994,7 +2994,7 @@ Database impact: <code>UPDATE</code> item (<code>konfirmasi_item</code>, <code>k
 
 <h2 id="s34"><span class="sec-no">34</span>Notification</h2>
 
-<p>Dikirim setelah commit oleh controller lewat <code>AssetNotification::send</code> (menelan exception ke log). Penerima <code>semua_pic_ruangan</code> = <strong>semua</strong> PIC ruangan transaksi yang masih aktif (karyawan status <code>1–4</code>, <code>id_karyawan</code> tidak kosong, dibuat unik); <code>ADMIN</code> = semua baris <code>asset_admin</code> company. Tiap penerima mendapat satu baris <code>notif_data</code> (<code>jenis = asset</code>, <code>id_ref</code> = id penarikan, <code>ket_notif</code>, <code>ket_notif_id</code>, <code>ket_notif_en</code>) dan, bila punya <code>token_fcm</code>, push FCM dengan bahasa dari <code>users.lang</code>. Bila tidak ada penerima, hanya log peringatan.</p>
+<p>Dikirim setelah commit oleh controller lewat <code>AssetNotification::send</code> (menelan exception ke log). Penerima <code>semua_pic_ruangan</code> = <strong>semua</strong> PIC ruangan transaksi yang masih aktif (karyawan status <code>1–4</code>, <code>id_karyawan</code> tidak kosong, dibuat unik); <code>ADMIN</code> = semua baris <code>asset_role_admin</code> company. Tiap penerima mendapat satu baris <code>notif_data</code> (<code>jenis = asset</code>, <code>id_ref</code> = id penarikan, <code>ket_notif</code>, <code>ket_notif_id</code>, <code>ket_notif_en</code>) dan, bila punya <code>token_fcm</code>, push FCM dengan bahasa dari <code>users.lang</code>. Bila tidak ada penerima, hanya log peringatan.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>

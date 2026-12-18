@@ -102,7 +102,7 @@ Kedua jalur berakhir di **konfirmasi karyawan**: tiap asset dinilai Normal atau 
 
 | Aktor | Role (di sistem) | Fungsi |
 |---|---|---|
-| Admin Asset | Terdaftar di `asset_admin` + karyawan aktif (`data_karyawan.status` ∈ '1'–'4') | Membuat penambahan; meninjau, menolak, dan mengalokasikan pengajuan |
+| Admin Asset | Terdaftar di `asset_role_admin` + karyawan aktif (`data_karyawan.status` ∈ '1'–'4') | Membuat penambahan; meninjau, menolak, dan mengalokasikan pengajuan |
 | Karyawan | User login (JWT) | Membuat pengajuan; mengonfirmasi asset yang diterima |
 | System | Backend + FCM | Validasi, lock, penomoran, update `asset_data`, `asset_trx_log`, notifikasi |
 
@@ -147,7 +147,7 @@ Kedua jalur berakhir di **konfirmasi karyawan**: tiap asset dinilai Normal atau 
 ## 9. Business Rules
 
 ### BR-001 — Endpoint admin hanya untuk Admin Asset
-`Asset_c::accessError` (asset_admin + karyawan aktif) → 401/403; model memanggil `findAssetAdmin` → 422 "Pengguna tidak terdaftar sebagai admin asset."
+`Asset_c::accessError` (asset_role_admin + karyawan aktif) → 401/403; model memanggil `findAssetAdmin` → 422 "Pengguna tidak terdaftar sebagai admin asset."
 
 ### BR-002 — Penambahan: karyawan wajib dipilih & aktif
 Validasi `id_karyawan` required; `findActiveKaryawan` → "Karyawan tidak ditemukan atau tidak aktif."
@@ -436,7 +436,7 @@ Status `asset_data.status_asset`:
 | `asset_data` | Master | Status & pemegang asset |
 | `asset_kategori_m` | Master | Snapshot kategori asset (Penambahan) dan pohon pilihan asset; **bukan lagi** sumber jenis asset Pengajuan |
 | `data_karyawan`, `master_cabang`, `master_departemen`, `master_jabatan` | Master HR | Karyawan aktif, jabatan, cabang, departemen |
-| `asset_admin` | Master akses | Admin asset |
+| `asset_role_admin` | Master akses | Admin asset |
 | `master_company` | Master | Lock transaksi |
 | `asset_trx_log` | Log | Histori serah terima (`request_karyawan`) |
 | `notif_data`, `users` | Notifikasi | Inbox & token FCM |
@@ -1654,7 +1654,7 @@ Company `CMP001`. Tanggal kejadian 22 Oktober 2026, periode ID `202610`. Belum a
 | KRY0002 | EMP-002 | Sari Contoh | Penerima Penambahan (skenario A) |
 | KRY0003 | EMP-003 | Dewi Contoh | Pemohon Pengajuan (skenario B) |
 
-KRY0099 dan KRY0100 terdaftar di `asset_admin`.
+KRY0099 dan KRY0100 terdaftar di `asset_role_admin`.
 
 **`asset_data`** (semua `status_asset = tersedia`, `pemegang_asset = gudang`, `id_pemegang_asset = ''`, `kondisi_awal = normal`)
 

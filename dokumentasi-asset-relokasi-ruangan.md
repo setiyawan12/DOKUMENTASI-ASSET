@@ -112,12 +112,12 @@ Relokasi Asset Ruangan dipakai Admin/HR untuk **memindahkan aset yang sedang ter
 
 | Aktor | Role | Fungsi |
 |---|---|---|
-| Admin Asset (Admin/HR) | `asset_admin` | Membuat relokasi, konfirmasi ambil (+ pilih gudang aset rusak), approve (+ pilih gudang aset rusak menurut PIC Tujuan) |
+| Admin Asset (Admin/HR) | `asset_role_admin` | Membuat relokasi, konfirmasi ambil (+ pilih gudang aset rusak), approve (+ pilih gudang aset rusak menurut PIC Tujuan) |
 | PIC Ruangan Asal | Karyawan **aktif** yang tercatat di `id_karyawan_pic_asal` header | Melihat relokasinya, pelepasan (checklist) |
 | PIC Ruangan Tujuan | Karyawan **aktif** yang tercatat di `id_karyawan_pic_tujuan` header | Melihat relokasinya, terima (checklist) |
 | System | Backend + FCM | Validasi, lock company, penomoran, snapshot, cek lintas flow, update aset, log, notifikasi |
 
-Satu karyawan dapat berperan ganda: admin sekaligus PIC, atau **PIC Asal sekaligus PIC Tujuan**. Endpoint `asset/relokasi-ruangan/*` memeriksa `asset_admin`; endpoint `asset/karyawan/pic-ruangan/relokasi/*` memeriksa karyawan aktif lalu peran pada header (`rolesOf`).
+Satu karyawan dapat berperan ganda: admin sekaligus PIC, atau **PIC Asal sekaligus PIC Tujuan**. Endpoint `asset/relokasi-ruangan/*` memeriksa `asset_role_admin`; endpoint `asset/karyawan/pic-ruangan/relokasi/*` memeriksa karyawan aktif lalu peran pada header (`rolesOf`).
 
 ---
 
@@ -432,7 +432,7 @@ Tabel relokasi **tidak punya migration Lumen**; skema dikelola lewat SQL manual 
 | `asset_lokasi_pic_m` | Master | PIC terdaftar per ruangan (sumber pilihan PIC saat membuat) |
 | `asset_kategori_m` | Master | Nama kategori untuk snapshot item |
 | `data_karyawan`, `master_cabang`, `master_departemen` | Master HR | Karyawan aktif, nama cabang, departemen |
-| `asset_admin`, `master_company` | Akses / lock | Admin aset dan mutex company |
+| `asset_role_admin`, `master_company` | Akses / lock | Admin aset dan mutex company |
 | `notif_data`, `users` | Notifikasi | Inbox dan token FCM |
 | `asset_trx_penarikan_ruangan(_item)`, retur, penambahan (request), upgrade, kerusakan, pemeliharaan ruangan | Cek lintas flow | Dibaca saat buat relokasi; membaca tabel relokasi untuk kunci balik |
 
@@ -1219,7 +1219,7 @@ Semua pelanggaran aturan dilempar sebagai `InvalidArgumentException` di dalam `D
 
 ## 34. Notification
 
-Dikirim setelah commit oleh controller lewat `AssetNotification::send` (menelan exception ke log). Penerima `pic_asal` / `pic_tujuan` = **satu** karyawan snapshot header (`id_karyawan_pic_asal` / `id_karyawan_pic_tujuan`; `pic_asal_tujuan` digabung dan di-`unique`, sehingga satu orang yang berperan ganda menerima satu notifikasi); `ADMIN` = semua baris `asset_admin` company. Tiap penerima mendapat satu baris `notif_data` (`jenis = asset`, `id_ref` = id relokasi, `ket_notif`, `ket_notif_id`, `ket_notif_en`) dan, bila punya `token_fcm`, push FCM dengan bahasa dari `users.lang`. Bila tidak ada penerima, hanya log peringatan.
+Dikirim setelah commit oleh controller lewat `AssetNotification::send` (menelan exception ke log). Penerima `pic_asal` / `pic_tujuan` = **satu** karyawan snapshot header (`id_karyawan_pic_asal` / `id_karyawan_pic_tujuan`; `pic_asal_tujuan` digabung dan di-`unique`, sehingga satu orang yang berperan ganda menerima satu notifikasi); `ADMIN` = semua baris `asset_role_admin` company. Tiap penerima mendapat satu baris `notif_data` (`jenis = asset`, `id_ref` = id relokasi, `ket_notif`, `ket_notif_id`, `ket_notif_en`) dan, bila punya `token_fcm`, push FCM dengan bahasa dari `users.lang`. Bila tidak ada penerima, hanya log peringatan.
 
 | Event | Trigger | Penerima | Judul (id) | Pesan (id) | Rute |
 |---|---|---|---|---|---|

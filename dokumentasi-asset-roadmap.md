@@ -176,7 +176,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | tidak ada |
-| Hanya dibaca | `asset_admin`, `asset_data`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_trx_garansi`, `asset_trx_kerusakan_ruangan`, `asset_trx_kerusakan_ruangan_item`, `asset_trx_pemeliharaan_gudang`, `asset_trx_pemeliharaan_gudang_item`, `asset_trx_pemeliharaan_karyawan`, `asset_trx_pemeliharaan_karyawan_item`, `asset_trx_pemeliharaan_karyawan_jadwal`, `asset_trx_pemeliharaan_ruangan`, `asset_trx_pemeliharaan_ruangan_item`, `asset_trx_pemeliharaan_ruangan_jadwal`, `asset_trx_peminjaman_karyawan`, `asset_trx_peminjaman_karyawan_item`, `asset_trx_penarikan_karyawan`, `asset_trx_penarikan_karyawan_item`, `asset_trx_penarikan_relasi`, `asset_trx_penarikan_ruangan`, `asset_trx_penarikan_ruangan_item`, `asset_trx_perbaikan`, `asset_trx_relokasi_ruangan`, `asset_trx_relokasi_ruangan_item`, `asset_trx_request_karyawan`, `asset_trx_request_karyawan_item`, `asset_trx_request_ruangan`, `asset_trx_request_ruangan_item`, `asset_trx_request_ruangan_jadwal`, `asset_trx_retur_karyawan`, `asset_trx_retur_karyawan_item`, `asset_trx_retur_ruangan`, `asset_trx_retur_ruangan_item`, `asset_trx_rusak_karyawan`, `asset_trx_rusak_karyawan_item`, `asset_trx_upgrade_karyawan`, `asset_trx_upgrade_karyawan_item`, `asset_trx_upgrade_ruangan`, `asset_trx_upgrade_ruangan_item`, `data_karyawan` |
+| Hanya dibaca | `asset_role_admin`, `asset_data`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_trx_garansi`, `asset_trx_kerusakan_ruangan`, `asset_trx_kerusakan_ruangan_item`, `asset_trx_pemeliharaan_gudang`, `asset_trx_pemeliharaan_gudang_item`, `asset_trx_pemeliharaan_karyawan`, `asset_trx_pemeliharaan_karyawan_item`, `asset_trx_pemeliharaan_karyawan_jadwal`, `asset_trx_pemeliharaan_ruangan`, `asset_trx_pemeliharaan_ruangan_item`, `asset_trx_pemeliharaan_ruangan_jadwal`, `asset_trx_peminjaman_karyawan`, `asset_trx_peminjaman_karyawan_item`, `asset_trx_penarikan_karyawan`, `asset_trx_penarikan_karyawan_item`, `asset_trx_penarikan_relasi`, `asset_trx_penarikan_ruangan`, `asset_trx_penarikan_ruangan_item`, `asset_trx_perbaikan`, `asset_trx_relokasi_ruangan`, `asset_trx_relokasi_ruangan_item`, `asset_trx_request_karyawan`, `asset_trx_request_karyawan_item`, `asset_trx_request_ruangan`, `asset_trx_request_ruangan_item`, `asset_trx_request_ruangan_jadwal`, `asset_trx_retur_karyawan`, `asset_trx_retur_karyawan_item`, `asset_trx_retur_ruangan`, `asset_trx_retur_ruangan_item`, `asset_trx_rusak_karyawan`, `asset_trx_rusak_karyawan_item`, `asset_trx_upgrade_karyawan`, `asset_trx_upgrade_karyawan_item`, `asset_trx_upgrade_ruangan`, `asset_trx_upgrade_ruangan_item`, `data_karyawan` |
 
 ### Test
 
@@ -242,7 +242,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | tidak ada |
-| Hanya dibaca | `asset_admin`, `asset_data`, `asset_data_item`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_trx_garansi`, `asset_trx_garansi_item`, `asset_trx_log`, `asset_trx_onboarding_karyawan`, `asset_trx_onboarding_karyawan_item`, `asset_trx_pemeliharaan_gudang`, `asset_trx_pemeliharaan_gudang_item`, `asset_trx_pemeliharaan_karyawan`, `asset_trx_pemeliharaan_karyawan_item`, `asset_trx_pemeliharaan_karyawan_jadwal`, `asset_trx_pemeliharaan_ruangan`, `asset_trx_pemeliharaan_ruangan_item`, `asset_trx_peminjaman_karyawan`, `asset_trx_peminjaman_karyawan_item`, `asset_trx_penarikan_relasi`, `asset_trx_perbaikan`, `asset_trx_perbaikan_item`, `asset_trx_request_karyawan`, `asset_trx_request_karyawan_item`, `asset_trx_retur_karyawan`, `asset_trx_retur_karyawan_item`, `asset_trx_rusak_karyawan`, `asset_trx_rusak_karyawan_item`, `asset_trx_upgrade_karyawan`, `asset_trx_upgrade_karyawan_item`, `asset_vendor_m`, `data_karyawan` |
+| Hanya dibaca | `asset_role_admin`, `asset_data`, `asset_data_item`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_trx_garansi`, `asset_trx_garansi_item`, `asset_trx_log`, `asset_trx_onboarding_karyawan`, `asset_trx_onboarding_karyawan_item`, `asset_trx_pemeliharaan_gudang`, `asset_trx_pemeliharaan_gudang_item`, `asset_trx_pemeliharaan_karyawan`, `asset_trx_pemeliharaan_karyawan_item`, `asset_trx_pemeliharaan_karyawan_jadwal`, `asset_trx_pemeliharaan_ruangan`, `asset_trx_pemeliharaan_ruangan_item`, `asset_trx_peminjaman_karyawan`, `asset_trx_peminjaman_karyawan_item`, `asset_trx_penarikan_relasi`, `asset_trx_perbaikan`, `asset_trx_perbaikan_item`, `asset_trx_request_karyawan`, `asset_trx_request_karyawan_item`, `asset_trx_retur_karyawan`, `asset_trx_retur_karyawan_item`, `asset_trx_rusak_karyawan`, `asset_trx_rusak_karyawan_item`, `asset_trx_upgrade_karyawan`, `asset_trx_upgrade_karyawan_item`, `asset_vendor_m`, `data_karyawan` |
 
 ### Test
 
@@ -303,7 +303,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_pendamping_m` |
-| Hanya dibaca | `asset_admin`, `asset_trx_garansi`, `asset_trx_pemeliharaan_gudang`, `asset_trx_perbaikan`, `data_karyawan` |
+| Hanya dibaca | `asset_role_admin`, `asset_trx_garansi`, `asset_trx_pemeliharaan_gudang`, `asset_trx_perbaikan`, `data_karyawan` |
 
 ### Test
 
@@ -438,7 +438,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_data`, `asset_trx_request_karyawan`, `asset_trx_request_karyawan_item` |
-| Hanya dibaca | `asset_admin`, `asset_kategori_m`, `data_karyawan`, `master_cabang`, `master_departemen`, `master_jabatan` |
+| Hanya dibaca | `asset_role_admin`, `asset_kategori_m`, `data_karyawan`, `master_cabang`, `master_departemen`, `master_jabatan` |
 
 ### Test
 
@@ -512,7 +512,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_data`, `asset_trx_log`, `asset_trx_request_karyawan`, `asset_trx_request_karyawan_item` |
-| Hanya dibaca | `asset_admin`, `asset_kategori_m`, `data_karyawan`, `master_cabang`, `master_departemen`, `master_jabatan` |
+| Hanya dibaca | `asset_role_admin`, `asset_kategori_m`, `data_karyawan`, `master_cabang`, `master_departemen`, `master_jabatan` |
 
 ### Test
 
@@ -595,7 +595,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_data`, `asset_trx_log`, `asset_trx_peminjaman_karyawan`, `asset_trx_peminjaman_karyawan_item` |
-| Hanya dibaca | `asset_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_trx_penarikan_karyawan`, `asset_trx_penarikan_karyawan_item`, `asset_trx_penarikan_relasi`, `data_karyawan`, `master_cabang`, `master_departemen`, `master_jabatan` |
+| Hanya dibaca | `asset_role_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_trx_penarikan_karyawan`, `asset_trx_penarikan_karyawan_item`, `asset_trx_penarikan_relasi`, `data_karyawan`, `master_cabang`, `master_departemen`, `master_jabatan` |
 
 ### Test
 
@@ -675,7 +675,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_data`, `asset_trx_rusak_karyawan`, `asset_trx_rusak_karyawan_item` |
-| Hanya dibaca | `asset_admin`, `asset_kategori_m`, `asset_trx_pemeliharaan_karyawan`, `asset_trx_pemeliharaan_karyawan_item`, `asset_trx_penarikan_karyawan`, `asset_trx_penarikan_karyawan_item`, `asset_trx_retur_karyawan`, `asset_trx_retur_karyawan_item`, `asset_trx_upgrade_karyawan`, `asset_trx_upgrade_karyawan_item`, `data_karyawan`, `master_cabang`, `master_departemen`, `master_jabatan` |
+| Hanya dibaca | `asset_role_admin`, `asset_kategori_m`, `asset_trx_pemeliharaan_karyawan`, `asset_trx_pemeliharaan_karyawan_item`, `asset_trx_penarikan_karyawan`, `asset_trx_penarikan_karyawan_item`, `asset_trx_retur_karyawan`, `asset_trx_retur_karyawan_item`, `asset_trx_upgrade_karyawan`, `asset_trx_upgrade_karyawan_item`, `data_karyawan`, `master_cabang`, `master_departemen`, `master_jabatan` |
 
 ### Test
 
@@ -755,7 +755,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_data`, `asset_data_item`, `asset_trx_upgrade_karyawan`, `asset_trx_upgrade_karyawan_item` |
-| Hanya dibaca | `asset_admin`, `asset_kategori_m`, `asset_trx_pemeliharaan_karyawan`, `asset_trx_pemeliharaan_karyawan_item`, `asset_trx_penarikan_karyawan`, `asset_trx_penarikan_karyawan_item`, `asset_trx_retur_karyawan`, `asset_trx_retur_karyawan_item`, `asset_trx_rusak_karyawan`, `asset_trx_rusak_karyawan_item`, `data_karyawan`, `master_cabang`, `master_departemen` |
+| Hanya dibaca | `asset_role_admin`, `asset_kategori_m`, `asset_trx_pemeliharaan_karyawan`, `asset_trx_pemeliharaan_karyawan_item`, `asset_trx_penarikan_karyawan`, `asset_trx_penarikan_karyawan_item`, `asset_trx_retur_karyawan`, `asset_trx_retur_karyawan_item`, `asset_trx_rusak_karyawan`, `asset_trx_rusak_karyawan_item`, `data_karyawan`, `master_cabang`, `master_departemen` |
 
 ### Test
 
@@ -840,7 +840,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_data`, `asset_pendamping_m`, `asset_trx_pemeliharaan_karyawan`, `asset_trx_pemeliharaan_karyawan_item`, `asset_trx_pemeliharaan_karyawan_jadwal`, `asset_trx_request_karyawan`, `asset_trx_request_karyawan_item` |
-| Hanya dibaca | `asset_admin`, `asset_kategori_m`, `asset_trx_penarikan_karyawan`, `asset_trx_penarikan_karyawan_item`, `asset_trx_retur_karyawan`, `asset_trx_retur_karyawan_item`, `asset_trx_rusak_karyawan`, `asset_trx_rusak_karyawan_item`, `asset_trx_upgrade_karyawan`, `asset_trx_upgrade_karyawan_item`, `asset_vendor_m`, `data_karyawan`, `master_cabang`, `master_departemen`, `master_jabatan` |
+| Hanya dibaca | `asset_role_admin`, `asset_kategori_m`, `asset_trx_penarikan_karyawan`, `asset_trx_penarikan_karyawan_item`, `asset_trx_retur_karyawan`, `asset_trx_retur_karyawan_item`, `asset_trx_rusak_karyawan`, `asset_trx_rusak_karyawan_item`, `asset_trx_upgrade_karyawan`, `asset_trx_upgrade_karyawan_item`, `asset_vendor_m`, `data_karyawan`, `master_cabang`, `master_departemen`, `master_jabatan` |
 
 ### Test
 
@@ -915,7 +915,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_data`, `asset_trx_log`, `asset_trx_retur_karyawan`, `asset_trx_retur_karyawan_item` |
-| Hanya dibaca | `asset_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_trx_pemeliharaan_karyawan`, `asset_trx_pemeliharaan_karyawan_item`, `asset_trx_penarikan_karyawan`, `asset_trx_penarikan_karyawan_item`, `asset_trx_rusak_karyawan`, `asset_trx_rusak_karyawan_item`, `asset_trx_upgrade_karyawan`, `asset_trx_upgrade_karyawan_item`, `data_karyawan`, `master_cabang`, `master_departemen`, `master_jabatan` |
+| Hanya dibaca | `asset_role_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_trx_pemeliharaan_karyawan`, `asset_trx_pemeliharaan_karyawan_item`, `asset_trx_penarikan_karyawan`, `asset_trx_penarikan_karyawan_item`, `asset_trx_rusak_karyawan`, `asset_trx_rusak_karyawan_item`, `asset_trx_upgrade_karyawan`, `asset_trx_upgrade_karyawan_item`, `data_karyawan`, `master_cabang`, `master_departemen`, `master_jabatan` |
 
 ### Test
 
@@ -990,7 +990,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_data`, `asset_trx_log`, `asset_trx_peminjaman_karyawan`, `asset_trx_peminjaman_karyawan_item`, `asset_trx_penarikan_karyawan`, `asset_trx_penarikan_karyawan_item`, `asset_trx_penarikan_relasi` |
-| Hanya dibaca | `asset_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_trx_onboarding_karyawan`, `asset_trx_onboarding_karyawan_item`, `asset_trx_pemeliharaan_karyawan`, `asset_trx_pemeliharaan_karyawan_item`, `asset_trx_request_karyawan`, `asset_trx_request_karyawan_item`, `asset_trx_retur_karyawan`, `asset_trx_retur_karyawan_item`, `asset_trx_rusak_karyawan`, `asset_trx_rusak_karyawan_item`, `asset_trx_upgrade_karyawan`, `asset_trx_upgrade_karyawan_item`, `data_karyawan`, `master_cabang`, `master_departemen`, `master_jabatan` |
+| Hanya dibaca | `asset_role_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_trx_onboarding_karyawan`, `asset_trx_onboarding_karyawan_item`, `asset_trx_pemeliharaan_karyawan`, `asset_trx_pemeliharaan_karyawan_item`, `asset_trx_request_karyawan`, `asset_trx_request_karyawan_item`, `asset_trx_retur_karyawan`, `asset_trx_retur_karyawan_item`, `asset_trx_rusak_karyawan`, `asset_trx_rusak_karyawan_item`, `asset_trx_upgrade_karyawan`, `asset_trx_upgrade_karyawan_item`, `data_karyawan`, `master_cabang`, `master_departemen`, `master_jabatan` |
 
 ### Test
 
@@ -1128,7 +1128,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_data`, `asset_trx_request_ruangan`, `asset_trx_request_ruangan_item`, `asset_trx_request_ruangan_jadwal` |
-| Hanya dibaca | `asset_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `data_karyawan`, `master_cabang`, `master_departemen` |
+| Hanya dibaca | `asset_role_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `data_karyawan`, `master_cabang`, `master_departemen` |
 
 ### Test
 
@@ -1208,7 +1208,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_data`, `asset_trx_kerusakan_ruangan`, `asset_trx_kerusakan_ruangan_item` |
-| Hanya dibaca | `asset_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_trx_pemeliharaan_ruangan`, `asset_trx_pemeliharaan_ruangan_item`, `asset_trx_penarikan_ruangan`, `asset_trx_penarikan_ruangan_item`, `asset_trx_relokasi_ruangan`, `asset_trx_relokasi_ruangan_item`, `asset_trx_request_ruangan`, `asset_trx_request_ruangan_item`, `asset_trx_retur_ruangan`, `asset_trx_retur_ruangan_item`, `asset_trx_upgrade_ruangan`, `asset_trx_upgrade_ruangan_item`, `data_karyawan`, `master_cabang`, `master_departemen` |
+| Hanya dibaca | `asset_role_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_trx_pemeliharaan_ruangan`, `asset_trx_pemeliharaan_ruangan_item`, `asset_trx_penarikan_ruangan`, `asset_trx_penarikan_ruangan_item`, `asset_trx_relokasi_ruangan`, `asset_trx_relokasi_ruangan_item`, `asset_trx_request_ruangan`, `asset_trx_request_ruangan_item`, `asset_trx_retur_ruangan`, `asset_trx_retur_ruangan_item`, `asset_trx_upgrade_ruangan`, `asset_trx_upgrade_ruangan_item`, `data_karyawan`, `master_cabang`, `master_departemen` |
 
 ### Test
 
@@ -1284,7 +1284,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_data`, `asset_data_item`, `asset_trx_upgrade_ruangan`, `asset_trx_upgrade_ruangan_item` |
-| Hanya dibaca | `asset_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_trx_kerusakan_ruangan`, `asset_trx_kerusakan_ruangan_item`, `asset_trx_pemeliharaan_ruangan`, `asset_trx_pemeliharaan_ruangan_item`, `asset_trx_penarikan_ruangan`, `asset_trx_penarikan_ruangan_item`, `asset_trx_relokasi_ruangan`, `asset_trx_relokasi_ruangan_item`, `asset_trx_request_ruangan`, `asset_trx_request_ruangan_item`, `asset_trx_retur_ruangan`, `asset_trx_retur_ruangan_item`, `data_karyawan`, `master_cabang`, `master_departemen` |
+| Hanya dibaca | `asset_role_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_trx_kerusakan_ruangan`, `asset_trx_kerusakan_ruangan_item`, `asset_trx_pemeliharaan_ruangan`, `asset_trx_pemeliharaan_ruangan_item`, `asset_trx_penarikan_ruangan`, `asset_trx_penarikan_ruangan_item`, `asset_trx_relokasi_ruangan`, `asset_trx_relokasi_ruangan_item`, `asset_trx_request_ruangan`, `asset_trx_request_ruangan_item`, `asset_trx_retur_ruangan`, `asset_trx_retur_ruangan_item`, `data_karyawan`, `master_cabang`, `master_departemen` |
 
 ### Test
 
@@ -1365,7 +1365,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_data`, `asset_trx_pemeliharaan_ruangan`, `asset_trx_pemeliharaan_ruangan_item`, `asset_trx_pemeliharaan_ruangan_jadwal`, `asset_trx_request_ruangan`, `asset_trx_request_ruangan_item`, `asset_trx_request_ruangan_jadwal` |
-| Hanya dibaca | `asset_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_pendamping_m`, `asset_trx_kerusakan_ruangan`, `asset_trx_kerusakan_ruangan_item`, `asset_trx_penarikan_ruangan`, `asset_trx_penarikan_ruangan_item`, `asset_trx_relokasi_ruangan`, `asset_trx_relokasi_ruangan_item`, `asset_trx_retur_ruangan`, `asset_trx_retur_ruangan_item`, `asset_trx_upgrade_ruangan`, `asset_trx_upgrade_ruangan_item`, `asset_vendor_m`, `data_karyawan`, `master_cabang`, `master_departemen` |
+| Hanya dibaca | `asset_role_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_pendamping_m`, `asset_trx_kerusakan_ruangan`, `asset_trx_kerusakan_ruangan_item`, `asset_trx_penarikan_ruangan`, `asset_trx_penarikan_ruangan_item`, `asset_trx_relokasi_ruangan`, `asset_trx_relokasi_ruangan_item`, `asset_trx_retur_ruangan`, `asset_trx_retur_ruangan_item`, `asset_trx_upgrade_ruangan`, `asset_trx_upgrade_ruangan_item`, `asset_vendor_m`, `data_karyawan`, `master_cabang`, `master_departemen` |
 
 ### Test
 
@@ -1436,7 +1436,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_data`, `asset_trx_log`, `asset_trx_retur_ruangan`, `asset_trx_retur_ruangan_item` |
-| Hanya dibaca | `asset_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_trx_kerusakan_ruangan`, `asset_trx_kerusakan_ruangan_item`, `asset_trx_pemeliharaan_ruangan`, `asset_trx_pemeliharaan_ruangan_item`, `asset_trx_penarikan_ruangan`, `asset_trx_penarikan_ruangan_item`, `asset_trx_relokasi_ruangan`, `asset_trx_relokasi_ruangan_item`, `asset_trx_request_ruangan`, `asset_trx_request_ruangan_item`, `asset_trx_rusak_karyawan`, `asset_trx_rusak_karyawan_item`, `asset_trx_upgrade_karyawan`, `asset_trx_upgrade_karyawan_item`, `asset_trx_upgrade_ruangan`, `asset_trx_upgrade_ruangan_item`, `data_karyawan`, `master_cabang`, `master_departemen` |
+| Hanya dibaca | `asset_role_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_trx_kerusakan_ruangan`, `asset_trx_kerusakan_ruangan_item`, `asset_trx_pemeliharaan_ruangan`, `asset_trx_pemeliharaan_ruangan_item`, `asset_trx_penarikan_ruangan`, `asset_trx_penarikan_ruangan_item`, `asset_trx_relokasi_ruangan`, `asset_trx_relokasi_ruangan_item`, `asset_trx_request_ruangan`, `asset_trx_request_ruangan_item`, `asset_trx_rusak_karyawan`, `asset_trx_rusak_karyawan_item`, `asset_trx_upgrade_karyawan`, `asset_trx_upgrade_karyawan_item`, `asset_trx_upgrade_ruangan`, `asset_trx_upgrade_ruangan_item`, `data_karyawan`, `master_cabang`, `master_departemen` |
 
 ### Test
 
@@ -1514,7 +1514,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_data`, `asset_trx_log`, `asset_trx_penarikan_ruangan`, `asset_trx_penarikan_ruangan_item` |
-| Hanya dibaca | `asset_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_trx_kerusakan_ruangan`, `asset_trx_kerusakan_ruangan_item`, `asset_trx_pemeliharaan_ruangan`, `asset_trx_pemeliharaan_ruangan_item`, `asset_trx_relokasi_ruangan`, `asset_trx_relokasi_ruangan_item`, `asset_trx_request_ruangan`, `asset_trx_request_ruangan_item`, `asset_trx_retur_ruangan`, `asset_trx_retur_ruangan_item`, `asset_trx_upgrade_ruangan`, `asset_trx_upgrade_ruangan_item`, `data_karyawan`, `master_cabang`, `master_departemen` |
+| Hanya dibaca | `asset_role_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_trx_kerusakan_ruangan`, `asset_trx_kerusakan_ruangan_item`, `asset_trx_pemeliharaan_ruangan`, `asset_trx_pemeliharaan_ruangan_item`, `asset_trx_relokasi_ruangan`, `asset_trx_relokasi_ruangan_item`, `asset_trx_request_ruangan`, `asset_trx_request_ruangan_item`, `asset_trx_retur_ruangan`, `asset_trx_retur_ruangan_item`, `asset_trx_upgrade_ruangan`, `asset_trx_upgrade_ruangan_item`, `data_karyawan`, `master_cabang`, `master_departemen` |
 
 ### Test
 
@@ -1591,7 +1591,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_data`, `asset_trx_relokasi_ruangan`, `asset_trx_relokasi_ruangan_item` |
-| Hanya dibaca | `asset_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_trx_kerusakan_ruangan`, `asset_trx_kerusakan_ruangan_item`, `asset_trx_pemeliharaan_ruangan`, `asset_trx_pemeliharaan_ruangan_item`, `asset_trx_penarikan_ruangan`, `asset_trx_penarikan_ruangan_item`, `asset_trx_request_ruangan`, `asset_trx_request_ruangan_item`, `asset_trx_retur_ruangan`, `asset_trx_retur_ruangan_item`, `asset_trx_upgrade_ruangan`, `asset_trx_upgrade_ruangan_item`, `data_karyawan`, `master_cabang`, `master_departemen` |
+| Hanya dibaca | `asset_role_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_trx_kerusakan_ruangan`, `asset_trx_kerusakan_ruangan_item`, `asset_trx_pemeliharaan_ruangan`, `asset_trx_pemeliharaan_ruangan_item`, `asset_trx_penarikan_ruangan`, `asset_trx_penarikan_ruangan_item`, `asset_trx_request_ruangan`, `asset_trx_request_ruangan_item`, `asset_trx_retur_ruangan`, `asset_trx_retur_ruangan_item`, `asset_trx_upgrade_ruangan`, `asset_trx_upgrade_ruangan_item`, `data_karyawan`, `master_cabang`, `master_departemen` |
 
 ### Test
 
@@ -1666,7 +1666,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_data`, `asset_trx_pemeliharaan_gudang`, `asset_trx_pemeliharaan_gudang_item` |
-| Hanya dibaca | `asset_admin`, `asset_kategori_m`, `asset_pendamping_m`, `asset_vendor_m`, `data_karyawan` |
+| Hanya dibaca | `asset_role_admin`, `asset_kategori_m`, `asset_pendamping_m`, `asset_vendor_m`, `data_karyawan` |
 
 ### Test
 
@@ -1725,7 +1725,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | tidak ada |
-| Hanya dibaca | `asset_admin`, `asset_data`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_trx_kerusakan_ruangan`, `asset_trx_kerusakan_ruangan_item`, `asset_trx_pemeliharaan_gudang`, `asset_trx_pemeliharaan_gudang_item`, `asset_trx_pemeliharaan_karyawan`, `asset_trx_pemeliharaan_karyawan_item`, `asset_trx_pemeliharaan_ruangan`, `asset_trx_pemeliharaan_ruangan_item`, `asset_trx_penarikan_ruangan`, `asset_trx_penarikan_ruangan_item`, `asset_trx_relokasi_ruangan`, `asset_trx_relokasi_ruangan_item`, `asset_trx_request_ruangan`, `asset_trx_request_ruangan_item`, `asset_trx_retur_ruangan`, `asset_trx_retur_ruangan_item`, `asset_trx_upgrade_ruangan`, `asset_trx_upgrade_ruangan_item`, `data_karyawan` |
+| Hanya dibaca | `asset_role_admin`, `asset_data`, `asset_kategori_m`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_trx_kerusakan_ruangan`, `asset_trx_kerusakan_ruangan_item`, `asset_trx_pemeliharaan_gudang`, `asset_trx_pemeliharaan_gudang_item`, `asset_trx_pemeliharaan_karyawan`, `asset_trx_pemeliharaan_karyawan_item`, `asset_trx_pemeliharaan_ruangan`, `asset_trx_pemeliharaan_ruangan_item`, `asset_trx_penarikan_ruangan`, `asset_trx_penarikan_ruangan_item`, `asset_trx_relokasi_ruangan`, `asset_trx_relokasi_ruangan_item`, `asset_trx_request_ruangan`, `asset_trx_request_ruangan_item`, `asset_trx_retur_ruangan`, `asset_trx_retur_ruangan_item`, `asset_trx_upgrade_ruangan`, `asset_trx_upgrade_ruangan_item`, `data_karyawan` |
 
 ### Test
 
@@ -1783,7 +1783,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | tidak ada |
-| Hanya dibaca | `asset_admin`, `asset_data`, `asset_kategori_m`, `asset_lokasi_m`, `asset_trx_log`, `asset_vendor_m`, `data_karyawan` |
+| Hanya dibaca | `asset_role_admin`, `asset_data`, `asset_kategori_m`, `asset_lokasi_m`, `asset_trx_log`, `asset_vendor_m`, `data_karyawan` |
 
 ### Test
 
@@ -1869,7 +1869,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_data`, `asset_trx_perbaikan`, `asset_trx_perbaikan_item`, `asset_trx_perbaikan_progres` |
-| Hanya dibaca | `asset_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_pendamping_m`, `asset_trx_garansi_item`, `asset_vendor_m`, `data_karyawan` |
+| Hanya dibaca | `asset_role_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_pendamping_m`, `asset_trx_garansi_item`, `asset_vendor_m`, `data_karyawan` |
 
 ### Test
 
@@ -1950,7 +1950,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_data`, `asset_trx_garansi`, `asset_trx_garansi_item` |
-| Hanya dibaca | `asset_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_pendamping_m`, `asset_vendor_m`, `data_karyawan` |
+| Hanya dibaca | `asset_role_admin`, `asset_kategori_m`, `asset_lokasi_m`, `asset_pendamping_m`, `asset_vendor_m`, `data_karyawan` |
 
 ### Test
 
@@ -2006,7 +2006,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | tidak ada |
-| Hanya dibaca | `asset_admin`, `asset_data`, `asset_kategori_m`, `asset_trx_log`, `asset_trx_penarikan_relasi`, `data_karyawan` |
+| Hanya dibaca | `asset_role_admin`, `asset_data`, `asset_kategori_m`, `asset_trx_log`, `asset_trx_penarikan_relasi`, `data_karyawan` |
 
 ### Test
 
@@ -2066,7 +2066,7 @@ flowchart TD
 | Akses | Tabel |
 |---|---|
 | Ditulis (POST/PUT/DELETE) | `asset_data`, `asset_trx_disposal` |
-| Hanya dibaca | `asset_admin`, `asset_kategori_m`, `asset_lokasi_m`, `data_karyawan` |
+| Hanya dibaca | `asset_role_admin`, `asset_kategori_m`, `asset_lokasi_m`, `data_karyawan` |
 
 ### Test
 

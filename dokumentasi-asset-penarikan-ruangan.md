@@ -100,11 +100,11 @@ Penarikan Asset Ruangan dipakai Admin Asset untuk **menarik aset dari sebuah rua
 
 | Aktor | Role | Fungsi |
 |---|---|---|
-| Admin Asset | `asset_admin` | Membuat, mengubah draft, menghapus draft, mengubah jadwal, menerima penyerahan, membatalkan |
+| Admin Asset | `asset_role_admin` | Membuat, mengubah draft, menghapus draft, mengubah jadwal, menerima penyerahan, membatalkan |
 | PIC Ruangan | Karyawan **aktif** yang terdaftar di `asset_lokasi_pic_m` untuk ruangan itu | Melihat penarikan ruangannya (tanpa draft), mengisi kondisi tiap aset, konfirmasi |
 | System | Backend + FCM | Validasi, lock company, penomoran, snapshot, cek lintas flow, update aset, log, notifikasi |
 
-Satu karyawan dapat berperan ganda (admin sekaligus PIC). Peran ditentukan per endpoint: endpoint `asset/penarikan-ruangan/*` memeriksa `asset_admin`, endpoint `asset/karyawan/pic-ruangan/penarikan/*` memeriksa karyawan aktif dan keanggotaan PIC pada ruangan transaksi.
+Satu karyawan dapat berperan ganda (admin sekaligus PIC). Peran ditentukan per endpoint: endpoint `asset/penarikan-ruangan/*` memeriksa `asset_role_admin`, endpoint `asset/karyawan/pic-ruangan/penarikan/*` memeriksa karyawan aktif dan keanggotaan PIC pada ruangan transaksi.
 
 ---
 
@@ -400,7 +400,7 @@ Tabel penarikan ruangan **tidak punya migration Lumen** dan SQL pembuatnya **tid
 | `asset_lokasi_pic_m` | Master | PIC terdaftar per ruangan (dasar hak akses dan notifikasi) |
 | `asset_kategori_m` | Master | Nama kategori untuk snapshot item |
 | `data_karyawan`, `master_cabang`, `master_departemen` | Master HR | Karyawan aktif, nama cabang, departemen |
-| `asset_admin`, `master_company` | Akses / lock | Admin aset dan mutex company |
+| `asset_role_admin`, `master_company` | Akses / lock | Admin aset dan mutex company |
 | `notif_data`, `users` | Notifikasi | Inbox dan token FCM |
 | `asset_trx_penarikan_karyawan` | Tabel lain | **Enum `status_approval` dibagi**: nilai `dibatalkan` ditambahkan juga di sini oleh SQL batal, tetapi alur karyawan tidak memakainya |
 | `asset_trx_retur_ruangan(_item)`, penambahan, upgrade, kerusakan, pemeliharaan ruangan | Cek lintas flow | Dibaca saat buat/konfirmasi/terima |
@@ -1179,7 +1179,7 @@ Tab **Karyawan | Ruangan** hanya untuk karyawan yang juga PIC ruangan (`bisaUntu
 
 ## 34. Notification
 
-Dikirim setelah commit oleh controller lewat `AssetNotification::send` (menelan exception ke log). Penerima `semua_pic_ruangan` = **semua** PIC ruangan transaksi yang masih aktif (karyawan status `1–4`, `id_karyawan` tidak kosong, dibuat unik); `ADMIN` = semua baris `asset_admin` company. Tiap penerima mendapat satu baris `notif_data` (`jenis = asset`, `id_ref` = id penarikan, `ket_notif`, `ket_notif_id`, `ket_notif_en`) dan, bila punya `token_fcm`, push FCM dengan bahasa dari `users.lang`. Bila tidak ada penerima, hanya log peringatan.
+Dikirim setelah commit oleh controller lewat `AssetNotification::send` (menelan exception ke log). Penerima `semua_pic_ruangan` = **semua** PIC ruangan transaksi yang masih aktif (karyawan status `1–4`, `id_karyawan` tidak kosong, dibuat unik); `ADMIN` = semua baris `asset_role_admin` company. Tiap penerima mendapat satu baris `notif_data` (`jenis = asset`, `id_ref` = id penarikan, `ket_notif`, `ket_notif_id`, `ket_notif_en`) dan, bila punya `token_fcm`, push FCM dengan bahasa dari `users.lang`. Bila tidak ada penerima, hanya log peringatan.
 
 | Event | Trigger | Penerima | Judul | Pesan (id) | Rute |
 |---|---|---|---|---|---|

@@ -96,7 +96,7 @@ Selama proses, **pemegang asset tetap karyawan**; hanya `status_asset` yang beru
 | Aktor | Role | Fungsi |
 |---|---|---|
 | Karyawan | User login aktif, pemegang asset | Mengajukan (Jalur A), menyerahkan asset, menerima asset hasil upgrade (sekaligus menyelesaikan transaksi) |
-| Admin Asset | `asset_admin` + karyawan aktif | Review, membuat upgrade (Jalur B), jadwal, input hasil |
+| Admin Asset | `asset_role_admin` + karyawan aktif | Review, membuat upgrade (Jalur B), jadwal, input hasil |
 | Teknisi | Di luar sistem | ⚠️ Belum ditemukan: tidak ada entitas/aktor teknisi di kode |
 | System | Backend + FCM | Validasi, lock, penomoran, update asset & atribut, log, notifikasi |
 
@@ -364,7 +364,7 @@ Status `asset_data`:
 | `asset_kategori_m` | Master | Snapshot kategori |
 | `asset_trx_log` | Log | `upgrade_karyawan` (enum ditambah oleh migration) |
 | `data_karyawan`, `master_cabang`, `master_departemen` | Master HR | |
-| `asset_admin`, `master_company` | Akses / lock | |
+| `asset_role_admin`, `master_company` | Akses / lock | |
 | `notif_data`, `users` | Notifikasi | |
 
 > ⚠️ Belum ditemukan: migration `CREATE TABLE` untuk kedua tabel; migration `2026_09_26_000001` hanya menambah kolom workflow, index, dan tipe log.

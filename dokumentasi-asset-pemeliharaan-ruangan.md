@@ -99,7 +99,7 @@ Pada hari pelaksanaan **PIC Pendamping** mengisi checklist per item terpilih dan
 
 | Aktor | Role | Fungsi |
 |---|---|---|
-| Admin/HR | `asset_admin` + karyawan aktif | Mulai PM, usul/ubah jadwal, setujui jadwal alternatif, Atur Penjadwalan, review dan tindak lanjut |
+| Admin/HR | `asset_role_admin` + karyawan aktif | Mulai PM, usul/ubah jadwal, setujui jadwal alternatif, Atur Penjadwalan, review dan tindak lanjut |
 | PIC Ruangan | Karyawan aktif terdaftar di `asset_lokasi_pic_m` untuk ruangan transaksi | Setujui atau usulkan jadwal alternatif. Satu ruangan boleh punya beberapa PIC; PIC mana pun dapat menjawab |
 | PIC Pendamping | Karyawan aktif terdaftar di master `asset_pendamping_m` (aktif), dipilih admin di Atur Penjadwalan | Mendampingi teknisi dan mengisi checklist hasil + hasil akhir per aset |
 | Vendor / Teknisi | Di luar sistem | Melaksanakan PM. Dipilih dari `asset_vendor_m` atau teks bebas. ⚠️ Tidak menerima notifikasi |

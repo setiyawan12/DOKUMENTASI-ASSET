@@ -68,14 +68,14 @@ Spesifikasi komponen **satu aset ruangan** (mis. RAM 16 GB → 32 GB) ditingkatk
 | Aktor | Peran |
 |---|---|
 | PIC Ruangan | Karyawan di `asset_lokasi_pic_m` untuk ruangan tersebut. Mengajukan (Jalur A), menyerahkan aset, menerima aset kembali (penerimaan langsung menyelesaikan upgrade). Satu ruangan boleh punya banyak PIC; semua PIC aktif berhak bertindak dan dinotifikasi. |
-| Admin/HR | Terdaftar di `asset_admin`. Menginisiasi (Jalur B), mereview pengajuan, menetapkan/mengubah jadwal, mencatat hasil upgrade dan jadwal pengembalian. Tidak ada lagi checklist maupun review akhir. |
+| Admin/HR | Terdaftar di `asset_role_admin`. Menginisiasi (Jalur B), mereview pengajuan, menetapkan/mengubah jadwal, mencatat hasil upgrade dan jadwal pengembalian. Tidak ada lagi checklist maupun review akhir. |
 | Sistem | Menurunkan status dari fase, mengunci aset lintas modul, memperbarui `asset_data`/`asset_data_item`, mencatat `asset_trx_log`, mengirim notifikasi. |
 
 ## 7. Hak Akses
 
 | Aksi | Admin/HR | PIC Ruangan | Keterangan |
 |---|---|---|---|
-| Lihat opsi/daftar/detail (admin) | ✔ | ✘ | Controller admin memeriksa `asset_admin`; selain admin mendapat `FORBIDDEN`. |
+| Lihat opsi/daftar/detail (admin) | ✔ | ✘ | Controller admin memeriksa `asset_role_admin`; selain admin mendapat `FORBIDDEN`. |
 | Inisiasi, review, jadwal, hasil | ✔ | ✘ | Model memeriksa `findAssetAdmin`; pesan `Pengguna tidak terdaftar sebagai admin asset.` |
 | Ajukan upgrade | ✘ | ✔ | Hanya untuk ruangan yang PIC-nya pengaju. |
 | Lihat opsi/daftar/detail milik ruangan | ✘ | ✔ | Dibatasi lewat `wherePic`: PIC **saat ini** di `asset_lokasi_pic_m`, bukan snapshot `id_karyawan_pic`. PIC ruangan lain mendapat `NOT_FOUND` pada detail. |
@@ -558,7 +558,7 @@ Penerima PIC dihitung dari `asset_lokasi_pic_m` **saat notifikasi dikirim** (kar
 ## 35. Security
 
 - JWT wajib; `ctx` memuat `id_company` dan `id_karyawan`. Seluruh query dibatasi `id_company` (diuji: company lain tidak dapat melihat atau mengubah).
-- Endpoint admin memeriksa `asset_admin`; sisi PIC dibatasi `wherePic` (PIC ruangan saat ini), termasuk pada pelepasan dan terima lewat `lockHeader`: hanya PIC aktif ruangan yang sah dapat menyerahkan atau menerima aset. Karena Terima kini langsung menyelesaikan upgrade tanpa pemeriksaan admin, hak akses PIC ini satu-satunya kontrol atas penyelesaian (lihat RISK-012).
+- Endpoint admin memeriksa `asset_role_admin`; sisi PIC dibatasi `wherePic` (PIC ruangan saat ini), termasuk pada pelepasan dan terima lewat `lockHeader`: hanya PIC aktif ruangan yang sah dapat menyerahkan atau menerima aset. Karena Terima kini langsung menyelesaikan upgrade tanpa pemeriksaan admin, hak akses PIC ini satu-satunya kontrol atas penyelesaian (lihat RISK-012).
 - Aset dikunci `FOR UPDATE`, company dikunci per transaksi untuk mencegah nomor ganda; pemeriksaan fase di dalam transaksi mencegah submit ganda.
 - Input divalidasi di controller dan model; tidak ada query mentah dari input pengguna.
 - Foto/berkas: tidak dipakai di alur ini.
@@ -700,7 +700,7 @@ Dokumen bisnis RGN07 **tidak tersedia** saat dokumen ini disusun (⚠️ Belum d
 
 ## 42. Dependency
 
-- **Data master**: `asset_lokasi_m` (tipe `ruangan`, `status_aktif`), `asset_lokasi_pic_m`, `asset_kategori_m`, `data_karyawan`, `asset_admin`, `asset_data`, `asset_data_item`.
+- **Data master**: `asset_lokasi_m` (tipe `ruangan`, `status_aktif`), `asset_lokasi_pic_m`, `asset_kategori_m`, `data_karyawan`, `asset_role_admin`, `asset_data`, `asset_data_item`.
 - **Modul lain**: Upgrade Karyawan KRY03 (helper bersama), Retur Ruangan RGN06, Onboarding Ruangan RGN01, Penambahan Ruangan RGN04 (saling mengunci aset), `asset_trx_log`, notifikasi (`notif_data`, FCM).
 - **Urutan SQL**: PML04 (disposal) → RGN06 (retur ruangan) → upgrade ruangan, karena enum `jenis_log` dibangun berurutan dan diakhiri `retur_ruangan` sebelum `upgrade_ruangan` ditambahkan.
 - **SQL migrasi data lama** (ketergantungan rilis v1.2): `Claude outputs/sql-upgrade-hapus-checklist-review-lama.sql`, belum dijalankan; mencakup upgrade karyawan dan ruangan. Skema tidak berubah sehingga tidak ada SQL DDL baru.

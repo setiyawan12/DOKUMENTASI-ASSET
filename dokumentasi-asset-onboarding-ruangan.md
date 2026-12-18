@@ -70,7 +70,7 @@ Admin/HR memilih satu atau lebih **aset gudang**, **ruangan tujuan**, dan **jadw
 
 | Aktor | Peran |
 |---|---|
-| Admin/HR | Pengguna terdaftar di `asset_admin`. Membuat alokasi, mengubah jadwal, menjadwalkan pengganti, mengonfirmasi |
+| Admin/HR | Pengguna terdaftar di `asset_role_admin`. Membuat alokasi, mengubah jadwal, menjadwalkan pengganti, mengonfirmasi |
 | PIC Ruangan | Karyawan yang melekat pada ruangan (`asset_lokasi_pic_m`) atau dipilih Admin/HR untuk ruangan tanpa PIC. Menerima aset dan mengirim checklist |
 | Sistem | Mengubah status aset, mencatat log, mengirim notifikasi |
 
@@ -81,7 +81,7 @@ Admin/HR memilih satu atau lebih **aset gudang**, **ruangan tujuan**, dan **jadw
 | Daftar/detail/buat/ubah jadwal/pengganti/konfirmasi | Ya | Tidak | Tidak (`FORBIDDEN`) |
 | Daftar ruangan & aset milik sendiri, detail serah terima, terima | Tidak | Hanya transaksi dengan `id_karyawan_pic` = dirinya | Tidak |
 
-Cek admin lewat `accessError` (tabel `asset_admin`). PIC dicek pada setiap query (`id_karyawan_pic` = karyawan login), jadi PIC lain mendapat `NOT_FOUND`.
+Cek admin lewat `accessError` (tabel `asset_role_admin`). PIC dicek pada setiap query (`id_karyawan_pic` = karyawan login), jadi PIC lain mendapat `NOT_FOUND`.
 
 ## 8. Terminologi
 
@@ -339,7 +339,7 @@ Dipanggil `AssetAdmin_m::getSummary` satu kali per request. Mengambil onboarding
 
 ## 23. API Documentation
 
-Base: `asset/` · Admin: Bearer + `asset_admin`.
+Base: `asset/` · Admin: Bearer + `asset_role_admin`.
 
 | ID | Method | Path | Fungsi |
 |---|---|---|---|
@@ -505,7 +505,7 @@ Penerima PIC diambil dari `id_karyawan_pic` header (penerima baru `PIC_RUANGAN`)
 
 ## 35. Security
 
-JWT; admin dicek lewat `asset_admin`; PIC dibatasi per transaksi; semua query memakai `id_company`; kunci per company mencegah balapan penomoran/alokasi.
+JWT; admin dicek lewat `asset_role_admin`; PIC dibatasi per transaksi; semua query memakai `id_company`; kunci per company mencegah balapan penomoran/alokasi.
 
 ## 36. Manual Book User/Admin
 
@@ -599,7 +599,7 @@ Nilai `'0000-00-00'` pada `asset_data.tgl_dialokasikan` (aset kembali ke gudang)
 
 ## 42. Dependency
 
-`Asset_m/Asset_c`, `AssetNotification`, `asset_admin`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_kategori_m`, `asset_data`, `asset_trx_log`, `data_karyawan`, `master_cabang`, `master_departemen`; mobile: pemilih aset/karyawan dari `HalamanAssetAdminAddOnboardingKaryawan`, `AssetPemeliharaanStepper`, `AssetPeminjamanCard`.
+`Asset_m/Asset_c`, `AssetNotification`, `asset_role_admin`, `asset_lokasi_m`, `asset_lokasi_pic_m`, `asset_kategori_m`, `asset_data`, `asset_trx_log`, `data_karyawan`, `master_cabang`, `master_departemen`; mobile: pemilih aset/karyawan dari `HalamanAssetAdminAddOnboardingKaryawan`, `AssetPemeliharaanStepper`, `AssetPeminjamanCard`.
 
 ## 43. Source Code Reference
 

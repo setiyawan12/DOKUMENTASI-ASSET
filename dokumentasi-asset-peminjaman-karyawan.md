@@ -110,7 +110,7 @@ Alur utama:
 | Aktor | Role | Fungsi |
 |---|---|---|
 | Karyawan (peminjam) | User login (JWT) | Mengajukan peminjaman, menerima/membatalkan, mengajukan pengembalian |
-| Admin Asset | `asset_admin` + karyawan aktif | Menyetujui/menolak per asset, menetapkan jadwal serah terima, memeriksa kondisi pengembalian dan memilih lokasi gudang tiap asset |
+| Admin Asset | `asset_role_admin` + karyawan aktif | Menyetujui/menolak per asset, menetapkan jadwal serah terima, memeriksa kondisi pengembalian dan memilih lokasi gudang tiap asset |
 | System | Backend + FCM | Validasi, lock, penomoran, update asset, log, pengingat jatuh tempo (tampilan), notifikasi |
 
 ---
@@ -471,7 +471,7 @@ Status `asset_data`:
 | `asset_data` | Master | Status & pemegang asset |
 | `asset_kategori_m` | Master | Nama kategori (snapshot) |
 | `data_karyawan`, `master_cabang`, `master_departemen`, `master_jabatan` | Master HR | Karyawan aktif, cabang, departemen, jabatan |
-| `asset_admin` | Master akses | Admin asset |
+| `asset_role_admin` | Master akses | Admin asset |
 | `master_company` | Master | Lock transaksi |
 | `asset_trx_log` | Log | `peminjaman_karyawan`, `pengembalian_karyawan` |
 | `asset_trx_offboarding_relasi` | Relasi | Menandai pengembalian yang dibuat offboarding |

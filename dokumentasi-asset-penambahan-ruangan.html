@@ -419,7 +419,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <tbody>
 <tr>
 <td>Admin/HR</td>
-<td>Terdaftar di <code>asset_admin</code>. Menginisiasi (Jalur B), menyetujui/menolak (Jalur A), memilih aset, menetapkan dan mengubah jadwal, mereview checklist, menjadwalkan pengganti, mengonfirmasi.</td>
+<td>Terdaftar di <code>asset_role_admin</code>. Menginisiasi (Jalur B), menyetujui/menolak (Jalur A), memilih aset, menetapkan dan mengubah jadwal, mereview checklist, menjadwalkan pengganti, mengonfirmasi.</td>
 </tr>
 <tr>
 <td>PIC Ruangan</td>
@@ -446,7 +446,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <td>Lihat opsi/daftar/detail (admin)</td>
 <td>✔</td>
 <td>✘</td>
-<td><code>accessError</code> memeriksa <code>asset_admin</code>.</td>
+<td><code>accessError</code> memeriksa <code>asset_role_admin</code>.</td>
 </tr>
 <tr>
 <td>Inisiasi, setujui, tolak, ubah jadwal, pengganti, konfirmasi</td>
@@ -1578,7 +1578,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <h2 id="s35"><span class="sec-no">35</span>Security</h2>
 <ul>
 <li>JWT wajib; <code>ctx</code> memuat <code>id_company</code> dan <code>id_karyawan</code>. Seluruh query dibatasi <code>id_company</code>.</li>
-<li>Aksi admin memeriksa keanggotaan <code>asset_admin</code>; sisi PIC dibatasi <code>id_karyawan_pic</code>.</li>
+<li>Aksi admin memeriksa keanggotaan <code>asset_role_admin</code>; sisi PIC dibatasi <code>id_karyawan_pic</code>.</li>
 <li>Aset dikunci <code>FOR UPDATE</code> dan company dikunci per transaksi untuk mencegah alokasi ganda dan nomor ganda.</li>
 <li>Input divalidasi di controller dan model; tidak ada query mentah dari input pengguna.</li>
 <li>Foto/berkas: tidak dipakai di alur ini.</li>
@@ -2003,7 +2003,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--line);color:v
 <div class="group-divider" id="g8"><span>Referensi Developer</span></div>
 <h2 id="s42"><span class="sec-no">42</span>Dependency</h2>
 <ul>
-<li><strong>Data master</strong>: <code>asset_lokasi_m</code> (tipe <code>ruangan</code>, <code>status_aktif</code>), <code>asset_lokasi_pic_m</code>, <code>asset_kategori_m</code>, <code>data_karyawan</code>, <code>asset_admin</code>.</li>
+<li><strong>Data master</strong>: <code>asset_lokasi_m</code> (tipe <code>ruangan</code>, <code>status_aktif</code>), <code>asset_lokasi_pic_m</code>, <code>asset_kategori_m</code>, <code>data_karyawan</code>, <code>asset_role_admin</code>.</li>
 <li><strong>Modul lain</strong>: Onboarding Ruangan RGN01 (syarat ruangan beroperasi dan pola serah terima), <code>asset_data</code>, <code>asset_trx_log</code>, notifikasi (<code>notif_data</code>, FCM).</li>
 <li><strong>Berbagi komponen</strong>: <code>AssetAdminRuangan_m::getOptions</code>, <code>showAssetOnboardingAssetPicker</code>, <code>showAssetPickerSheet</code>, timeline <code>AssetRuanganTimeline</code>.</li>
 </ul>
