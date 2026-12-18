@@ -115,11 +115,11 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
     <div>
       <p class="eyebrow">Asset Management · Dokumentasi Teknis &amp; Manual Book</p>
       <h1>Dokumentasi Asset Karyawan</h1>
-      <p class="lede">Satu roadmap peta kode, dua puluh tiga fitur, dan satu dokumen infrastruktur penyimpanan foto yang mengatur perjalanan asset — di tangan karyawan (diterima, dipakai, dikembalikan), di ruangan (dialokasikan, diupgrade, dilaporkan rusak, direlokasi, diretur, dan ditarik lewat PIC), dan di gudang (dirawat, diperbaiki, diklaim, dihapus, dipindah antar gudang). Setiap dokumen disusun dari source code <code>API</code> (Lumen) dan <code>MOBILE</code> (Flutter) dengan 48 bagian yang sama.</p>
+      <p class="lede">Satu roadmap peta kode, dua puluh empat fitur, dan satu dokumen infrastruktur penyimpanan foto yang mengatur perjalanan asset — di tangan karyawan (diterima, dipakai, dikembalikan), di ruangan (dialokasikan, diupgrade, dilaporkan rusak, direlokasi, diretur, dan ditarik lewat PIC), dan di gudang (dirawat, diperbaiki, diklaim, dihapus, dipindah antar gudang), serta siapa saja admin yang boleh membuka modul mana (role, modul, dan cakupan cabang). Setiap dokumen disusun dari source code <code>API</code> (Lumen) dan <code>MOBILE</code> (Flutter) dengan 48 bagian yang sama.</p>
     </div>
     <div class="stats" aria-label="Ringkasan">
-      <div><b>25</b>dokumen</div>
-      <div><b>275</b>endpoint</div>
+      <div><b>26</b>dokumen</div>
+      <div><b>287</b>endpoint</div>
       <div><b>48</b>bagian/dok</div>
     </div>
   </header>
@@ -347,6 +347,25 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
     </div>
   </section>
 
+  <section class="stage" aria-labelledby="st-akses">
+    <div class="stage-head">
+      <span class="stage-arrow">pengaturan · hak akses admin</span>
+      <h2 id="st-akses">Pengaturan dan akses</h2>
+      <p>Siapa admin aset, modul apa yang boleh dibuka, dan cabang mana yang boleh dilihat.</p>
+    </div>
+    <div class="cards">
+      <a class="card" href="dokumentasi-asset-hak-akses-admin.html" data-local="dokumentasi-asset-hak-akses-admin.html" data-online="https://claude.ai/artifact/M3GSKhMJ6PKhiMoAUPVR3L" data-search="hak akses admin aset aks role modul cabang pengaturan admin aset bawaan fail-closed middleware asset.modul asset.pengaturan akses saya master role tambah admin ubah akses">
+        <div class="tagline"><span class="code">AKS</span><span class="ver">v1.1</span></div>
+        <h3>Hak Akses Admin Aset</h3>
+        <p>Admin aset punya role, modul, dan cakupan cabang. Hak akses dibaca dari database tiap request; role bawaan Admin Aset memegang semua modul dan menu Pengaturan, sedangkan role kosong atau tidak valid berarti tanpa akses.</p>
+        <div class="flow">role → modul → cakupan cabang → gerbang per request</div>
+        <div class="meta"><span>12 endpoint</span><span>42 test API</span><span>63 test mobile</span><span>10 modul</span></div>
+        <div class="risk"><span class="sev sev-h">TINGGI</span><span>SQL belum dijalankan dan harus mendahului deploy API; backfill mengubah cakupan cabang admin lama menjadi semua cabang; belum dicoba di server atau perangkat; web admin belum ada.</span></div>
+        <span class="open">Buka dokumen →</span>
+      </a>
+    </div>
+  </section>
+
   <section class="stage" aria-labelledby="st-ruangan">
     <div class="stage-head">
       <span class="stage-arrow">gudang → ruangan</span>
@@ -546,11 +565,12 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
       <tr><td>Dokumentasi Teknis & Manual Book — Upgrade Asset Karyawan</td><td><a href="dokumentasi-asset-upgrade-karyawan.html" download>HTML</a></td><td><a href="dokumentasi-asset-upgrade-karyawan.md" download>Markdown</a></td></tr>
       <tr><td>Dokumentasi Teknis & Manual Book — Upgrade Komponen Aset Ruangan (ALK-RGN07)</td><td><a href="dokumentasi-asset-upgrade-ruangan.html" download>HTML</a></td><td><a href="dokumentasi-asset-upgrade-ruangan.md" download>Markdown</a></td></tr>
       <tr><td>Dokumentasi Teknis & Manual Book — Pasang Label Asset (LBL)</td><td><a href="dokumentasi-asset-pasang-label.html" download>HTML</a></td><td><a href="dokumentasi-asset-pasang-label.md" download>Markdown</a></td></tr>
+      <tr><td>Dokumentasi Teknis & Manual Book — Hak Akses Admin Aset (AKS)</td><td><a href="dokumentasi-asset-hak-akses-admin.html" download>HTML</a></td><td><a href="dokumentasi-asset-hak-akses-admin.md" download>Markdown</a></td></tr>
       <tr><td>Dokumentasi Teknis — MinIO Object Storage (API)</td><td><a href="dokumentasi-minio-object-storage.html" download>HTML</a></td><td><a href="dokumentasi-minio-object-storage.md" download>Markdown</a></td></tr>
     </tbody></table>
   </section>
 
-  <footer>Dokumentasi Asset Karyawan · diperbarui 15 Desember 2026 · disusun dari source lokal API (Lumen) &amp; MOBILE (Flutter).</footer>
+  <footer>Dokumentasi Asset Karyawan · diperbarui 17 Desember 2026 · disusun dari source lokal API (Lumen) &amp; MOBILE (Flutter).</footer>
 </div>
 
 <script>

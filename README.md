@@ -28,4 +28,5 @@ Dokumentasi teknis dan manual book fitur Asset (API Lumen + MOBILE Flutter). Buk
 | Dokumentasi Teknis & Manual Book — Upgrade Asset Karyawan | [HTML](dokumentasi-asset-upgrade-karyawan.html) | [Markdown](dokumentasi-asset-upgrade-karyawan.md) |
 | Dokumentasi Teknis & Manual Book — Upgrade Komponen Aset Ruangan (ALK-RGN07) | [HTML](dokumentasi-asset-upgrade-ruangan.html) | [Markdown](dokumentasi-asset-upgrade-ruangan.md) |
 | Dokumentasi Teknis & Manual Book — Pasang Label Asset (LBL) | [HTML](dokumentasi-asset-pasang-label.html) | [Markdown](dokumentasi-asset-pasang-label.md) |
+| Dokumentasi Teknis & Manual Book — Hak Akses Admin Aset (AKS) | [HTML](dokumentasi-asset-hak-akses-admin.html) | [Markdown](dokumentasi-asset-hak-akses-admin.md) |
 | Dokumentasi Teknis — MinIO Object Storage (API) | [HTML](dokumentasi-minio-object-storage.html) | [Markdown](dokumentasi-minio-object-storage.md) |
